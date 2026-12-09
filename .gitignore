@@ -1,0 +1,40 @@
+# ==============================================================================
+# AcopioPro Tarija — .gitignore (Multiplataforma, Documentación y Diseño)
+# ==============================================================================
+
+# Sistema operativo y archivos temporales
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*.swp
+*.swo
+*.log
+~$*
+.~lock.*#
+
+# Entornos y secretos locales
+.env
+.env.*
+!.env.example
+
+# IDEs y editores
+.idea/
+.vscode/
+*.iml
+*.suo
+*.user
+
+# Artefactos futuros de compilación móvil / backend / dependencias
+**/build/
+**/.dart_tool/
+**/.packages
+**/node_modules/
+**/bin/
+**/obj/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
