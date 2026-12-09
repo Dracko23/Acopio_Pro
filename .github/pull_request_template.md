@@ -1,11 +1,11 @@
-## Pull Request — AcopioPro Tarija (Etapa 1: Diseño y Planificación)
+## Pull Request — AcopioPro Tarija
 
 - **Integrante:** `@usuario_github`
-- **Rama origen:** `docs/...` o `feat/...`
-- **Rama destino:** `etapa-1` *(o `develop` para integración de etapa)*
+- **Rama origen (personal):** `Nombre-Apellido`
+- **Rama destino:** `develop` *(NO apuntar directamente a `main`)*
 
 ### Resumen del aporte
-<!-- Describe brevemente el documento o diagrama incorporado -->
+<!-- Describe brevemente el documento o diseño incorporado -->
 
 ### Archivos agregados / modificados
 - `ruta/archivo`

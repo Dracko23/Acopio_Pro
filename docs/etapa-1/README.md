@@ -1,6 +1,6 @@
 # Etapa 1 — Diseño, Planificación y Arquitectura (AcopioPro Tarija)
 
-Este directorio reúne los artefactos técnicos y de planificación que definen el diseño de **AcopioPro Tarija** antes de iniciar el desarrollo de código en la Etapa 2.
+Este directorio reúne los artefactos técnicos y de planificación que definen el diseño de **AcopioPro Tarija** antes de iniciar el desarrollo de software en la Etapa 2.
 
 ---
 
@@ -19,11 +19,12 @@ Este directorio reúne los artefactos técnicos y de planificación que definen 
 
 ## 2. Espacios asignados para los Pull Requests del equipo (`plantillas/`)
 
-Cada colaborador abrirá un Pull Request hacia **`etapa-1`** incorporando su archivo exclusivo dentro de `docs/etapa-1/plantillas/`:
+Cada colaborador crea su rama personal desde **`develop`** y abre un Pull Request hacia **`develop`** incorporando su archivo exclusivo dentro de `docs/etapa-1/plantillas/`:
 
-| Colaborador | Rama sugerida | Archivo destino |
+| Colaborador GitHub | Rama personal | Archivo destino |
 |---|---|---|
-| `@JosueLopez21` | `docs/etapa1-requisitos-ux` | `docs/etapa-1/plantillas/01_requisitos_y_flujos_ux.md` |
-| `@danicazon12` | `docs/etapa1-reglas-negocio` | `docs/etapa-1/plantillas/02_reglas_negocio_y_calidad.md` |
-| `delgadooropezabismark-bot` | `docs/etapa1-diccionario-datos` | `docs/etapa-1/plantillas/03_diccionario_de_datos.md` |
-| `@vladimir865` | `docs/etapa1-riesgos-plan-trabajo` | `docs/etapa-1/plantillas/04_matriz_riesgos_y_cronograma.md` |
+| `@Dracko23` *(Líder)* | `Mauricio-Aramayo` | Estructura base, `README.md` y `docs/etapa-1/diagramas/*` |
+| `@JosueLopez21` | `Josue-Lopez` | `docs/etapa-1/plantillas/01_requisitos_y_flujos_ux.md` |
+| `@danicazon12` | `Dani-Cazon` | `docs/etapa-1/plantillas/02_reglas_negocio_y_calidad.md` |
+| `delgadooropezabismark-bot` | `Bismark-Delgado` | `docs/etapa-1/plantillas/03_diccionario_de_datos.md` |
+| `@vladimir865` | `Vladimir-865` | `docs/etapa-1/plantillas/04_matriz_riesgos_y_cronograma.md` |
