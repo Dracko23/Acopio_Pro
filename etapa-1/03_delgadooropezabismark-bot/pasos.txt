@@ -1,0 +1,25 @@
+PASOS PARA delgadooropezabismark-bot — RAMA PERSONAL: Bismark-Delgado (PR HACIA develop)
+====================================================================
+(Ejecutar en Git Bash / terminal — descarga directa desde GitHub rama etapas)
+
+1. Clonar el repositorio privado y entrar a la carpeta:
+   git clone https://github.com/Dracko23/Acopio_Pro.git
+   cd Acopio_Pro
+
+2. Traer todas las ramas, actualizar develop y crear tu rama personal:
+   git fetch origin
+   git switch develop && git pull origin develop
+   git switch -c Bismark-Delgado
+
+3. Extraer tu archivo asignado directamente desde la rama origin/etapas:
+   git show origin/etapas:etapa-1/03_delgadooropezabismark-bot/archivos/docs/etapa-1/entregas_equipo/03_arquitectura_modulos_y_datos.md > docs/etapa-1/entregas_equipo/03_arquitectura_modulos_y_datos.md
+
+4. Verificar git status, agregar SOLO tu archivo, hacer commit y subir tu rama:
+   git status
+   git add docs/etapa-1/entregas_equipo/03_arquitectura_modulos_y_datos.md
+   git commit -m "docs(etapa-1): especifica modulos Clean Architecture, PK/FK y persistencia offline"
+   git push -u origin Bismark-Delgado
+
+5. Abrir Pull Request en GitHub:
+   - Base: develop   <--   Compare: Bismark-Delgado
+   - Revisor: @Dracko23
