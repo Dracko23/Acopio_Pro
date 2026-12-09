@@ -1,83 +1,128 @@
-# AcopioPro Tarija
+<div align="center">
 
-**Plataforma móvil comercial _offline-first_ para gestión de acopio agroindustrial, control de calidad en origen, conciliación de mermas y liquidaciones transparentes en el Valle Central de Tarija.**
+# AcopioPro Tarija — Arquitectura y Visión 2027
 
-- **Asignatura:** Aplicaciones Móviles I (`SIS-0180`) — UPDS Sede Tarija
-- **Docente:** Ing. Nelson Huanca Victoria
-- **Repositorio oficial:** https://github.com/Dracko23/Acopio_Pro
-- **Estado actual en `main`:** Base inicial del proyecto (`README.md`, gobierno de repositorio y estructura de carpetas). La arquitectura detallada y los diagramas se encuentran en la rama **`develop`** y los paquetes de tareas por etapas en la rama **`etapas`**.
+**Plataforma móvil comercial _Offline-First_ para gestión de acopio agroindustrial, georreferenciación rural sin señal, control económico en Bolivianos (Bs.), verificación activa de inocuidad y trazabilidad QR de finca a planta en el Valle Central de Tarija.**
 
----
+![Offline-First](https://img.shields.io/badge/Arquitectura-Offline--First-0B3B36?style=for-the-badge)
+![Clean Architecture + UDF](https://img.shields.io/badge/Patr%C3%B3n-Clean%20Architecture%20%2B%20UDF-1B7366?style=for-the-badge)
+![GIS / Mapas Offline Tarija](https://img.shields.io/badge/GIS-Mapas%20Offline%20Tarija-D95D39?style=for-the-badge)
+![Flutter + SQLite](https://img.shields.io/badge/Stack-Flutter%20%2B%20SQLite%20(Drift)-1F5D7A?style=for-the-badge)
+![Etapa 1 — Arquitectura](https://img.shields.io/badge/Estado-Etapa%201%20%E2%80%94%20Arquitectura%202027-0B3B36?style=for-the-badge)
 
-## 1. Problemática Real en Tarija (Contexto 2025–2026)
+*UPDS Sede Tarija · Facultad de Ingenierías · Aplicaciones Móviles I (`SIS-0180`) · Docente: Ing. Nelson Huanca Victoria*
 
-En las principales zonas productoras de leche del departamento de Tarija —especialmente **San Lorenzo (provincia Méndez)** y comunidades rurales de **Cercado, Arce y Padcaya**— la recolección se realiza de madrugada (`04:30` a `07:30`) por rutas donde la cobertura móvil 4G es intermitente o nula.
-
-- **Nuevo escenario económico 2026 (`RM 175/2026`):** Al eliminarse la franja estatal fija de precios de leche cruda, productores, asociaciones y plantas procesadoras negocian libremente tarifas según costos reales y **calidad verificable**.
-- **Pérdidas que controla AcopioPro Tarija:**
-  1. **Contaminación de cisterna:** Un solo bidón con acidez (prueba de alcohol 72 % positiva) o temperatura `> 10 °C` arruina cientos de litros recolectados.
-  2. **Mermas no conciliadas:** Diferencias sin rastro entre litros anotados en cuadernos húmedos en finca y litros medidos en tanque receptor.
-  3. **Reclamos en liquidaciones quincenales:** Falta de comprobante claro en Bolivianos (Bs.) diferenciando entregas aprobadas, bonificaciones por frío óptimo (`<= 4,0 °C`) y rechazos documentados.
-  4. **Parálisis sin señal 4G:** Aplicaciones dependientes de internet obligan a doble digitación en oficina.
+</div>
 
 ---
 
-## 2. Propuesta de Valor y Pilares Técnicos
+## 1. Problema Real y Propuesta de Valor (Valle Central de Tarija)
 
-1. **100 % Offline-First (3 capas de datos):**
-   - **Memoria (RAM — UDF):** Estados inmutables como única fuente de verdad (`UI = f(Estado)`), filtros instantáneos y semáforo sanitario en tiempo real.
-   - **Persistencia Local (SQLite / Drift + almacenamiento seguro):** Guardado atómico en el dispositivo con claves `UUID`, integridad referencial (`ON DELETE CASCADE` / `RESTRICT`) y `estado_sync = 'PENDIENTE'` que sobrevive a cierres, reinicios y falta de señal.
-   - **Respaldo Remoto (Etapa 3):** Sincronización diferida idempotente por `UUID` al recuperar conectividad 4G/Wi-Fi.
-2. **Active Recall Operativo en Campo (sin formato escolar):**
-   - **Confirmación activa en recepción:** Ante alertas críticas (`> 8 °C` o fallo de alcohol), el operario evoca el protocolo/umbral antes de revelar la norma oficial y confirmar el registro.
-   - **Repaso rápido de protocolo:** Tarjetas operativas (cadena de frío, higiene, mastitis, densidad) con respuesta oculta, comparación y autoevaluación persistida en SQLite (`Olvidado / Bien / Fácil`).
-3. **Tarifas y Bonos Configurables por Convenio (`RM 175/2026`):** Sin precios rígidos en código; cada asociación define su precio base por litro y bono por calidad, adaptable además a nuevas comunidades y rubros rurales de Tarija.
-4. **UX Rural ("Modo Madrugada"):** Botones amplios, alto contraste para exteriores y lenguaje cotidiano del productor.
+En las comunidades lecheras de **San Lorenzo** (*Tomatitas, Coimata, Erquis, Canasmoro, Rancho Norte*) y áreas rurales de **Cercado** (*Tolomosa, San Jacinto, Yesera*), la recolección diaria ocurre de madrugada (`04:30`–`07:30`) en rutas sin cobertura móvil 4G estable. A partir de la libre negociación de precios por calidad (`RM 175/2026`), operar con cuadernos húmedos o mensajes sueltos destruye rentabilidad:
+
+| Dolor operativo real | Impacto económico que controla AcopioPro Tarija |
+|---|---|
+| **Contaminación de cisterna (`2.000 L`)** | Un solo bidón ácido (alcohol 72 % positivo) o `> 10,0 °C` arruina toda la carga del recorrido; la validación en origen frena la mezcla antes de cargar. |
+| **Mermas no conciliadas entre finca y planta** | El código único por lote (`TAR-SL-YYYYMMDD-NNN`) enlaza finca, ruta y tanque receptor para auditar cada litro y porcentaje de merma. |
+| **Liquidaciones quincenales imprecisas (`Bs.`)** | Tarifas y bonificaciones por cadena de frío (`<= 4,0 °C`) configurables por convenio, separando entregas aprobadas y rechazos documentados. |
+| **Rutas sin señal 4G y rigidez territorial** | Operación 100 % offline en SQLite local y catálogos editables adaptables a nuevas comunidades (**Uriondo, Padcaya**) o cadenas **vitivinícolas y frutícolas**. |
 
 ---
 
-## 3. Estructura Base del Repositorio
+## 2. Novedades Tecnológicas — Visión 2027
+
+- **Mapa Geográfico Offline del Valle Central (`GIS / MBTiles`):** Rutas georreferenciadas (*San Lorenzo Norte*, *Valle Coimata*, *Cercado Rural*), geocercas de fincas (150 m) sin internet, mapa de calor de volumen recolectado y alertas sanitarias visuales sobre el mapa.
+- **Trazabilidad QR por Bidón (Finca → Tanque Planta):** Identificador `UUID v4` y código QR único por entrega vinculando productor, GPS offline, parámetros sanitarios y conciliación en planta.
+- **Control Económico Automático en Bolivianos (`Bs.`):** Cálculo instantáneo del monto estimado con bono por frío óptimo y comprobante offline para el productor.
+- **Verificación Activa de Inocuidad en Campo:** Protocolo interactivo integrado al flujo de recepción que exige al operario confirmar de memoria umbrales críticos antes de aprobar o rechazar lotes en alerta (`> 8,0 °C` o prueba de alcohol positiva).
+
+---
+
+## 3. Arquitectura de 3 Capas de Datos y Flujo Unidireccional (UDF)
+
+| Capa | Tecnología objetivo | Responsabilidad estricta |
+|---|---|---|
+| **1. Memoria (RAM — UDF)** | `flutter_bloc` + estados inmutables | Única fuente de verdad para renderizar `UI = f(Estado)` (filtros, semáforo sanitario, capas de mapa y verificación activa). Cero lógica SQL en la vista. |
+| **2. Local Offline-First** | **SQLite (Drift)** + almacenamiento cifrado + caché de mapas | Persistencia atómica en el teléfono (`UUID`, `PRAGMA foreign_keys = ON`, `ON DELETE CASCADE`, `estado_sync = 'PENDIENTE'`) sobreviviente a cierre y reinicio sin señal. |
+| **3. Sincronización Remota** | API REST + PostgreSQL central *(Etapa 3)* | Envío diferido e idempotente por `UUID` al recuperar cobertura 4G/Wi-Fi (`PENDIENTE -> SINCRONIZADO`). |
+
+> Documentación arquitectónica completa en [`docs/etapa-1/00_ARQUITECTURA_Y_VISION_2027.md`](docs/etapa-1/00_ARQUITECTURA_Y_VISION_2027.md).
+
+---
+
+## 4. Galería Visual de Arquitectura (6 Diagramas Editables)
+
+> Todos los diagramas se conservan editables en el archivo multipágina [`docs/etapa-1/diagramas/Diagramas_AcopioPro.drawio`](docs/etapa-1/diagramas/Diagramas_AcopioPro.drawio) (6 pestañas compatibles con `diagrams.net`).
+
+### 4.1. Visión 2027 — Mapa Geográfico Offline y Módulos Comerciales
+![Visión 2027 — Mapa Geográfico Offline y Módulos Comerciales](docs/etapa-1/diagramas/06_mapa_geografico_y_modulos_2027.png)
+
+### 4.2. Arquitectura Comercial Offline-First por Capas
+![Arquitectura Comercial Offline-First por Capas](docs/etapa-1/diagramas/05_arquitectura_offline_first.png)
+
+### 4.3. Actores y Casos de Uso del Dominio
+![Diagrama de Actores y Casos de Uso](docs/etapa-1/diagramas/01_actores_casos_uso.png)
+
+### 4.4. Modelo Conceptual Entidad-Relación
+![Modelo Conceptual Entidad-Relación](docs/etapa-1/diagramas/02_modelo_conceptual_er.png)
+
+### 4.5. Diagrama de Clases UML
+![Diagrama de Clases UML](docs/etapa-1/diagramas/03_diagrama_clases_uml.png)
+
+### 4.6. Esquema Físico de Base de Datos Relacional (`UUID`)
+![Esquema Físico de Base de Datos Relacional](docs/etapa-1/diagramas/04_esquema_fisico_bd.png)
+
+---
+
+## 5. Estructura Modular del Proyecto (Etapa 1 — Arquitectura Limpia sin Código Prematuro)
 
 ```text
 Acopio_Pro/
 ├── .github/
-│   ├── CODEOWNERS                    # Revisión obligatoria por @Dracko23
-│   └── pull_request_template.md      # Plantilla estándar de Pull Request hacia develop
-├── .gitignore                        # Exclusiones limpias (Flutter, Android/iOS, temporales)
-├── README.md                         # Visión comercial, pilares técnicos y guía de ramas
+│   ├── CODEOWNERS                                   # Revisión obligatoria por @Dracko23
+│   └── pull_request_template.md                     # Checklist estándar de PR hacia develop
+├── .gitignore
+├── README.md
 ├── docs/
-│   ├── etapa-1/                      # Diseño, arquitectura, negocio Tarija y diagramas (en develop)
+│   ├── etapa-1/
+│   │   ├── README.md
+│   │   ├── 00_ARQUITECTURA_Y_VISION_2027.md
 │   │   ├── diagramas/
-│   │   └── plantillas/               # Destino de los 4 PRs de planificación del equipo
-│   └── etapa-2/                      # Documentación, pruebas y evidencias de la app móvil
-└── mobile_app/                       # Reservado para Etapa 2 (App Flutter SQLite + UDF + Active Recall)
+│   │   │   ├── 01_actores_casos_uso.png
+│   │   │   ├── 02_modelo_conceptual_er.png
+│   │   │   ├── 03_diagrama_clases_uml.png
+│   │   │   ├── 04_esquema_fisico_bd.png
+│   │   │   ├── 05_arquitectura_offline_first.png
+│   │   │   ├── 06_mapa_geografico_y_modulos_2027.png
+│   │   │   └── Diagramas_AcopioPro.drawio
+│   │   └── entregas_equipo/                         # Recibe los 4 PRs aprobados en develop
+│   └── etapa-2/                                     # Reservado para Etapa 2
+└── mobile_app/                                      # Clean Architecture lista (solo .gitkeep en Etapa 1)
+    ├── assets/
+    │   ├── iconos/
+    │   └── mapas_offline/
+    ├── lib/
+    │   ├── core/          (theme/, utils/)
+    │   ├── data/          (local/, remote/, repositories/)
+    │   ├── domain/        (models/, usecases/)
+    │   └── presentation/  (bloc/, screens/, widgets/)
+    └── test/              (data/, domain/, presentation/)
 ```
 
 ---
 
-## 4. Plan Incremental por Etapas
+## 6. Equipo de Ingeniería y Flujo Colaborativo en GitHub
 
-| Etapa | Enfoque | Estado |
-|---|---|---|
-| **Etapa 1 — Diseño, Negocio y Arquitectura** | Estructura base en `main`, arquitectura + 5 diagramas editables en `develop`, paquetes del equipo en `etapas/etapa-1/` | **En curso** |
-| **Etapa 2 — App Móvil Offline-First (MVP)** | Flutter Material 3, SQLite/Drift con CRUD completo y persistencia tras reinicio, ciclo cerrado UDF, semáforo sanitario, tarifas por convenio y Active Recall operativo | Planificada |
-| **Etapa 3 — Sincronización y Planta** | API REST, PostgreSQL central, sincronización diferida idempotente (`UUID`) y conciliación de mermas por tanque | Futura |
-| **Etapa 4 — Liquidaciones y Escalado Comercial** | Liquidaciones quincenales automatizadas, comprobantes digitales y expansión multi-comunidad | Futura |
-
----
-
-## 5. Equipo y Estrategia Oficial de Ramas
-
-| N.º | Integrante | Usuario GitHub | Rama personal | Responsabilidad en Etapa 1 |
+| N.º | Integrante | Usuario GitHub | Rama personal | Entregable asignado (Etapa 1) |
 |---|---|---|---|---|
-| 1 | Carlos Mauricio Aramayo Castillo | `@Dracko23` | `Mauricio-Aramayo` | Líder, estructura base, arquitectura y 5 diagramas |
-| 2 | Estip Josué López Farfán | `@JosueLopez21` | `Josue-Lopez` | Requisitos funcionales/no funcionales y flujos UX |
-| 3 | Integrante 3 *(nombre por confirmar)* | `@danicazon12` | `Dani-Cazon` | Reglas de negocio, tarifas/bonos y calidad |
-| 4 | Integrante 4 *(nombre por confirmar)* | `delgadooropezabismark-bot` | `Bismark-Delgado` | Diccionario de datos y persistencia en 3 capas |
-| 5 | Integrante 5 *(nombre por confirmar)* | `@vladimir865` | `Vladimir-865` | Matriz de riesgos y cronograma incremental |
+| 1 | Carlos Mauricio Aramayo Castillo | `@Dracko23` | `Mauricio-Aramayo` | Coordinación, estructura modular, README visual 2027 y 6 diagramas |
+| 2 | Estip Josué López Farfán | `@JosueLopez21` | `Josue-Lopez` | `docs/etapa-1/entregas_equipo/01_modulo_geografia_mapa_offline.md` |
+| 3 | Integrante 3 *(nombre por confirmar)* | `@danicazon12` | `Dani-Cazon` | `docs/etapa-1/entregas_equipo/02_negocio_tarifas_y_calidad.md` |
+| 4 | Integrante 4 *(nombre por confirmar)* | `delgadooropezabismark-bot` | `Bismark-Delgado` | `docs/etapa-1/entregas_equipo/03_arquitectura_modulos_y_datos.md` |
+| 5 | Integrante 5 *(nombre por confirmar)* | `@vladimir865` | `Vladimir-865` | `docs/etapa-1/entregas_equipo/04_ux_2027_y_plan_etapas.md` |
 
-### Flujo de trabajo en GitHub
-- **`main` *(protegida)*:** Versión oficial aprobada. Solo `@Dracko23` integra desde `develop` mediante Pull Request.
-- **`develop` *(protegida)*:** Rama de integración del equipo con la arquitectura técnica; recibe todos los Pull Requests de las ramas personales.
-- **`etapas` *(sin protección)*:** Rama de distribución donde se publican las carpetas de tareas por etapa (`etapa-1/`, luego `etapa-2/`, etc.).
-- **Ramas personales:** Cada integrante sale desde `develop`, extrae su archivo desde `origin/etapas`, hace commit limpio y abre Pull Request hacia **`develop`** asignando a `@Dracko23` como revisor.
+### Estrategia de Ramas
+- **`main`:** Rama oficial y estable. Solo `@Dracko23` autoriza integraciones desde `develop`.
+- **`develop`:** Rama de integración del equipo; recibe los Pull Requests de las 5 ramas personales.
+- **`etapas`:** Rama de distribución donde se publican los paquetes de trabajo por etapa (`etapa-1/`, y posteriormente `etapa-2/`).
+- **Flujo del equipo:** `git switch develop && git pull` → `git switch -c <Tu-Rama-Personal>` → extraer archivo desde `origin/etapas` → `commit` → `push` → Pull Request hacia **`develop`** (revisor `@Dracko23`).
