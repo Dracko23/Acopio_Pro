@@ -1,0 +1,45 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+*.iml
+
+# Flutter / Dart (para Etapa 2+)
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+**/build/
+*.g.dart
+*.freezed.dart
+coverage/
+
+# Android / iOS (para Etapa 2+)
+**/android/.gradle/
+**/android/captures/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+
+# Backend / Infra (para Etapa 3+)
+**/bin/
+**/obj/
+*.user
+*.suo
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporales y documentos locales de borrador
+*.tmp
+*.bak
+~$*.docx
+~$*.xlsx
+*.bundle
