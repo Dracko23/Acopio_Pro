@@ -1,0 +1,25 @@
+PASOS PARA @vladimir865 — RAMA PERSONAL: Vladimir-865 (PR HACIA develop)
+====================================================================
+(Ejecutar en Git Bash / terminal — descarga directa desde GitHub, sin archivos por WhatsApp)
+
+1. Clonar el repositorio y entrar a la carpeta:
+   git clone https://github.com/Dracko23/Acopio_Pro.git
+   cd Acopio_Pro
+
+2. Traer todas las ramas, actualizar develop y crear tu rama personal:
+   git fetch origin
+   git switch develop && git pull origin develop
+   git switch -c Vladimir-865
+
+3. Extraer tu archivo asignado directamente desde la rama origin/etapa-1:
+   git show origin/etapa-1:paquetes_etapa1/04_vladimir865/archivos/docs/etapa-1/plantillas/04_matriz_riesgos_y_cronograma.md > docs/etapa-1/plantillas/04_matriz_riesgos_y_cronograma.md
+
+4. Verificar git status, agregar SOLO tu archivo, hacer commit y subir tu rama:
+   git status
+   git add docs/etapa-1/plantillas/04_matriz_riesgos_y_cronograma.md
+   git commit -m "docs(etapa-1): agrega matriz de riesgos y cronograma"
+   git push -u origin Vladimir-865
+
+5. Abrir Pull Request en GitHub:
+   - Base: develop   <--   Compare: Vladimir-865
+   - Revisor: @Dracko23

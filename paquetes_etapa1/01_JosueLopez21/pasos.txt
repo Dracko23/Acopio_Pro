@@ -1,0 +1,25 @@
+PASOS PARA @JosueLopez21 — RAMA PERSONAL: Josue-Lopez (PR HACIA develop)
+====================================================================
+(Ejecutar en Git Bash / terminal — descarga directa desde GitHub, sin archivos por WhatsApp)
+
+1. Clonar el repositorio y entrar a la carpeta:
+   git clone https://github.com/Dracko23/Acopio_Pro.git
+   cd Acopio_Pro
+
+2. Traer todas las ramas, actualizar develop y crear tu rama personal:
+   git fetch origin
+   git switch develop && git pull origin develop
+   git switch -c Josue-Lopez
+
+3. Extraer tu archivo asignado directamente desde la rama origin/etapa-1:
+   git show origin/etapa-1:paquetes_etapa1/01_JosueLopez21/archivos/docs/etapa-1/plantillas/01_requisitos_y_flujos_ux.md > docs/etapa-1/plantillas/01_requisitos_y_flujos_ux.md
+
+4. Verificar git status, agregar SOLO tu archivo, hacer commit y subir tu rama:
+   git status
+   git add docs/etapa-1/plantillas/01_requisitos_y_flujos_ux.md
+   git commit -m "docs(etapa-1): agrega requisitos funcionales y flujos UX"
+   git push -u origin Josue-Lopez
+
+5. Abrir Pull Request en GitHub:
+   - Base: develop   <--   Compare: Josue-Lopez
+   - Revisor: @Dracko23
