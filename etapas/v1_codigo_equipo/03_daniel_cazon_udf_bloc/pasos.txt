@@ -1,0 +1,17 @@
+# 03_daniel_cazon_udf_bloc — Daniel Cazon (@danicazon12) | Rama: feat/daniel-cazon-v1
+# Archivos asignados: mobile_app/lib/presentation/bloc/acopio, mobile_app/test/bloc
+
+# 1. Actualizar develop y crear tu rama personal:
+git fetch origin && git switch develop && git pull origin develop && git switch -c feat/daniel-cazon-v1
+
+# 2. Descargar tu carpeta de código desde origin/etapas y copiarla en mobile_app/:
+git checkout origin/etapas -- etapas/v1_codigo_equipo/03_daniel_cazon_udf_bloc/mobile_app && cp -r etapas/v1_codigo_equipo/03_daniel_cazon_udf_bloc/mobile_app/* mobile_app/ && rm -rf etapas/v1_codigo_equipo
+
+# 3. Verificar cambios sin archivos basura:
+git status
+
+# 4. Hacer commit y subir tu rama:
+git add mobile_app/lib/presentation/bloc/acopio mobile_app/test/bloc && git commit -m "feat(bloc): agrega AcopioBloc (UDF, eventos, estados Equatable) y pruebas BLoC" && git push -u origin feat/daniel-cazon-v1
+
+# 5. Abrir Pull Request en GitHub hacia develop (Revisor: @Dracko23):
+gh pr create --base develop --head feat/daniel-cazon-v1 --reviewer Dracko23 --title "feat(bloc): agrega AcopioBloc (UDF, eventos, estados Equatable) y pruebas BLoC"

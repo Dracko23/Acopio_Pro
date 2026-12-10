@@ -1,0 +1,17 @@
+# 05_vladimir_sanchez_active_recall — Vladimir Sanchez Alcoba (@vladimir865) | Rama: feat/vladimir-sanchez-v1
+# Archivos asignados: mobile_app/lib/presentation/bloc/active_recall, mobile_app/lib/presentation/screens/active_recall, mobile_app/test/presentation
+
+# 1. Actualizar develop y crear tu rama personal:
+git fetch origin && git switch develop && git pull origin develop && git switch -c feat/vladimir-sanchez-v1
+
+# 2. Descargar tu carpeta de código desde origin/etapas y copiarla en mobile_app/:
+git checkout origin/etapas -- etapas/v1_codigo_equipo/05_vladimir_sanchez_active_recall/mobile_app && cp -r etapas/v1_codigo_equipo/05_vladimir_sanchez_active_recall/mobile_app/* mobile_app/ && rm -rf etapas/v1_codigo_equipo
+
+# 3. Verificar cambios sin archivos basura:
+git status
+
+# 4. Hacer commit y subir tu rama:
+git add mobile_app/lib/presentation/bloc/active_recall mobile_app/lib/presentation/screens/active_recall mobile_app/test/presentation && git commit -m "feat(recall): agrega ActiveRecallBloc, pantalla Verificación Operativa y pruebas" && git push -u origin feat/vladimir-sanchez-v1
+
+# 5. Abrir Pull Request en GitHub hacia develop (Revisor: @Dracko23):
+gh pr create --base develop --head feat/vladimir-sanchez-v1 --reviewer Dracko23 --title "feat(recall): agrega ActiveRecallBloc, pantalla Verificación Operativa y pruebas"
