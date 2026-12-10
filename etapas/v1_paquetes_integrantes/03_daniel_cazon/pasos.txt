@@ -1,0 +1,5 @@
+1. git fetch origin && git switch develop && git pull --ff-only origin develop && git switch -c feat/daniel-cazon-v1
+2. mkdir -p /tmp/lactoruta-paquete && git archive origin/etapas etapas/v1_paquetes_integrantes/03_daniel_cazon | tar -x -C /tmp/lactoruta-paquete
+3. cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/03_daniel_cazon/mobile_app/. mobile_app/ && cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/03_daniel_cazon/web_simulation/. web_simulation/
+4. git add mobile_app/lib/presentation/bloc/acopio mobile_app/lib/core/di/acopio_bloc_module.dart mobile_app/test/presentation/bloc web_simulation/js/state_filters.js && git commit -m "feat(bloc): integra ciclo UDF de acopio" && git push -u origin feat/daniel-cazon-v1
+5. gh pr create --base develop --head feat/daniel-cazon-v1 --reviewer Dracko23 --title "feat(bloc): ciclo UDF de acopio" --body "Integra la Parte 3 de LactoRuta Tarija V1: BLoC de acopio, filtros de estado y pruebas."

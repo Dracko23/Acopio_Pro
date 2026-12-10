@@ -1,0 +1,5 @@
+1. git fetch origin && git switch develop && git pull --ff-only origin develop && git switch -c feat/bismark-delgado-v1
+2. mkdir -p /tmp/lactoruta-paquete && git archive origin/etapas etapas/v1_paquetes_integrantes/04_bismark_delgado | tar -x -C /tmp/lactoruta-paquete
+3. cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/04_bismark_delgado/mobile_app/. mobile_app/ && cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/04_bismark_delgado/web_simulation/. web_simulation/
+4. git add mobile_app/lib/presentation/screens/acopio mobile_app/lib/presentation/widgets mobile_app/lib/core/di/acopio_ui_module.dart mobile_app/test/widget web_simulation/js/ui_acopio.js && git commit -m "feat(ui): integra interfaces CRUD de acopio" && git push -u origin feat/bismark-delgado-v1
+5. gh pr create --base develop --head feat/bismark-delgado-v1 --reviewer Dracko23 --title "feat(ui): interfaces CRUD de acopio" --body "Integra la Parte 4 de LactoRuta Tarija V1: pantallas y widgets de acopio, con prueba de widgets."

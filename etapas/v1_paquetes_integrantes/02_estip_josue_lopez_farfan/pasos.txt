@@ -1,0 +1,5 @@
+1. git fetch origin && git switch develop && git pull --ff-only origin develop && git switch -c feat/josue-lopez-v1
+2. mkdir -p /tmp/lactoruta-paquete && git archive origin/etapas etapas/v1_paquetes_integrantes/02_estip_josue_lopez_farfan | tar -x -C /tmp/lactoruta-paquete
+3. cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/02_estip_josue_lopez_farfan/mobile_app/. mobile_app/ && cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/02_estip_josue_lopez_farfan/web_simulation/. web_simulation/
+4. git add mobile_app/lib/data mobile_app/lib/core/di/data_module.dart mobile_app/test/data web_simulation/js/storage_crud.js && git commit -m "feat(data): integra SQLite y CRUD local" && git push -u origin feat/josue-lopez-v1
+5. gh pr create --base develop --head feat/josue-lopez-v1 --reviewer Dracko23 --title "feat(data): SQLite CRUD local" --body "Integra la Parte 2 de LactoRuta Tarija V1: persistencia y CRUD local, pruebas y adaptador web."

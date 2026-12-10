@@ -1,0 +1,5 @@
+1. git fetch origin && git switch develop && git pull --ff-only origin develop && git switch -c feat/vladimir-sanchez-v1
+2. mkdir -p /tmp/lactoruta-paquete && git archive origin/etapas etapas/v1_paquetes_integrantes/05_vladimir_sanchez_alcoba | tar -x -C /tmp/lactoruta-paquete
+3. cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/05_vladimir_sanchez_alcoba/mobile_app/. mobile_app/ && cp -R /tmp/lactoruta-paquete/etapas/v1_paquetes_integrantes/05_vladimir_sanchez_alcoba/web_simulation/. web_simulation/
+4. git add mobile_app/lib/presentation/bloc/active_recall mobile_app/lib/presentation/screens/active_recall mobile_app/lib/core/di/active_recall_module.dart mobile_app/test/presentation/active_recall_test.dart web_simulation/js/active_recall.js && git commit -m "feat(active-recall): integra verificación de calidad" && git push -u origin feat/vladimir-sanchez-v1
+5. gh pr create --base develop --head feat/vladimir-sanchez-v1 --reviewer Dracko23 --title "feat(active-recall): verificación de calidad" --body "Integra la Parte 5 de LactoRuta Tarija V1: Active Recall operativo y su prueba de presentación."
