@@ -1,4 +1,4 @@
-# OS & Editors
+# Sistema operativo y editores
 .DS_Store
 Thumbs.db
 *.swp
@@ -7,39 +7,37 @@ Thumbs.db
 .idea/
 *.iml
 
-# Flutter / Dart (para Etapa 2+)
+# Flutter / Dart
 .dart_tool/
 .packages
 .flutter-plugins
 .flutter-plugins-dependencies
 **/build/
 *.g.dart
+!mobile_app/lib/data/local/app_database.g.dart
 *.freezed.dart
 coverage/
 
-# Android / iOS (para Etapa 2+)
+# Android / iOS
 **/android/.gradle/
 **/android/captures/
-**/android/gradlew
-**/android/gradlew.bat
 **/android/local.properties
 **/ios/Pods/
 **/ios/.symlinks/
 **/ios/Flutter/App.framework
 **/ios/Flutter/Flutter.framework
 
-# Backend / Infra (para Etapa 3+)
-**/bin/
-**/obj/
-*.user
-*.suo
+# Bases de datos locales y respaldos
 *.db
 *.sqlite
 *.sqlite3
+*.bundle
+*.tar.gz
 
-# Temporales y documentos locales de borrador
+# Temporales y borradores
 *.tmp
 *.bak
 ~$*.docx
 ~$*.xlsx
-*.bundle
+.env
+.env.*
