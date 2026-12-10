@@ -53,8 +53,8 @@ class EstadoBadge extends StatelessWidget {
   factory EstadoBadge.sync({required String etiqueta}) {
     return EstadoBadge(
       texto: etiqueta,
-      fondo: LactoColors.azulSuave,
-      colorTexto: LactoColors.azulInformativo,
+      fondo: LactoColors.advertenciaSuave,
+      colorTexto: const Color(0xFF92400E),
       icono: Icons.cloud_off_rounded,
     );
   }
@@ -67,10 +67,11 @@ class EstadoBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: fondo,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colorTexto.withValues(alpha: 0.22)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

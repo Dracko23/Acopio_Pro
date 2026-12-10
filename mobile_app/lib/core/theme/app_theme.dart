@@ -1,26 +1,47 @@
 import 'package:flutter/material.dart';
 
-/// Paleta visual oficial de LactoRuta Tarija (Material 3 AgriTech).
+/// Paleta visual Agro-Tech Tarija de LactoRuta Tarija (Material 3).
 class LactoColors {
   LactoColors._();
 
-  static const Color verdeProfundo = Color(0xFF174D3A);
-  static const Color verdePrincipal = Color(0xFF23865A);
-  static const Color azulInformativo = Color(0xFF2878B8);
-  static const Color turquesaSuave = Color(0xFF4CB7A5);
-  static const Color advertencia = Color(0xFFE6A23C);
-  static const Color fondo = Color(0xFFF4F8F5);
+  static const Color verdeProfundo = Color(0xFF0F3D2E);
+  static const Color verdePrincipal = Color(0xFF1B6B50);
+  static const Color azulInformativo = Color(0xFF1D6FA5);
+  static const Color turquesaSuave = Color(0xFF2D9C8A);
+  static const Color advertencia = Color(0xFFD97706);
+  static const Color fondo = Color(0xFFF7F9F7);
   static const Color superficie = Color(0xFFFFFFFF);
-  static const Color textoPrincipal = Color(0xFF1E2A24);
-  static const Color textoSecundario = Color(0xFF5D6F66);
-  static const Color error = Color(0xFFC83D3D);
+  static const Color textoPrincipal = Color(0xFF14261E);
+  static const Color textoSecundario = Color(0xFF54685E);
+  static const Color error = Color(0xFFDC2626);
 
-  static const Color borde = Color(0xFFD9E5DE);
-  static const Color verdeSuave = Color(0xFFE5F4EC);
-  static const Color azulSuave = Color(0xFFE8F3FB);
-  static const Color turquesaFondo = Color(0xFFE6F6F3);
-  static const Color advertenciaSuave = Color(0xFFFEF6E7);
-  static const Color errorSuave = Color(0xFFFDECEC);
+  static const Color borde = Color(0xFFDCE6E0);
+  static const Color verdeSuave = Color(0xFFE6F4EE);
+  static const Color azulSuave = Color(0xFFE8F3FA);
+  static const Color turquesaFondo = Color(0xFFE4F5F2);
+  static const Color advertenciaSuave = Color(0xFFFEF3C7);
+  static const Color errorSuave = Color(0xFFFEE2E2);
+}
+
+/// Sombras suaves reutilizables para profundidad moderna sin sobrecarga visual.
+class LactoShadows {
+  LactoShadows._();
+
+  static const List<BoxShadow> card = [
+    BoxShadow(
+      color: Color(0x0D0F3D2E),
+      blurRadius: 14,
+      offset: Offset(0, 4),
+    ),
+  ];
+
+  static const List<BoxShadow> hero = [
+    BoxShadow(
+      color: Color(0x260F3D2E),
+      blurRadius: 18,
+      offset: Offset(0, 8),
+    ),
+  ];
 }
 
 class AppTheme {
@@ -127,7 +148,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: LactoColors.borde),
         ),
       ),
@@ -145,22 +166,22 @@ class AppTheme {
           color: LactoColors.textoSecundario,
         ),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: LactoColors.borde),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: LactoColors.borde),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide:
               const BorderSide(color: LactoColors.verdePrincipal, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: LactoColors.error),
         ),
       ),
@@ -172,7 +193,7 @@ class AppTheme {
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
@@ -188,7 +209,7 @@ class AppTheme {
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
@@ -204,7 +225,7 @@ class AppTheme {
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
