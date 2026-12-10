@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../bloc/acopio/acopio_bloc.dart';
+import '../../bloc/acopio/acopio_event.dart';
+import '../../bloc/acopio/acopio_state.dart';
+import '../active_recall/capacitacion_screen.dart';
+import 'entrega_form_screen.dart';
+import 'inicio_screen.dart';
+import 'productores_screen.dart';
+import 'registros_screen.dart';
+
+/// Contenedor principal con 4 pestañas claras para operación en campo:
+/// Inicio, Entregas, Productores y Verificación Operativa de Calidad.
+class MainShellScreen extends StatefulWidget {
+  const MainShellScreen({super.key});
+
+  @override
+  State<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends State<MainShellScreen> {
+  int _selectedIndex = 0;
+
+  void _irAPestana(int index) {
+    setState(() => _selectedIndex = index);
+  }
+
+  Future<void> _abrirFormularioNuevo() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const EntregaFormScreen(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AcopioBloc, AcopioState>(
+      listenWhen: (prev, curr) =>
+          (curr.successMessage != null &&
+              curr.successMessage != prev.successMessage) ||
+          (curr.errorMessage != null && curr.errorMessage != prev.errorMessage),
+      listener: (context, state) {
+        final messenger = ScaffoldMessenger.of(context);
+        if (state.errorMessage != null) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: LactoColors.error,
+              ),
+            );
+          context.read<AcopioBloc>().add(const LimpiarMensajeAcopioEvent());
+        } else if (state.successMessage != null) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.successMessage!),
+                backgroundColor: LactoColors.verdeProfundo,
+              ),
+            );
+          context.read<AcopioBloc>().add(const LimpiarMensajeAcopioEvent());
+        }
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _selectedIndex,
+          children: [
+            InicioScreen(
+              onNuevaEntrega: _abrirFormularioNuevo,
+              onVerEntregas: () => _irAPestana(1),
+              onVerProductores: () => _irAPestana(2),
+              onIrACalidad: () => _irAPestana(3),
+            ),
+            RegistrosScreen(
+              onNuevaEntrega: _abrirFormularioNuevo,
+            ),
+            const ProductoresScreen(),
+            const CapacitacionScreen(),
+          ],
+        ),
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: LactoColors.borde)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _irAPestana,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Inicio',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.local_shipping_outlined),
+                selectedIcon: Icon(Icons.local_shipping_rounded),
+                label: 'Entregas',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.people_outline_rounded),
+                selectedIcon: Icon(Icons.people_rounded),
+                label: 'Productores',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.verified_outlined),
+                selectedIcon: Icon(Icons.verified_rounded),
+                label: 'Calidad',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

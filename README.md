@@ -1,173 +1,141 @@
-# LactoRuta Tarija
+<div align="center">
 
-> **«Control y trazabilidad de la leche desde el productor hasta el centro de acopio»**
+# LactoRuta Tarija — V1
 
-**LactoRuta Tarija** es una solución móvil *offline-first* en desarrollo incremental dentro de la asignatura **Aplicaciones Móviles I (`SIS-0180`)** de la **Universidad Privada Domingo Savio (UPDS) — Sede Tarija**, dirigida por el docente **Ing. Nelson Huanca Victoria**.
+### Plataforma Móvil *Offline-First* para Recolección, Trazabilidad y Control de Calidad Lechera en Tarija, Bolivia
 
----
+[![Versión](https://img.shields.io/badge/Versión-V1%20Funcional-174D3A?style=for-the-badge)](https://github.com/Dracko23/Acopio_Pro)
+[![Flutter](https://img.shields.io/badge/Flutter-3.x%20%7C%20Material%203-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
+[![SQLite Drift](https://img.shields.io/badge/SQLite-Drift%20Offline--First-23865A?style=for-the-badge&logo=sqlite&logoColor=white)](https://drift.simonbinder.eu)
+[![BLoC UDF](https://img.shields.io/badge/Arquitectura-UDF%20%7C%20flutter__bloc-2878B8?style=for-the-badge)](https://bloclibrary.dev)
+[![Metodología](https://img.shields.io/badge/Metodología-Scrum%20%2B%20XP-E6A23C?style=for-the-badge)](#metodología-de-desarrollo-ágil-híbrida-scrum--xp)
+[![Pruebas](https://img.shields.io/badge/Tests-15%2F15%20Passing-23865A?style=for-the-badge)](#guía-rápida-de-ejecución-y-pruebas)
 
-## 1. Propósito y Problemática que Aborda
+**Universidad Privada Domingo Savio (UPDS) — Sede Tarija**  
+**Asignatura:** Aplicaciones Móviles I (`SIS-0180`) · **Docente:** Ing. Nelson Huanca Victoria  
+**Equipo:** Grupo **PPG — Power One**
 
-El sector lechero de Tarija (con cuencas productivas en San Lorenzo, Cercado, Padcaya y Villa Montes, según reportes institucionales de INE/PROLECHE) enfrenta desafíos operativos en la recolección diaria y el control sanitario de leche cruda. Entre las dificultades que el proyecto busca abordar —diferenciando hechos documentados de supuestos que deberán validarse mediante entrevistas de campo— se encuentran:
-
-- **Registro manual en campo:** dependencia de cuadernos o mensajes informales que dificulta consolidar cantidades por productor *(supuesto por validar mediante entrevista en asociaciones locales)*.
-- **Trazabilidad y control de calidad:** necesidad de conservar un historial organizado de litros entregados, controles sanitarios y motivos de observación o rechazo por entrega.
-- **Conectividad limitada en zonas rurales:** recorridos de recolección con señal intermitente o nula donde las herramientas que dependen de internet fallan.
-- **Base transparente para futuras liquidaciones:** disponibilidad de registros claros y auditables que respalden tanto al productor como al centro de acopio.
-
----
-
-## 2. Usuarios Previstos
-
-| Actor | Rol dentro del sistema |
-|---|---|
-| **Productor lechero** | Entrega leche cruda en su comunidad o ruta y requiere claridad sobre litros registrados, observaciones y respaldo de su historial. |
-| **Recolector de ruta** | Registra entregas y controles operativos de calidad en campo sin depender de internet. |
-| **Responsable de calidad** | Evalúa parámetros sanitarios por entrega, documenta observaciones o rechazos y refuerza criterios técnicos en campo. |
-| **Administrador de centro de acopio** | Consolida jornadas, consulta historiales por productor/fecha y prepara la información para etapas posteriores de liquidación. |
+</div>
 
 ---
 
-## 3. Enfoque Offline-First y Evolución Planificada
+## 1. Equipo de Desarrollo — Grupo `PPG — Power One`
 
-El sistema se diseña desde la primera etapa para operar localmente sin conexión y escalar progresivamente sin rehacer el modelo de datos:
+> **Principio de equipo:** Aunque existe una estructura clara de liderazgo técnico para coordinar entregas y calidad de código, **los cinco integrantes programan, escriben pruebas y contribuyen activamente mediante ramas personales y Pull Requests hacia `develop`**.
 
-- **Sin conexión (prioridad Etapa 1 — en construcción colaborativa):** registro local de productores, entregas y controles de calidad en SQLite, validaciones de dominio, consulta/búsqueda/edición/eliminación controlada y marcación de registros con `estadoSync = PENDIENTE` (separado del estado operativo/sanitario de la leche).
-- **Con conexión (planificado para Etapas 3–5 — aún no implementado):** sincronización diferida idempotente por `UUID` con servidor remoto, envío de cambios pendientes, recuperación de actualizaciones y respaldos.
-- **Integraciones futuras (planificado para Etapas 4–5 — aún no implementado):** fotografía de evidencias y lectura QR mediante cámara, evaluación de instrumentos compatibles, y módulo de liquidaciones.
-
-> **Transparencia de estado:** Este repositorio se desarrolla de forma incremental por etapas académicas. Las funcionalidades de nube, sincronización remota, cámara/QR, sensores externos y liquidaciones corresponden a **etapas futuras** y no están implementadas todavía.
+| Rol en el Equipo | Integrante | Usuario GitHub | Especialidad y Aportes Principales en V1 |
+|---|---|---|---|
+| **Líder de Proyecto & Tech Lead** | **Carlos Mauricio Aramayo Castillo** | `@Dracko23` | Coordinación técnica, arquitectura base modular (`core/di`), dominio POCO y consolidación de releases |
+| **Segundo al Mando / Co-Líder Técnico** | **Vladimir Sanchez Alcoba** | `@vladimir865` | Apoyo en liderazgo técnico, módulo Active Recall (*Verificación Operativa de Calidad*) y diseño UI Declarativo |
+| **Desarrollador Full-Stack & Persistencia** | **Estip Josué López Farfán** | `@JosueLopez21` | Base de datos local SQLite/Drift (10 tablas, PK/FK, `CASCADE`), operaciones CRUD e integridad referencial |
+| **Desarrollador Full-Stack & Gestión de Estado** | **Daniel Cazon** | `@danicazon12` | Arquitectura reactiva UDF (`flutter_bloc`), eventos y estados inmutables `Equatable`, búsqueda y filtros |
+| **Desarrollador Full-Stack & UI/Calidad** | **Bismark Delgado** | `delgadooropezabismark-bot` | Pantallas declarativas Material 3, formularios de acopio, control sanitario y modelado relacional |
 
 ---
 
-## 4. Tecnologías Previstas
+## 2. Metodología de Desarrollo Ágil Híbrida (`Scrum + XP`)
 
-| Capa | Tecnología prevista | Estado |
+El grupo **PPG — Power One** combina la disciplina de gestión de **Scrum** con las prácticas de ingeniería de **Extreme Programming (XP)** para construir un producto agroindustrial verificable desde la primera versión:
+
+- **Scrum (Gestión e Incrementos):**
+  - Planificación incremental por etapas (`Etapa 1 / V1` hasta `Etapa 5`), evitando sobreingeniería prematura.
+  - Backlog priorizado por valor operativo real en campo (registro offline de entregas, control sanitario y refuerzo técnico).
+  - Revisiones de código mediante **Pull Requests hacia `develop`** y entregas funcionales verificables al cierre de cada hito.
+- **XP — Extreme Programming (Ingeniería y Calidad de Código):**
+  - **Integración continua por ramas:** flujo controlado `feat/*` → `develop` → `main` sin sobrescribir historial.
+  - **Propiedad colectiva y diseño desacoplado:** inyección modular (`lib/core/di/`) que permite desarrollar y probar capas en paralelo sin conflictos.
+  - **Refactorización continua y estándares estrictos:** cero advertencias en `flutter analyze`.
+  - **Pruebas automatizadas permanentes:** validación en cada integración con `flutter test` (pruebas unitarias de dominio, persistencia SQLite tras reinicio real, transiciones BLoC UDF y renderizado de Widgets).
+
+---
+
+## 3. Problemática Real en Tarija y Cumplimiento de Objetivos (Actividad 3 y Actividad 5)
+
+En las cuencas lecheras del departamento de Tarija (**San Lorenzo, Cercado y Padcaya**), las rutas diarias de recolección atraviesan comunidades rurales sin cobertura 4G estable. El registro manual en papel dificulta controlar litros entregados por productor, conservar el historial de controles sanitarios (cadena de frío, prueba de alcohol, densidad y tipo de envase) y respaldar liquidaciones transparentes.
+
+### Matriz de Cumplimiento Técnico — Versión 1 (`V1`)
+
+| Pilar Académico y Técnico | Implementación Verificada en V1 | Evidencia en Código |
 |---|---|---|
-| **Aplicación móvil** | Flutter + Dart (Material 3, Android gama media/baja) | En desarrollo (Etapa 1 en `develop` / ramas `feat/*`) |
-| **Persistencia local** | SQLite mediante Drift (`UUID`, `PRAGMA foreign_keys = ON`) | Planificado / en integración Etapa 1 |
-| **Arquitectura y estado** | UI Declarativa + Flujo Unidireccional de Datos (UDF / BLoC + Equatable) | Planificado / en integración Etapa 1 |
-| **Refuerzo operativo** | Active Recall aplicado a criterios de calidad lechera | Planificado / en integración Etapa 1 |
-| **Control de versiones** | Git + GitHub con flujo `main` / `etapas` / `develop` / `feat/*` | Activo |
-| **Servicios remotos / Cloud** | API REST y sincronización diferida por `UUID` | Previsto para Etapa 3+ |
+| **Persistencia Local Offline-First (SQLite / Drift)** | **10 tablas normalizadas** (7 entidades de Actividad 3 + `jornadas` + 2 tablas de Active Recall), claves primarias `UUID v4`, `PRAGMA foreign_keys = ON`, 6 índices, composición `ON DELETE CASCADE`, **CRUD completo** (Create, Read con búsqueda/filtros, Update, Delete con confirmación), supervivencia verificada tras cierre/reapertura y separación entre `estadoOperativo` y `estadoSync = 'PENDIENTE'`. | `mobile_app/lib/data/local/app_database.dart`<br>`mobile_app/lib/data/repositories/acopio_repository.dart`<br>`mobile_app/test/crud_local_test.dart` |
+| **Arquitectura Reactiva UDF (`UI = f(Estado)`)** | Ciclo cerrado estrictamente unidireccional sin consultas SQL en widgets: la UI solo renderiza estados inmutables (`Equatable`) y despacha eventos explícitos hacia `AcopioBloc` y `ActiveRecallBloc`. | `mobile_app/lib/presentation/bloc/acopio/`<br>`mobile_app/lib/presentation/bloc/active_recall/`<br>`mobile_app/test/presentation/bloc/acopio_bloc_test.dart` |
+| **Módulo Active Recall (*Verificación Operativa de Calidad*)** | Refuerzo activo de protocolos sanitarios (cadena de frío, prueba de alcohol, densidad, envases e higiene) con **criterio oculto** hasta que el operario redacta su respuesta, revelación y contraste con norma configurable, y autoevaluación (`Olvidado / Bien / Fácil`) persistida en SQLite. | `mobile_app/lib/presentation/screens/active_recall/capacitacion_screen.dart`<br>`mobile_app/lib/presentation/widgets/active_quality_check_dialog.dart`<br>`mobile_app/test/presentation/active_recall_bloc_test.dart` |
+| **UI Declarativa Material 3 + Simulación Web** | Interfaz en español claro con paleta agroindustrial de alto contraste pensada para teléfonos Android de gama media/baja, acompañada de una simulación web modular para demostraciones rápidas en navegador. | `mobile_app/lib/presentation/screens/acopio/`<br>`mobile_app/lib/core/theme/app_theme.dart`<br>`web_simulation/` |
+
+### Flujo Cerrado UDF y Persistencia Offline-First
+
+```mermaid
+flowchart LR
+    UI["Vista Declarativa<br/>UI = f(Estado)<br/>Material 3"] -->|Eventos / Intents| BLOC["BLoC (UDF)<br/>AcopioBloc · ActiveRecallBloc"]
+    BLOC -->|Operaciones de Dominio| REPO["Repositorios<br/>AcopioRepository · RecallRepository"]
+    REPO -->|Transacciones ACID| DB[("SQLite / Drift<br/>lactoruta_tarija.sqlite<br/>estadoSync = PENDIENTE")]
+    DB -->|Resultados| REPO
+    REPO -->|Modelos POCO| BLOC
+    BLOC -->|Nuevo Estado Inmutable Equatable| UI
+```
 
 ---
 
-## 5. Estructura General del Repositorio
+## 4. Estructura del Repositorio
 
 ```text
 Acopio_Pro/
-├── .github/          # Plantilla de Pull Request y CODEOWNERS
-├── .gitignore        # Exclusión de temporales, compilados, SQLite y secretos
-├── README.md         # Presentación oficial de LactoRuta Tarija
-├── docs/             # Espacio reservado para documentación consolidada
-├── etapas/           # Planificación, materiales y paquetes por etapa (en rama etapas / develop)
-└── mobile_app/       # Espacio reservado para la aplicación móvil Flutter (en desarrollo en develop)
+├── .github/                  # CODEOWNERS y plantilla de Pull Request
+├── docs/                     # Documentación general consolidada
+├── etapas/                   # Planificación, diagramas 1:1, informe editable y paquetes por etapa
+│   ├── etapa-1/              # Definición, RF/RNF, modelado, arquitectura, informe y evidencias
+│   └── etapa-2..5/           # Espacios reservados para evolución incremental del semestre
+├── mobile_app/               # Aplicación móvil Flutter V1 (Offline-First + SQLite + BLoC + Active Recall)
+│   ├── lib/
+│   │   ├── core/             # Tema Material 3, inyección modular (di/), validadores y generador de lote
+│   │   ├── data/             # Drift SQLite (10 tablas), seeder [DEMO] y repositorios locales
+│   │   ├── domain/           # Entidades POCO y enumeraciones (estadoOperativo / estadoSync)
+│   │   └── presentation/     # BLoCs UDF, pantallas declarativas (acopio / active_recall) y widgets
+│   └── test/                 # 15 pruebas automatizadas (dominio, SQLite CRUD/reinicio, BLoC y Widgets)
+├── web_simulation/           # Simulación web interactiva modular (HTML/CSS/JS) para demos rápidas
+└── README.md                 # Presentación oficial del proyecto (Grupo PPG — Power One)
 ```
 
-> **Nota sobre la rama `main`:** Esta rama se mantiene intencionalmente limpia como presentación pública y portada técnica del proyecto. Los documentos de planificación, paquetes del equipo y código de cada etapa se gestionan en las ramas `etapas`, `develop` y las ramas personales `feat/*`.
-
 ---
 
-## 6. Equipo de Trabajo (5 Integrantes)
+## 5. Guía Rápida de Ejecución y Pruebas
 
-> **Aclaración académica:** Las consignas oficiales de Actividad 3 y Actividad 5 indican grupos de 3 a 4 integrantes. El repositorio cuenta actualmente con **5 colaboradores**; esta conformación se mantiene señalada para confirmación expresa del docente titular.
+### A. Aplicación Móvil Flutter (`mobile_app/`)
 
-| # | Integrante | Usuario GitHub | Rama personal V1 | Responsabilidad en Actividad 5 |
-|---|---|---|---|---|
-| 1 | **Carlos Mauricio Aramayo Castillo** *(Product Owner / Líder)* | `@Dracko23` | `feat/carlos-aramayo-v1` | Núcleo, dominio, configuración base, integración y documentación |
-| 2 | **Estip Josué López Farfán** | `@JosueLopez21` | `feat/josue-lopez-v1` | SQLite, CRUD local, repositorios y persistencia |
-| 3 | **Daniel Cazon** | `@danicazon12` | `feat/daniel-cazon-v1` | BLoC de acopio y ciclo UDF |
-| 4 | **Bismark Delgado** | `delgadooropezabismark-bot` | `feat/bismark-delgado-v1` | Interfaces declarativas de acopio y operaciones CRUD |
-| 5 | **Vladimir Sanchez Alcoba** | `@vladimir865` | `feat/vladimir-sanchez-v1` | Active Recall y verificación operativa de calidad |
-
----
-
-## 7. Hoja de Ruta por Etapas
-
-| Etapa | Enfoque académico y técnico | Estado |
-|---|---|---|
-| **Etapa 1** | Definición del producto, requisitos, modelado 3FN/POCO, persistencia SQLite, UI Declarativa, UDF, Active Recall y primera versión funcional (Actividad 5) | **En organización y ejecución colaborativa** |
-| **Etapa 2** | Consolidación operativa de rutas, jornadas y trazabilidad extendida | Pendiente |
-| **Etapa 3** | Servicios remotos, API REST y sincronización diferida por `UUID` | Pendiente |
-| **Etapa 4** | Integraciones de campo (cámara para evidencias/QR y evaluación de sensores) | Pendiente |
-| **Etapa 5** | Seguridad avanzada, liquidaciones, pruebas finales y cierre del producto | Pendiente |
-
----
-
-## 8. Cómo Contribuir (Flujo Git del Equipo)
-
-El repositorio opera con cuatro niveles estrictos:
-
-1. **`main`:** presentación oficial y entregas aprobadas (prohibido subir trabajo directo).
-2. **`etapas`:** materiales académicos, guías y paquetes de trabajo por etapa.
-3. **`develop`:** rama principal de integración del equipo mediante Pull Requests.
-4. **Ramas personales (`feat/<nombre>-v1`):** cada integrante crea su rama desde `develop` actualizado, trabaja únicamente en los archivos asignados en su paquete, verifica sus cambios y abre un **Pull Request hacia `develop`** con revisión de `@Dracko23`.
+**Requisitos previos:** Flutter SDK `>= 3.x` y Dart SDK `>= 3.6` instalados en el sistema.
 
 ```bash
+# 1. Clonar el repositorio
 git clone https://github.com/Dracko23/Acopio_Pro.git
-cd Acopio_Pro
-git fetch origin
-git switch develop
-git pull --ff-only origin develop
-git switch -c feat/<tu-nombre>-v1
-```
+cd Acopio_Pro/mobile_app
 
-Los paquetes de la V1 se encuentran en la rama `etapas`, dentro de `etapas/v1_paquetes_integrantes/`. Cada carpeta incluye sus archivos y `pasos.txt`.
-
-## 9. Simulación web de la V1
-
-La carpeta [`web_simulation/`](web_simulation/) contiene una simulación navegable y adaptable a móvil de los flujos de jornada, entregas, productores y verificación de calidad. Está dividida en cuatro módulos JavaScript (`storage_crud.js`, `state_filters.js`, `ui_acopio.js` y `active_recall.js`) más un `app.js` con fallback para que la pantalla inicial siga disponible mientras se incorporan módulos.
-
-Para abrirla, ejecuta `python3 -m http.server 8000` desde `web_simulation/` y visita `http://localhost:8000`. Usa datos ficticios y guarda los cambios solo en el almacenamiento local del navegador; no reemplaza la base SQLite de Flutter ni sincroniza datos entre dispositivos.
-
-## 10. Versión 1 funcional · Actividad 5
-
-La V1 está planteada para el recolector que trabaja con señal intermitente: registrar la entrega junto al productor, revisar el estado sugerido y seguir trabajando aunque no haya conexión. Los datos de demostración y los umbrales de calidad deben contrastarse con el protocolo del centro de acopio. La versión no calcula liquidaciones en Bs. porque aún no hay una tarifa acordada.
-
-### Base local SQLite
-
-Drift almacena las entidades operativas con claves primarias `id` (`TEXT`/UUID), relaciones explícitas y `estado_sync = 'PENDIENTE'` para indicar que el registro local todavía no se ha enviado. El estado de sincronización se mantiene separado de la clasificación operativa de la leche.
-
-| Tabla | Relaciones principales | Borrado relacionado |
-|---|---|---|
-| `centros_acopio` | Centro de acopio | — |
-| `rutas_acopio` | `centro_acopio_id → centros_acopio.id` | Restringido |
-| `recolectores` | Recolector | — |
-| `jornadas` | Ruta, centro y recolector | Restringido |
-| `productores` | `ruta_acopio_id → rutas_acopio.id` | Restringido |
-| `entregas_leche` | Jornada, productor y recolector; código de lote único | Restringido |
-| `controles_calidad` | `entrega_leche_id → entregas_leche.id` | Cascada |
-| `detalles_recepcion_planta` | Entrega y centro de acopio | Cascada con la entrega |
-| `tarjetas_verificacion_calidad` | Preguntas y respuestas de referencia | — |
-| `historial_verificacion_calidad` | `tarjeta_id → tarjetas_verificacion_calidad.id` | Cascada |
-
-La base habilita `PRAGMA foreign_keys = ON`. Al borrar una entrega, se eliminan en cascada sus controles y detalles asociados.
-
-### Estado e interfaces
-
-El ciclo UDF sigue una sola dirección: **Vista → Evento → BLoC → Estado inmutable → Reconstrucción de UI (`UI = f(Estado)`)**. Las pantallas muestran el estado actual y envían eventos; no escriben directamente en la base.
-
-Active Recall oculta la respuesta de referencia hasta que el operario escribe o piensa una respuesta. Después muestra ambas respuestas, permite autoevaluarse (`Olvidado / Bien / Fácil`) y persiste el repaso localmente.
-
-### Ejecutar desde el repositorio
-
-```bash
-git clone https://github.com/Dracko23/Acopio_Pro.git
-cd Acopio_Pro
-git switch develop
-cd mobile_app
+# 2. Instalar dependencias
 flutter pub get
+
+# 3. Verificar análisis estático (0 problemas) y ejecutar las 15 pruebas automatizadas
 flutter analyze
 flutter test
+
+# 4. Ejecutar la aplicación en emulador Android, dispositivo físico o escritorio
 flutter run
 ```
 
-Para la simulación web, desde la raíz del repositorio:
+### B. Simulación Web Modular (`web_simulation/`)
 
 ```bash
-cd web_simulation
+cd Acopio_Pro/web_simulation
 python3 -m http.server 8000
+# Abrir en el navegador: http://localhost:8000
 ```
 
-Abre `http://localhost:8000` en el navegador. La web usa `localStorage` de ese navegador y solo para demostración; SQLite es la persistencia local de la aplicación Flutter.
+---
+
+## 6. Hoja de Ruta Incremental
+
+| Etapa | Alcance | Estado |
+|---|---|---|
+| **Etapa 1 (V1 Actual)** | Base local SQLite/Drift (10 tablas), CRUD completo, persistencia tras reinicio, UI Declarativa Material 3, ciclo UDF y Active Recall | **Completada y verificada** |
+| **Etapa 2** | Consolidación avanzada de rutas, apertura/cierre de jornadas e historial ampliado | Planificada |
+| **Etapa 3** | API REST y sincronización diferida idempotente por `UUID` (`PENDIENTE` → `SINCRONIZADO`) | Planificada |
+| **Etapa 4** | Integraciones de campo (cámara para evidencias/QR y evaluación de sensores) | Planificada |
+| **Etapa 5** | Seguridad avanzada, módulo de liquidaciones y cierre del producto | Planificada |

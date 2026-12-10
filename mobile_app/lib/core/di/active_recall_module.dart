@@ -1,8 +1,21 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/widgets.dart';
 
-/// Safe V1 bootstrap stub. Part 5 replaces this file with the Active Recall BLoC.
+import '../../data/repositories/recall_repository.dart';
+import '../../presentation/bloc/active_recall/active_recall_bloc.dart';
+import '../../presentation/bloc/active_recall/active_recall_event.dart';
+
+/// Builds the Active Recall state provider at the application boundary.
 class ActiveRecallModule {
   ActiveRecallModule._();
 
-  static Widget provide({required Object repository, required Widget child}) => child;
+  static BlocProvider<ActiveRecallBloc> provide({
+    required RecallRepository repository,
+    required Widget child,
+  }) =>
+      BlocProvider<ActiveRecallBloc>(
+        create: (_) => ActiveRecallBloc(repository: repository)
+          ..add(const CargarTarjetasRecallEvent()),
+        child: child,
+      );
 }
