@@ -73,13 +73,13 @@ Acopio_Pro/
 
 > **Aclaración académica:** Las consignas oficiales de Actividad 3 y Actividad 5 indican grupos de 3 a 4 integrantes. El repositorio cuenta actualmente con **5 colaboradores**; esta conformación se mantiene señalada para confirmación expresa del docente titular.
 
-| # | Integrante | Usuario GitHub | Rama personal Etapa 1 | Responsabilidad principal en Etapa 1 |
+| # | Integrante | Usuario GitHub | Rama personal V1 | Responsabilidad en Actividad 5 |
 |---|---|---|---|---|
-| 1 | **Carlos Mauricio Aramayo Castillo** *(Product Owner / Líder)* | `@Dracko23` | `feat/carlos-aramayo-etapa-1` | Coordinación, visión del producto, integración y documentación general |
-| 2 | **Estip Josué López Farfán** | `@JosueLopez21` | `feat/josue-lopez-etapa-1` | Investigación del problema y contexto del acopio lechero en Tarija |
-| 3 | **Daniel Cazon** | `@danicazon12` | `feat/daniel-cazon-etapa-1` | Requisitos funcionales, no funcionales, actores, casos de uso e impacto ODS 8 y 9 |
-| 4 | **Bismark Delgado** | `delgadooropezabismark-bot` | `feat/bismark-delgado-etapa-1` | Modelo de datos, relaciones, multiplicidades, clases POCO y persistencia local |
-| 5 | **Vladimir Sanchez Alcoba** | `@vladimir865` | `feat/vladimir-sanchez-etapa-1` | Arquitectura offline-first, UI declarativa, ciclo UDF, Active Recall y propuesta UI |
+| 1 | **Carlos Mauricio Aramayo Castillo** *(Product Owner / Líder)* | `@Dracko23` | `feat/carlos-aramayo-v1` | Núcleo, dominio, configuración base, integración y documentación |
+| 2 | **Estip Josué López Farfán** | `@JosueLopez21` | `feat/josue-lopez-v1` | SQLite, CRUD local, repositorios y persistencia |
+| 3 | **Daniel Cazon** | `@danicazon12` | `feat/daniel-cazon-v1` | BLoC de acopio y ciclo UDF |
+| 4 | **Bismark Delgado** | `delgadooropezabismark-bot` | `feat/bismark-delgado-v1` | Interfaces declarativas de acopio y operaciones CRUD |
+| 5 | **Vladimir Sanchez Alcoba** | `@vladimir865` | `feat/vladimir-sanchez-v1` | Active Recall y verificación operativa de calidad |
 
 ---
 
@@ -102,14 +102,72 @@ El repositorio opera con cuatro niveles estrictos:
 1. **`main`:** presentación oficial y entregas aprobadas (prohibido subir trabajo directo).
 2. **`etapas`:** materiales académicos, guías y paquetes de trabajo por etapa.
 3. **`develop`:** rama principal de integración del equipo mediante Pull Requests.
-4. **Ramas personales (`feat/<nombre>-etapa-1`):** cada integrante crea su rama desde `develop` actualizado, trabaja únicamente en los archivos asignados en su paquete, verifica sus cambios y abre un **Pull Request hacia `develop`** con revisión de `@Dracko23`.
+4. **Ramas personales (`feat/<nombre>-v1`):** cada integrante crea su rama desde `develop` actualizado, trabaja únicamente en los archivos asignados en su paquete, verifica sus cambios y abre un **Pull Request hacia `develop`** con revisión de `@Dracko23`.
+
+```bash
+git clone https://github.com/Dracko23/Acopio_Pro.git
+cd Acopio_Pro
+git fetch origin
+git switch develop
+git pull --ff-only origin develop
+git switch -c feat/<tu-nombre>-v1
+```
+
+Los paquetes de la V1 se encuentran en la rama `etapas`, dentro de `etapas/v1_paquetes_integrantes/`. Cada carpeta incluye sus archivos y `pasos.txt`.
+
+## 9. Simulación web de la V1
+
+La carpeta [`web_simulation/`](web_simulation/) contiene una simulación navegable y adaptable a móvil de los flujos de jornada, entregas, productores y verificación de calidad. Está dividida en cuatro módulos JavaScript (`storage_crud.js`, `state_filters.js`, `ui_acopio.js` y `active_recall.js`) más un `app.js` con fallback para que la pantalla inicial siga disponible mientras se incorporan módulos.
+
+Para abrirla, ejecuta `python3 -m http.server 8000` desde `web_simulation/` y visita `http://localhost:8000`. Usa datos ficticios y guarda los cambios solo en el almacenamiento local del navegador; no reemplaza la base SQLite de Flutter ni sincroniza datos entre dispositivos.
+
+## 10. Versión 1 funcional · Actividad 5
+
+La V1 está planteada para el recolector que trabaja con señal intermitente: registrar la entrega junto al productor, revisar el estado sugerido y seguir trabajando aunque no haya conexión. Los datos de demostración y los umbrales de calidad deben contrastarse con el protocolo del centro de acopio. La versión no calcula liquidaciones en Bs. porque aún no hay una tarifa acordada.
+
+### Base local SQLite
+
+Drift almacena las entidades operativas con claves primarias `id` (`TEXT`/UUID), relaciones explícitas y `estado_sync = 'PENDIENTE'` para indicar que el registro local todavía no se ha enviado. El estado de sincronización se mantiene separado de la clasificación operativa de la leche.
+
+| Tabla | Relaciones principales | Borrado relacionado |
+|---|---|---|
+| `centros_acopio` | Centro de acopio | — |
+| `rutas_acopio` | `centro_acopio_id → centros_acopio.id` | Restringido |
+| `recolectores` | Recolector | — |
+| `jornadas` | Ruta, centro y recolector | Restringido |
+| `productores` | `ruta_acopio_id → rutas_acopio.id` | Restringido |
+| `entregas_leche` | Jornada, productor y recolector; código de lote único | Restringido |
+| `controles_calidad` | `entrega_leche_id → entregas_leche.id` | Cascada |
+| `detalles_recepcion_planta` | Entrega y centro de acopio | Cascada con la entrega |
+| `tarjetas_verificacion_calidad` | Preguntas y respuestas de referencia | — |
+| `historial_verificacion_calidad` | `tarjeta_id → tarjetas_verificacion_calidad.id` | Cascada |
+
+La base habilita `PRAGMA foreign_keys = ON`. Al borrar una entrega, se eliminan en cascada sus controles y detalles asociados.
+
+### Estado e interfaces
+
+El ciclo UDF sigue una sola dirección: **Vista → Evento → BLoC → Estado inmutable → Reconstrucción de UI (`UI = f(Estado)`)**. Las pantallas muestran el estado actual y envían eventos; no escriben directamente en la base.
+
+Active Recall oculta la respuesta de referencia hasta que el operario escribe o piensa una respuesta. Después muestra ambas respuestas, permite autoevaluarse (`Olvidado / Bien / Fácil`) y persiste el repaso localmente.
+
+### Ejecutar desde el repositorio
 
 ```bash
 git clone https://github.com/Dracko23/Acopio_Pro.git
 cd Acopio_Pro
 git switch develop
-git pull origin develop
-git switch -c feat/<tu-nombre>-etapa-1
+cd mobile_app
+flutter pub get
+flutter analyze
+flutter test
+flutter run
 ```
 
-Las instrucciones detalladas y paquetes individuales de la Etapa 1 se encuentran en la rama `etapas` dentro de `etapas/etapa-1/10_paquetes_integrantes/`.
+Para la simulación web, desde la raíz del repositorio:
+
+```bash
+cd web_simulation
+python3 -m http.server 8000
+```
+
+Abre `http://localhost:8000` en el navegador. La web usa `localStorage` de ese navegador y solo para demostración; SQLite es la persistencia local de la aplicación Flutter.

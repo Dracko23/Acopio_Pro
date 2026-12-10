@@ -1,0 +1,17 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - linux/**
+    - "**/*.g.dart"
+  errors:
+    # Mantiene compatibilidad cruzada de `package:flutter/material.dart`
+    # entre equipos con Flutter 3.24-3.44 y Flutter 3.50+ (CI stable).
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    avoid_print: true
