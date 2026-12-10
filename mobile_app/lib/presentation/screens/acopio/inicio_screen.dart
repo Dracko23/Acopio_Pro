@@ -57,10 +57,10 @@ class InicioScreen extends StatelessWidget {
                 Icon(Icons.offline_pin_outlined, size: 15, color: Colors.white),
                 SizedBox(width: 5),
                 Text(
-                  'Offline SQLite',
+                  'SQLite Local · Pendiente',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
@@ -86,9 +86,9 @@ class InicioScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              // Cabecera de jornada operativa
+              // Cabecera ejecutiva de jornada operativa
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [
@@ -98,7 +98,8 @@ class InicioScreen extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: LactoShadows.hero,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

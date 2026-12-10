@@ -213,11 +213,12 @@ class _SituacionOperativaCard extends StatelessWidget {
     final bloc = context.read<ActiveRecallBloc>();
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: LactoColors.borde),
+        boxShadow: LactoShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,10 +228,13 @@ class _SituacionOperativaCard extends StatelessWidget {
               Flexible(
                 child: Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                   decoration: BoxDecoration(
-                    color: LactoColors.turquesaFondo,
+                    color: LactoColors.azulSuave,
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: LactoColors.azulInformativo.withValues(alpha: 0.25),
+                    ),
                   ),
                   child: Text(
                     tarjeta.categoria,
@@ -240,7 +244,7 @@ class _SituacionOperativaCard extends StatelessWidget {
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.verdeProfundo,
+                      color: LactoColors.azulInformativo,
                     ),
                   ),
                 ),
@@ -299,6 +303,41 @@ class _SituacionOperativaCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (state.fase == RecallFase.oculta) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: LactoColors.azulSuave.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: LactoColors.azulInformativo.withValues(alpha: 0.22),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 14,
+                    color: LactoColors.azulInformativo,
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Criterio oculto · Escribe tu respuesta para contrastar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: LactoColors.azulInformativo,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (state.mostrarPista)
               Container(
                 width: double.infinity,
@@ -333,7 +372,7 @@ class _SituacionOperativaCard extends StatelessWidget {
             TextField(
               key: const Key('recall_respuesta_field'),
               controller: controller,
-              maxLines: 3,
+              maxLines: 2,
               onChanged: (v) => bloc.add(ActualizarRespuestaUsuarioEvent(v)),
               decoration: const InputDecoration(
                 labelText: 'Registra tu criterio antes de revelar',

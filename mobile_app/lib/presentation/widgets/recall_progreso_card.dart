@@ -21,8 +21,9 @@ class RecallProgresoCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: LactoColors.borde),
+        boxShadow: LactoShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,15 +31,15 @@ class RecallProgresoCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: LactoColors.turquesaFondo,
-                  borderRadius: BorderRadius.circular(10),
+                  color: LactoColors.azulSuave,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.verified_user_outlined,
-                  size: 19,
-                  color: LactoColors.verdeProfundo,
+                  size: 20,
+                  color: LactoColors.azulInformativo,
                 ),
               ),
               const SizedBox(width: 10),

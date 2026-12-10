@@ -95,16 +95,23 @@ Toda la ingeniería del proyecto (Actividad 3 + Actividad 5) se encuentra organi
 ```text
 Acopio_Pro/
 ├── .github/                  # CODEOWNERS y plantilla oficial de Pull Request
+├── .gitignore                # Reglas de exclusión (build/, .dart_tool/, *.sqlite)
+├── README.md                 # Presentación oficial de LactoRuta Tarija — Grupo PPG — Power One
 ├── docs/                     # Contexto/Objetivos, RF/RNF, Modelo/Arquitectura y 5 Diagramas PNG/.drawio
-├── etapas/                   # Organización académica e informes por etapa
+│   ├── 01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md
+│   ├── 02_REQUISITOS_RF_Y_RNF.md
+│   ├── 03_MODELO_DATOS_Y_ARQUITECTURA.md
+│   └── diagramas/
 └── mobile_app/               # Aplicación móvil Flutter V1 (SQLite Drift + BLoC UDF + Active Recall)
     ├── lib/
-    │   ├── core/             # Tema Material 3, inyección modular (di/) y validadores
+    │   ├── core/             # Sistema de diseño Agro-Tech Tarija, DI modular y validadores
     │   ├── domain/           # Entidades POCO y enumeraciones (estadoOperativo / estadoSync)
     │   ├── data/             # Esquema SQLite/Drift (10 tablas) y repositorios ACID
     │   └── presentation/     # BLoCs UDF, pantallas declarativas (acopio / active_recall) y widgets
     └── test/                 # 15 pruebas automatizadas (dominio, SQLite CRUD + reinicio, BLoC y Widget UI)
 ```
+
+> **Organización de ramas:** `main` contiene la versión estable evaluable (V1), `develop` integra los avances diarios vía Pull Request y la rama dedicada [`etapas`](https://github.com/Dracko23/Acopio_Pro/tree/etapas) aloja el catálogo de planificación académica y los paquetes modulares con `PROMPT_ANTIGRAVITY.md` por integrante.
 
 ### Comandos Exactos de Ejecución
 
