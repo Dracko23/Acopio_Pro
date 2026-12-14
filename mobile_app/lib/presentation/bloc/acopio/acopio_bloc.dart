@@ -1,14 +1,33 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/utils/validators.dart';
-import '../../../data/repositories/acopio_repository.dart';
-import '../../../domain/models/estado_operativo.dart';
+import '../../../domain/usecases/acopio/actualizar_entrega_usecase.dart';
+import '../../../domain/usecases/acopio/eliminar_entrega_usecase.dart';
+import '../../../domain/usecases/acopio/gestionar_productores_usecase.dart';
+import '../../../domain/usecases/acopio/obtener_entregas_usecase.dart';
+import '../../../domain/usecases/acopio/registrar_control_calidad_usecase.dart';
+import '../../../domain/usecases/acopio/registrar_entrega_usecase.dart';
+import '../../../domain/usecases/domain_validation_exception.dart';
 import 'acopio_event.dart';
 import 'acopio_state.dart';
 
+/// BLoC de presentación para el módulo de acopio lechero.
+///
+/// Sigue la Regla de Dependencia de Clean Architecture: depende únicamente de
+/// los casos de uso de `domain/usecases/acopio/` y nunca importa `data/` ni SQLite.
 class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
-  AcopioBloc({required AcopioRepository repository})
-      : _repository = repository,
+  AcopioBloc({
+    required ObtenerEntregasUseCase obtenerEntregas,
+    required RegistrarEntregaUseCase registrarEntrega,
+    required ActualizarEntregaUseCase actualizarEntrega,
+    required EliminarEntregaUseCase eliminarEntrega,
+    required RegistrarControlCalidadUseCase registrarControlCalidad,
+    required GestionarProductoresUseCase gestionarProductores,
+  })  : _obtenerEntregas = obtenerEntregas,
+        _registrarEntrega = registrarEntrega,
+        _actualizarEntrega = actualizarEntrega,
+        _eliminarEntrega = eliminarEntrega,
+        _registrarControlCalidad = registrarControlCalidad,
+        _gestionarProductores = gestionarProductores,
         super(const AcopioState()) {
     on<CargarAcopioEvent>(_onCargar);
     on<BuscarEntregasEvent>(_onBuscar);
@@ -23,7 +42,12 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     on<LimpiarMensajeAcopioEvent>(_onLimpiarMensaje);
   }
 
-  final AcopioRepository _repository;
+  final ObtenerEntregasUseCase _obtenerEntregas;
+  final RegistrarEntregaUseCase _registrarEntrega;
+  final ActualizarEntregaUseCase _actualizarEntrega;
+  final EliminarEntregaUseCase _eliminarEntrega;
+  final RegistrarControlCalidadUseCase _registrarControlCalidad;
+  final GestionarProductoresUseCase _gestionarProductores;
 
   Future<void> _onCargar(
     CargarAcopioEvent event,
@@ -31,21 +55,16 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
   ) async {
     emit(state.copyWith(status: AcopioStatus.cargando, clearError: true));
     try {
-      final entregas = await _repository.getEntregasConCalidad();
-      final centros = await _repository.getCentrosAcopio();
-      final rutas = await _repository.getRutas();
-      final jornadas = await _repository.getJornadas();
-      final productores = await _repository.getProductores();
-      final recolectores = await _repository.getRecolectores();
+      final snapshot = await _obtenerEntregas();
 
       emit(state.copyWith(
         status: AcopioStatus.cargado,
-        entregas: entregas,
-        centros: centros,
-        rutas: rutas,
-        jornadas: jornadas,
-        productores: productores,
-        recolectores: recolectores,
+        entregas: snapshot.entregas,
+        centros: snapshot.centros,
+        rutas: snapshot.rutas,
+        jornadas: snapshot.jornadas,
+        productores: snapshot.productores,
+        recolectores: snapshot.recolectores,
         clearError: true,
       ));
     } catch (_) {
@@ -85,52 +104,40 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     CrearEntregaEvent event,
     Emitter<AcopioState> emit,
   ) async {
-    final validationError = _validarDatosEntrega(
-      codigoLote: event.codigoLoteTrazabilidad,
-      litros: event.cantidadLitros,
-      temperaturaC: event.temperaturaCelsius,
-      densidad: event.densidad,
-      alcoholAprobado: event.pruebaAlcoholAprobada,
-      motivoRechazo: event.motivoRechazo,
-      tipoEnvase: event.tipoEnvase,
-      estadoOperativo: event.estadoOperativo,
-    );
-    if (validationError != null) {
-      emit(state.copyWith(
-        status: AcopioStatus.error,
-        errorMessage: validationError,
-      ));
-      return;
-    }
-
     emit(state.copyWith(
       status: AcopioStatus.guardando,
       clearError: true,
       clearSuccess: true,
     ));
     try {
-      await _repository.crearEntrega(
-        jornadaId: event.jornadaId,
-        productorId: event.productorId,
-        recolectorId: event.recolectorId,
-        codigoLoteTrazabilidad: event.codigoLoteTrazabilidad,
-        cantidadLitros: event.cantidadLitros,
-        tipoEnvase: event.tipoEnvase,
-        estadoOperativo: event.estadoOperativo,
-        observaciones: event.observaciones,
-        temperaturaCelsius: event.temperaturaCelsius,
-        pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
-        densidad: event.densidad,
-        motivoRechazo: event.motivoRechazo,
-        observacionesCalidad: event.observacionesCalidad,
+      final entregas = await _registrarEntrega(
+        RegistrarEntregaParams(
+          jornadaId: event.jornadaId,
+          productorId: event.productorId,
+          recolectorId: event.recolectorId,
+          codigoLoteTrazabilidad: event.codigoLoteTrazabilidad,
+          cantidadLitros: event.cantidadLitros,
+          tipoEnvase: event.tipoEnvase,
+          estadoOperativo: event.estadoOperativo,
+          observaciones: event.observaciones,
+          temperaturaCelsius: event.temperaturaCelsius,
+          pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
+          densidad: event.densidad,
+          motivoRechazo: event.motivoRechazo,
+          observacionesCalidad: event.observacionesCalidad,
+        ),
       );
-      final entregas = await _repository.getEntregasConCalidad();
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
         successMessage:
             'Entrega ${event.codigoLoteTrazabilidad} guardada en SQLite (PENDIENTE).',
         clearError: true,
+      ));
+    } on DomainValidationException catch (e) {
+      emit(state.copyWith(
+        status: AcopioStatus.error,
+        errorMessage: e.message,
       ));
     } catch (_) {
       emit(state.copyWith(
@@ -145,54 +152,42 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     ActualizarEntregaEvent event,
     Emitter<AcopioState> emit,
   ) async {
-    final validationError = _validarDatosEntrega(
-      codigoLote: event.codigoLoteTrazabilidad,
-      litros: event.cantidadLitros,
-      temperaturaC: event.temperaturaCelsius,
-      densidad: event.densidad,
-      alcoholAprobado: event.pruebaAlcoholAprobada,
-      motivoRechazo: event.motivoRechazo,
-      tipoEnvase: event.tipoEnvase,
-      estadoOperativo: event.estadoOperativo,
-    );
-    if (validationError != null) {
-      emit(state.copyWith(
-        status: AcopioStatus.error,
-        errorMessage: validationError,
-      ));
-      return;
-    }
-
     emit(state.copyWith(
       status: AcopioStatus.guardando,
       clearError: true,
       clearSuccess: true,
     ));
     try {
-      await _repository.actualizarEntrega(
-        entregaId: event.entregaId,
-        controlId: event.controlId,
-        jornadaId: event.jornadaId,
-        productorId: event.productorId,
-        recolectorId: event.recolectorId,
-        codigoLoteTrazabilidad: event.codigoLoteTrazabilidad,
-        cantidadLitros: event.cantidadLitros,
-        tipoEnvase: event.tipoEnvase,
-        estadoOperativo: event.estadoOperativo,
-        observaciones: event.observaciones,
-        temperaturaCelsius: event.temperaturaCelsius,
-        pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
-        densidad: event.densidad,
-        motivoRechazo: event.motivoRechazo,
-        observacionesCalidad: event.observacionesCalidad,
+      final entregas = await _actualizarEntrega(
+        ActualizarEntregaParams(
+          entregaId: event.entregaId,
+          controlId: event.controlId,
+          jornadaId: event.jornadaId,
+          productorId: event.productorId,
+          recolectorId: event.recolectorId,
+          codigoLoteTrazabilidad: event.codigoLoteTrazabilidad,
+          cantidadLitros: event.cantidadLitros,
+          tipoEnvase: event.tipoEnvase,
+          estadoOperativo: event.estadoOperativo,
+          observaciones: event.observaciones,
+          temperaturaCelsius: event.temperaturaCelsius,
+          pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
+          densidad: event.densidad,
+          motivoRechazo: event.motivoRechazo,
+          observacionesCalidad: event.observacionesCalidad,
+        ),
       );
-      final entregas = await _repository.getEntregasConCalidad();
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
         successMessage:
             'Entrega ${event.codigoLoteTrazabilidad} actualizada correctamente.',
         clearError: true,
+      ));
+    } on DomainValidationException catch (e) {
+      emit(state.copyWith(
+        status: AcopioStatus.error,
+        errorMessage: e.message,
       ));
     } catch (_) {
       emit(state.copyWith(
@@ -206,45 +201,34 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     RegistrarControlCalidadEvent event,
     Emitter<AcopioState> emit,
   ) async {
-    final validationError =
-        LactoValidators.validateTemperatura(event.temperaturaCelsius) ??
-            LactoValidators.validateDensidad(event.densidad) ??
-            LactoValidators.validateMotivoRechazo(
-              temperaturaC: event.temperaturaCelsius,
-              pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
-              motivo: event.motivoRechazo,
-              estadoOperativo: event.nuevoEstadoOperativo,
-            );
-    if (validationError != null) {
-      emit(state.copyWith(
-        status: AcopioStatus.error,
-        errorMessage: validationError,
-      ));
-      return;
-    }
-
     emit(state.copyWith(
       status: AcopioStatus.guardando,
       clearError: true,
       clearSuccess: true,
     ));
     try {
-      await _repository.registrarControlCalidadAdicional(
-        entregaId: event.entregaId,
-        temperaturaCelsius: event.temperaturaCelsius,
-        pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
-        densidad: event.densidad,
-        nuevoEstadoOperativo: event.nuevoEstadoOperativo,
-        motivoRechazo: event.motivoRechazo,
-        observaciones: event.observaciones,
+      final entregas = await _registrarControlCalidad(
+        RegistrarControlCalidadParams(
+          entregaId: event.entregaId,
+          temperaturaCelsius: event.temperaturaCelsius,
+          pruebaAlcoholAprobada: event.pruebaAlcoholAprobada,
+          densidad: event.densidad,
+          nuevoEstadoOperativo: event.nuevoEstadoOperativo,
+          motivoRechazo: event.motivoRechazo,
+          observaciones: event.observaciones,
+        ),
       );
-      final entregas = await _repository.getEntregasConCalidad();
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
         successMessage:
             'Control de calidad registrado (${event.nuevoEstadoOperativo.etiqueta}).',
         clearError: true,
+      ));
+    } on DomainValidationException catch (e) {
+      emit(state.copyWith(
+        status: AcopioStatus.error,
+        errorMessage: e.message,
       ));
     } catch (_) {
       emit(state.copyWith(
@@ -264,8 +248,7 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
       clearSuccess: true,
     ));
     try {
-      await _repository.eliminarEntrega(event.entregaId);
-      final entregas = await _repository.getEntregasConCalidad();
+      final entregas = await _eliminarEntrega(event.entregaId);
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
@@ -284,31 +267,28 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     CrearProductorRapidoEvent event,
     Emitter<AcopioState> emit,
   ) async {
-    if (event.nombreCompleto.trim().length < 3 ||
-        event.comunidad.trim().isEmpty) {
-      emit(state.copyWith(
-        status: AcopioStatus.error,
-        errorMessage: 'Ingresa el nombre completo y la comunidad del productor.',
-      ));
-      return;
-    }
-
     try {
-      final nuevo = await _repository.crearProductorLocal(
-        rutaAcopioId: event.rutaAcopioId,
-        nombreCompleto: event.nombreCompleto,
-        comunidad: event.comunidad,
-        documentoIdentidad: event.documentoIdentidad,
-        telefono: event.telefono,
+      final resultado = await _gestionarProductores.registrar(
+        RegistrarProductorParams(
+          rutaAcopioId: event.rutaAcopioId,
+          nombreCompleto: event.nombreCompleto,
+          comunidad: event.comunidad,
+          documentoIdentidad: event.documentoIdentidad,
+          telefono: event.telefono,
+        ),
       );
-      final productores = await _repository.getProductores();
       emit(state.copyWith(
         status: AcopioStatus.cargado,
-        productores: productores,
-        ultimoProductorCreadoId: nuevo.id,
+        productores: resultado.productores,
+        ultimoProductorCreadoId: resultado.nuevoProductor.id,
         successMessage:
-            'Productor ${nuevo.nombreCompleto} registrado en ${nuevo.comunidad}.',
+            'Productor ${resultado.nuevoProductor.nombreCompleto} registrado en ${resultado.nuevoProductor.comunidad}.',
         clearError: true,
+      ));
+    } on DomainValidationException catch (e) {
+      emit(state.copyWith(
+        status: AcopioStatus.error,
+        errorMessage: e.message,
       ));
     } catch (_) {
       emit(state.copyWith(
@@ -323,28 +303,5 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     Emitter<AcopioState> emit,
   ) {
     emit(state.copyWith(clearError: true, clearSuccess: true));
-  }
-
-  String? _validarDatosEntrega({
-    required String codigoLote,
-    required double litros,
-    required double temperaturaC,
-    required double densidad,
-    required bool alcoholAprobado,
-    required String? motivoRechazo,
-    required String tipoEnvase,
-    required EstadoOperativoEntrega estadoOperativo,
-  }) {
-    return LactoValidators.validateCodigoLote(codigoLote) ??
-        LactoValidators.validateLitros(litros) ??
-        LactoValidators.validateTemperatura(temperaturaC) ??
-        LactoValidators.validateDensidad(densidad) ??
-        LactoValidators.validateTipoEnvase(tipoEnvase) ??
-        LactoValidators.validateMotivoRechazo(
-          temperaturaC: temperaturaC,
-          pruebaAlcoholAprobada: alcoholAprobado,
-          motivo: motivoRechazo,
-          estadoOperativo: estadoOperativo,
-        );
   }
 }

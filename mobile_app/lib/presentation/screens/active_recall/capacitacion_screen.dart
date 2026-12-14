@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../data/repositories/recall_repository.dart';
+import '../../../domain/repositories/recall_repository.dart';
 import '../../../domain/models/tarjeta_recall_model.dart';
 import '../../bloc/active_recall/active_recall_bloc.dart';
 import '../../bloc/active_recall/active_recall_event.dart';

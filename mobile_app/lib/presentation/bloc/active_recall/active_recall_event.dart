@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../data/repositories/recall_repository.dart';
+import '../../../domain/repositories/recall_repository.dart';
 
 sealed class ActiveRecallEvent extends Equatable {
   const ActiveRecallEvent();

@@ -1,16 +1,19 @@
 import '../../data/local/app_database.dart';
-import '../../data/repositories/acopio_repository.dart';
-import '../../data/repositories/recall_repository.dart';
+import '../../data/repositories/acopio_repository_impl.dart';
+import '../../data/repositories/recall_repository_impl.dart';
+import '../../domain/repositories/acopio_repository.dart';
+import '../../domain/repositories/recall_repository.dart';
 
-/// Creates local persistence and the repositories that use it.
+/// Crea la persistencia local y enlaza las implementaciones de `data/` con los
+/// contratos puros de `domain/repositories/` (Inversión de Dependencias).
 class DataModule {
   DataModule._();
 
   static AppDatabase createDatabase() => AppDatabase();
 
   static AcopioRepository provideAcopioRepository(Object database) =>
-      AcopioRepository(database: database as AppDatabase);
+      AcopioRepositoryImpl(database: database as AppDatabase);
 
   static RecallRepository provideRecallRepository(Object database) =>
-      RecallRepository(database: database as AppDatabase);
+      RecallRepositoryImpl(database: database as AppDatabase);
 }

@@ -5,52 +5,37 @@ import '../../core/utils/lote_generator.dart';
 import '../../domain/models/entrega_con_calidad.dart';
 import '../../domain/models/estado_operativo.dart';
 import '../../domain/models/estado_sincronizacion.dart';
+import '../../domain/repositories/acopio_repository.dart';
 import '../local/app_database.dart';
+import '../mappers/acopio_mapper.dart';
 
-/// Repositorio local (SQLite / Drift) para LactoRuta Tarija.
+/// Implementación SQLite/Drift del contrato puro [AcopioRepository].
 ///
-/// Concentra todas las lecturas y escrituras persistentes sin exponer SQL a la
-/// interfaz gráfica.
-class AcopioRepository {
-  AcopioRepository({required AppDatabase database}) : _db = database;
+/// Concentra todas las lecturas y escrituras persistentes sin exponer SQL ni
+/// filas Drift a las capas `domain/` o `presentation/`.
+class AcopioRepositoryImpl implements AcopioRepository {
+  AcopioRepositoryImpl({required AppDatabase database}) : _db = database;
 
   final AppDatabase _db;
   static const _uuid = Uuid();
 
+  @override
   Future<List<CentroAcopioModel>> getCentrosAcopio() async {
     final rows = await (_db.select(_db.centrosAcopio)
           ..orderBy([(t) => OrderingTerm.asc(t.nombreCentro)]))
         .get();
-    return rows
-        .map(
-          (c) => CentroAcopioModel(
-            id: c.id,
-            nombreCentro: c.nombreCentro,
-            ubicacion: c.ubicacion,
-            capacidadLitros: c.capacidadLitros,
-            temperaturaObjetivoC: c.temperaturaObjetivoC,
-          ),
-        )
-        .toList();
+    return rows.map((c) => c.toDomain()).toList();
   }
 
+  @override
   Future<List<RutaAcopioModel>> getRutas() async {
     final rows = await (_db.select(_db.rutasAcopio)
           ..orderBy([(t) => OrderingTerm.asc(t.nombreRuta)]))
         .get();
-    return rows
-        .map(
-          (r) => RutaAcopioModel(
-            id: r.id,
-            centroAcopioId: r.centroAcopioId,
-            nombreRuta: r.nombreRuta,
-            zonaCobertura: r.zonaCobertura,
-            diaRecoleccion: r.diaRecoleccion,
-          ),
-        )
-        .toList();
+    return rows.map((r) => r.toDomain()).toList();
   }
 
+  @override
   Future<List<JornadaModel>> getJornadas() async {
     final jornadas = await (_db.select(_db.jornadas)
           ..orderBy([(t) => OrderingTerm.desc(t.fechaJornada)]))
@@ -65,14 +50,7 @@ class AcopioRepository {
 
     return jornadas
         .map(
-          (j) => JornadaModel(
-            id: j.id,
-            rutaAcopioId: j.rutaAcopioId,
-            centroAcopioId: j.centroAcopioId,
-            recolectorId: j.recolectorId,
-            fechaJornada: j.fechaJornada,
-            turno: j.turno,
-            estadoJornada: j.estadoJornada,
+          (j) => j.toDomain(
             rutaNombre: rutaMap[j.rutaAcopioId]?.nombreRuta ?? 'Ruta',
             centroNombre:
                 centroMap[j.centroAcopioId]?.nombreCentro ?? 'Centro de acopio',
@@ -83,6 +61,7 @@ class AcopioRepository {
         .toList();
   }
 
+  @override
   Future<List<ProductorModel>> getProductores() async {
     final rows = await (_db.select(_db.productores)
           ..orderBy([(t) => OrderingTerm.asc(t.nombreCompleto)]))
@@ -92,38 +71,23 @@ class AcopioRepository {
 
     return rows
         .map(
-          (p) => ProductorModel(
-            id: p.id,
-            rutaAcopioId: p.rutaAcopioId,
-            codigoProductor: p.codigoProductor,
-            nombreCompleto: p.nombreCompleto,
-            documentoIdentidad: p.documentoIdentidad,
-            telefono: p.telefono,
-            comunidad: p.comunidad,
+          (p) => p.toDomain(
             rutaNombre: rutaMap[p.rutaAcopioId]?.nombreRuta ?? 'Ruta',
-            estadoSync: EstadoSincronizacion.fromString(p.estadoSync),
           ),
         )
         .toList();
   }
 
+  @override
   Future<List<RecolectorModel>> getRecolectores() async {
     final rows = await (_db.select(_db.recolectores)
           ..orderBy([(t) => OrderingTerm.asc(t.nombreCompleto)]))
         .get();
-    return rows
-        .map(
-          (r) => RecolectorModel(
-            id: r.id,
-            nombreCompleto: r.nombreCompleto,
-            codigoVehiculoRuta: r.codigoVehiculoRuta,
-            rol: r.rol,
-          ),
-        )
-        .toList();
+    return rows.map((r) => r.toDomain()).toList();
   }
 
   /// RF01: Registra un productor localmente en SQLite con `estadoSync = PENDIENTE`.
+  @override
   Future<ProductorModel> crearProductorLocal({
     required String rutaAcopioId,
     required String nombreCompleto,
@@ -171,6 +135,7 @@ class AcopioRepository {
     );
   }
 
+  @override
   Future<String> sugerirSiguienteCodigoLote() async {
     final hoy = DateTime.now();
     final prefijo =
@@ -193,6 +158,7 @@ class AcopioRepository {
   }
 
   /// RF04 / RF10: Obtiene entregas con su historial completo de controles de calidad.
+  @override
   Future<List<EntregaConCalidad>> getEntregasConCalidad() async {
     final entregas = await (_db.select(_db.entregasLeche)
           ..orderBy([(t) => OrderingTerm.desc(t.fechaHoraEntrega)]))
@@ -214,19 +180,9 @@ class AcopioRepository {
 
     final ctlListaMap = <String, List<ControlCalidadModel>>{};
     for (final c in controles) {
-      ctlListaMap.putIfAbsent(c.entregaLecheId, () => []).add(
-            ControlCalidadModel(
-              id: c.id,
-              entregaLecheId: c.entregaLecheId,
-              temperaturaCelsius: c.temperaturaCelsius,
-              pruebaAlcoholAprobada: c.pruebaAlcoholAprobada,
-              densidad: c.densidad,
-              motivoRechazo: c.motivoRechazo,
-              observaciones: c.observaciones,
-              fechaEvaluacion: c.fechaEvaluacion,
-              estadoSync: EstadoSincronizacion.fromString(c.estadoSync),
-            ),
-          );
+      ctlListaMap
+          .putIfAbsent(c.entregaLecheId, () => [])
+          .add(c.toDomain());
     }
 
     final resultado = <EntregaConCalidad>[];
@@ -243,29 +199,13 @@ class AcopioRepository {
       if (prod == null || listaControles.isEmpty) continue;
 
       resultado.add(
-        EntregaConCalidad(
-          id: e.id,
-          jornadaId: e.jornadaId,
-          productorId: e.productorId,
-          recolectorId: e.recolectorId,
-          codigoLoteTrazabilidad: e.codigoLoteTrazabilidad,
-          fechaHoraEntrega: e.fechaHoraEntrega,
-          cantidadLitros: e.cantidadLitros,
-          tipoEnvase: e.tipoEnvase,
-          estadoOperativo: EstadoOperativoEntrega.fromString(e.estadoOperativo),
-          observaciones: e.observaciones,
-          estadoSync: EstadoSincronizacion.fromString(e.estadoSync),
-          fechaCreacion: e.fechaCreacion,
-          fechaActualizacion: e.fechaActualizacion,
-          productorNombre: prod.nombreCompleto,
-          productorCodigo: prod.codigoProductor,
-          comunidad: prod.comunidad,
+        e.toDomain(
+          productor: prod,
           rutaNombre: ruta?.nombreRuta ?? 'Ruta sin asignar',
           centroAcopioNombre:
               centro?.nombreCentro ?? 'Centro Comunitario San Lorenzo',
           turnoJornada: jornada?.turno ?? 'Madrugada',
           recolectorNombre: rec?.nombreCompleto ?? 'Recolector asignado',
-          controlCalidad: listaControles.first,
           controlesCalidad: listaControles,
         ),
       );
@@ -274,6 +214,7 @@ class AcopioRepository {
   }
 
   /// RF03: Crea una entrega y su control de calidad inicial en transacción SQLite.
+  @override
   Future<String> crearEntrega({
     required String jornadaId,
     required String productorId,
@@ -338,6 +279,7 @@ class AcopioRepository {
   }
 
   /// RF07: Actualiza una entrega y su control más reciente conservando `estadoSync = PENDIENTE`.
+  @override
   Future<void> actualizarEntrega({
     required String entregaId,
     required String controlId,
@@ -398,6 +340,7 @@ class AcopioRepository {
 
   /// RF09: Registra un nuevo control de calidad adicional asociado a una entrega
   /// existente y actualiza el estado operativo de la entrega en una transacción.
+  @override
   Future<String> registrarControlCalidadAdicional({
     required String entregaId,
     required double temperaturaCelsius,
@@ -447,6 +390,7 @@ class AcopioRepository {
 
   /// RF08: Elimina la entrega y, por composición `ON DELETE CASCADE`, sus
   /// controles de calidad y detalles asociados.
+  @override
   Future<void> eliminarEntrega(String entregaId) async {
     await (_db.delete(_db.entregasLeche)..where((t) => t.id.equals(entregaId)))
         .go();
