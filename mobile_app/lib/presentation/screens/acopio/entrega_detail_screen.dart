@@ -91,7 +91,7 @@ class EntregaDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: LactoColors.superficie,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: LactoColors.borde),
                 ),
                 child: Column(
@@ -174,7 +174,7 @@ class EntregaDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: LactoColors.superficie,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: LactoColors.borde),
                 ),
                 child: Column(
@@ -368,7 +368,7 @@ class _DetailCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: LactoColors.borde),
       ),
       child: Column(

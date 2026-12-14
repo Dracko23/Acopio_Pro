@@ -728,7 +728,7 @@ class _FormSectionCard extends StatelessWidget {
     return Material(
       color: LactoColors.superficie,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: LactoColors.borde),
       ),
       child: Padding(

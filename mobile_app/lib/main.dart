@@ -5,6 +5,7 @@ import 'core/di/acopio_bloc_module.dart';
 import 'core/di/acopio_ui_module.dart';
 import 'core/di/active_recall_module.dart';
 import 'core/di/data_module.dart';
+import 'presentation/widgets/mobile_viewport_frame.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,8 @@ class LactoRutaApp extends StatelessWidget {
           title: 'LactoRuta Tarija',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
+          builder: (context, child) =>
+              MobileViewportFrame(child: child ?? const SizedBox.shrink()),
           home: AcopioUiModule.createHome(
             crearConcurrenciaService: () =>
                 DataModule.provideConcurrenciaRepository(localDatabase),

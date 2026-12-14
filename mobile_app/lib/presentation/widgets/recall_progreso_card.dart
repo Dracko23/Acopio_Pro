@@ -18,13 +18,8 @@ class RecallProgresoCard extends StatelessWidget {
     final pct = (state.porcentajeDominio * 100).round();
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LactoColors.borde),
-        boxShadow: LactoShadows.card,
-      ),
+      padding: const EdgeInsets.all(14),
+      decoration: LactoDecor.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -72,15 +67,16 @@ class RecallProgresoCard extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: LactoColors.verdeSuave,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
                   '$pct %',
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: LactoColors.verdeProfundo,
+                    fontWeight: FontWeight.w600,
+                    color: LactoColors.acentoTexto,
+                    fontFeatures: AppTheme.cifras,
                   ),
                 ),
               ),
@@ -91,9 +87,9 @@ class RecallProgresoCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: state.porcentajeDominio,
-              minHeight: 7,
-              backgroundColor: LactoColors.fondo,
-              color: LactoColors.turquesaSuave,
+              minHeight: 6,
+              backgroundColor: LactoColors.neutroSuave,
+              color: LactoColors.acento,
             ),
           ),
           if (onPracticar != null) ...[

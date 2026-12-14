@@ -83,16 +83,29 @@ class _ConcurrenciaResilienciaScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: LactoColors.fondo,
       appBar: AppBar(
-        title: Text(
-          widget.esPantallaAislada
-              ? 'Prueba Ciclo de Vida (dispose)'
-              : 'Concurrencia y Resiliencia',
+        toolbarHeight: 64,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.esPantallaAislada
+                  ? 'Prueba Ciclo de Vida (dispose)'
+                  : 'Concurrencia y Resiliencia',
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Isolate.run · Stream · SQLite batch',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                color: LactoColors.textoSecundario,
+              ),
+            ),
+          ],
         ),
-        backgroundColor: LactoColors.verdeProfundo,
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: StreamBuilder<EstadoCargaMasiva>(
         stream: _servicio.stream,
@@ -105,80 +118,55 @@ class _ConcurrenciaResilienciaScreenState
             controller: _scrollController,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    _buildHeroContadorReactivo(estado, enCurso),
-                    const SizedBox(height: 14),
+                    _buildEstadoProgreso(estado, enCurso),
+                    const SizedBox(height: 10),
+                    _buildMetricas(estado),
+                    const SizedBox(height: 12),
                     _buildBotonPrincipal(enCurso),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     if (estado.faseActual == FaseCargaMasiva.errorRed &&
                         estado.mensajeError != null) ...[
                       _buildBannerErrorRed(estado.mensajeError!),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                     ],
-                    _buildPanelControlesError(enCurso),
-                    const SizedBox(height: 14),
                     if (estado.corruptosCount > 0) ...[
-                      _buildTarjetaCorruptosAislados(estado),
-                      const SizedBox(height: 14),
+                      _buildBannerCorruptos(estado),
+                      const SizedBox(height: 12),
                     ],
-                    _buildEncabezadoListaReactiva(estado),
+                    _buildPanelControles(enCurso),
+                    const SizedBox(height: 18),
+                    _buildEncabezadoLista(estado),
+                    const SizedBox(height: 8),
                   ]),
                 ),
               ),
               if (estado.ultimosRegistros.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: LactoColors.superficie,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: LactoColors.borde),
-                      ),
-                      child: const Column(
-                        children: [
-                          Icon(
-                            Icons.stream_rounded,
-                            size: 36,
-                            color: LactoColors.verdePrincipal,
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'Flujo reactivo listo (Stream en espera)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: LactoColors.textoPrincipal,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Pulsa «Simular Procesamiento Masivo de Lotes (5.000)» '
-                            'para ejecutar Isolate.run() y observar la inserción '
-                            'progresiva por bloques en SQLite sin congelar la UI.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: LactoColors.textoSecundario,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                    child: _buildListaVacia(),
                   ),
                 )
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                  sliver: SliverList.separated(
-                    itemCount: estado.ultimosRegistros.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final item = estado.ultimosRegistros[index];
-                      return _buildItemLoteReactivo(item);
-                    },
+                  sliver: SliverToBoxAdapter(
+                    child: Container(
+                      decoration: LactoDecor.card(),
+                      child: Column(
+                        children: [
+                          for (var i = 0;
+                              i < estado.ultimosRegistros.length;
+                              i++) ...[
+                            if (i > 0) const Divider(indent: 14, endIndent: 14),
+                            _buildItemLote(estado.ultimosRegistros[i]),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -188,143 +176,99 @@ class _ConcurrenciaResilienciaScreenState
     );
   }
 
-  Widget _buildHeroContadorReactivo(EstadoCargaMasiva estado, bool enCurso) {
+  // ---------------------------------------------------------------------------
+  // Estado y progreso
+  // ---------------------------------------------------------------------------
+
+  Widget _buildEstadoProgreso(EstadoCargaMasiva estado, bool enCurso) {
     final porcentaje = (estado.progreso * 100).clamp(0, 100).toStringAsFixed(0);
+    final esError = estado.faseActual == FaseCargaMasiva.errorRed;
+    final esCompleto = estado.faseActual == FaseCargaMasiva.completado;
+
+    final Color colorFase = esError
+        ? LactoColors.error
+        : esCompleto
+            ? LactoColors.acentoTexto
+            : LactoColors.textoSecundario;
 
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [LactoColors.verdeProfundo, LactoColors.verdePrincipal],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: LactoShadows.hero,
-      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: LactoDecor.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
+              if (enCurso)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.8),
+                )
+              else
+                Icon(
+                  esError
+                      ? Icons.error_outline_rounded
+                      : esCompleto
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                  size: 16,
+                  color: colorFase,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (enCurso)
-                      const SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    else
-                      const Icon(
-                        Icons.bolt_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    const SizedBox(width: 6),
-                    Text(
-                      estado.faseActual.etiqueta,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  estado.faseActual.etiqueta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: enCurso ? LactoColors.textoPrincipal : colorFase,
+                  ),
                 ),
               ),
-              const Spacer(),
               Text(
                 '$porcentaje%',
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: LactoColors.textoPrincipal,
+                  fontFeatures: AppTheme.cifras,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricaHero(
-                  label: 'SQLite (Stream)',
-                  valor: '${estado.procesados} / ${estado.total}',
-                ),
-              ),
-              Expanded(
-                child: _buildMetricaHero(
-                  label: 'Litros válidos',
-                  valor: '${estado.totalLitrosValidos.toStringAsFixed(0)} L',
-                ),
-              ),
-              Expanded(
-                child: _buildMetricaHero(
-                  label: 'CPU Isolate',
-                  valor: '${estado.tiempoCpuMs} ms',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(LactoRadius.pill),
             child: LinearProgressIndicator(
               value: enCurso && estado.progreso <= 0.06
                   ? null
                   : estado.progreso.clamp(0.0, 1.0),
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+              minHeight: 6,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Text(
                   estado.resumenEstadistico.isEmpty
-                      ? 'Main Isolate libre (60 FPS) · Listo para lote masivo.'
+                      ? 'Main Isolate libre. Listo para procesar el lote.'
                       : estado.resumenEstadistico,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ActionChip(
-                key: const Key('chip_fluidez_ui'),
-                avatar: const Icon(
-                  Icons.touch_app_rounded,
-                  size: 16,
-                  color: LactoColors.verdeProfundo,
-                ),
-                label: Text(
-                  'UI 60fps: $_toquesFluidezUi',
                   style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: LactoColors.verdeProfundo,
+                    height: 1.35,
+                    color: LactoColors.textoSecundario,
                   ),
                 ),
-                backgroundColor: Colors.white,
-                onPressed: () {
-                  setState(() => _toquesFluidezUi++);
-                },
               ),
+              const SizedBox(width: 10),
+              _buildChipFluidez(),
             ],
           ),
         ],
@@ -332,27 +276,138 @@ class _ConcurrenciaResilienciaScreenState
     );
   }
 
-  Widget _buildMetricaHero({required String label, required String valor}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.78),
-            fontSize: 11,
+  /// Chip táctil para comprobar que la UI responde durante la carga.
+  Widget _buildChipFluidez() {
+    return Material(
+      color: LactoColors.neutroSuave,
+      borderRadius: BorderRadius.circular(LactoRadius.pill),
+      child: InkWell(
+        key: const Key('chip_fluidez_ui'),
+        borderRadius: BorderRadius.circular(LactoRadius.pill),
+        onTap: () => setState(() => _toquesFluidezUi++),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.touch_app_outlined,
+                size: 14,
+                color: LactoColors.textoSecundario,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'UI 60fps: $_toquesFluidezUi',
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: LactoColors.textoPrincipal,
+                  fontFeatures: AppTheme.cifras,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          valor,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
+      ),
+    );
+  }
+
+  Widget _buildMetricas(EstadoCargaMasiva estado) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _metrica(
+                icono: Icons.storage_outlined,
+                label: 'SQLite (Stream)',
+                valor: '${estado.procesados} / ${estado.total}',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _metrica(
+                icono: Icons.water_drop_outlined,
+                label: 'Litros válidos',
+                valor: '${estado.totalLitrosValidos.toStringAsFixed(0)} L',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _metrica(
+                icono: Icons.memory_outlined,
+                label: 'CPU Isolate',
+                valor: '${estado.tiempoCpuMs} ms',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _metrica(
+                icono: Icons.filter_alt_outlined,
+                label: 'Aislados',
+                valor: '${estado.corruptosCount}',
+                colorIcono: estado.corruptosCount > 0
+                    ? LactoColors.advertencia
+                    : LactoColors.textoSecundario,
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  Widget _metrica({
+    required IconData icono,
+    required String label,
+    required String valor,
+    Color colorIcono = LactoColors.textoSecundario,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: LactoDecor.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, size: 16, color: colorIcono),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 11.5,
+                    color: LactoColors.textoSecundario,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            valor,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
+              color: LactoColors.textoPrincipal,
+              fontFeatures: AppTheme.cifras,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -362,79 +417,81 @@ class _ConcurrenciaResilienciaScreenState
       child: FilledButton.icon(
         key: const Key('btn_simular_lotes_5000'),
         onPressed: enCurso ? null : _iniciarProcesamiento,
-        style: FilledButton.styleFrom(
-          backgroundColor: LactoColors.verdeProfundo,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
         icon: enCurso
             ? const SizedBox(
-                width: 18,
-                height: 18,
+                width: 16,
+                height: 16,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: Colors.white,
+                  strokeWidth: 1.8,
+                  color: LactoColors.textoSecundario,
                 ),
               )
-            : const Icon(Icons.memory_rounded),
+            : const Icon(Icons.play_arrow_rounded, size: 20),
         label: Text(
           enCurso
               ? 'Procesando lote en Isolate + SQLite...'
               : 'Simular Procesamiento Masivo de Lotes (5.000)',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13.5),
         ),
       ),
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Banners minimalistas (borde izquierdo 3px + fondo pastel)
+  // ---------------------------------------------------------------------------
+
   Widget _buildBannerErrorRed(String mensaje) {
     return Container(
       key: const Key('banner_error_red'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: LactoColors.errorSuave,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: LactoColors.error.withValues(alpha: 0.45)),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
+      decoration: LactoDecor.banner(
+        fondo: LactoColors.errorSuave,
+        acento: LactoColors.error,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.wifi_off_rounded, color: LactoColors.error, size: 22),
+              Icon(Icons.wifi_off_rounded, size: 18, color: LactoColors.error),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Control 1: Fallo de red / Timeout capturado',
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: LactoColors.error,
-                    fontSize: 13.5,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            mensaje,
-            style: const TextStyle(
-              color: LactoColors.textoPrincipal,
-              fontSize: 12.5,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 26, right: 4),
+            child: Text(
+              mensaje,
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 12,
+                height: 1.4,
+                color: LactoColors.textoPrincipal,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton.icon(
+            child: TextButton.icon(
               key: const Key('btn_reintentar_red'),
               onPressed: _reintentarSinFalloRed,
-              style: FilledButton.styleFrom(
-                backgroundColor: LactoColors.error,
-                foregroundColor: Colors.white,
+              style: TextButton.styleFrom(
+                foregroundColor: LactoColors.error,
+                visualDensity: VisualDensity.compact,
               ),
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Reintentar'),
@@ -445,52 +502,97 @@ class _ConcurrenciaResilienciaScreenState
     );
   }
 
-  Widget _buildPanelControlesError(bool enCurso) {
+  Widget _buildBannerCorruptos(EstadoCargaMasiva estado) {
+    final muestra = estado.detalleCorruptos.take(3).toList();
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: LactoColors.borde),
-        boxShadow: LactoShadows.card,
+      key: const Key('card_corruptos_aislados'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: LactoDecor.banner(
+        fondo: LactoColors.advertenciaSuave,
+        acento: LactoColors.advertencia,
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Escenarios de Resiliencia (3 Controles Obligatorios)',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              color: LactoColors.textoPrincipal,
-            ),
+          Row(
+            children: [
+              const Icon(
+                Icons.filter_alt_outlined,
+                size: 18,
+                color: LactoColors.advertencia,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Control 2: ${estado.corruptosCount} corruptos aislados · '
+                  '${estado.validosCount} válidos guardados',
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: LactoColors.advertencia,
+                    fontFeatures: AppTheme.cifras,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
-          SwitchListTile.adaptive(
+          for (final anomalia in muestra)
+            Padding(
+              padding: const EdgeInsets.only(left: 26, bottom: 3),
+              child: Text(
+                '#${anomalia.indiceOriginal}  ${anomalia.motivoRechazo}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 11.5,
+                  color: LactoColors.textoPrincipal,
+                  fontFeatures: AppTheme.cifras,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Controles compactos
+  // ---------------------------------------------------------------------------
+
+  Widget _buildPanelControles(bool enCurso) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: LactoDecor.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _filaSwitch(
             key: const Key('switch_simular_red'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Simular fallo / timeout de red',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              _usarSocketException
-                  ? 'Dispara SocketException controlada (sin señal 4G)'
-                  : 'Dispara TimeoutException tras 2 s con recuperación',
-              style: const TextStyle(fontSize: 12),
-            ),
-            value: _simularFalloRed,
-            activeTrackColor: LactoColors.error.withValues(alpha: 0.45),
+            icono: Icons.wifi_off_rounded,
+            titulo: 'Simular fallo / timeout de red',
+            descripcion: _usarSocketException
+                ? 'Lanza SocketException (sin señal 4G)'
+                : 'Lanza TimeoutException tras 2 s',
+            valor: _simularFalloRed,
             onChanged: enCurso
                 ? null
                 : (v) => setState(() => _simularFalloRed = v),
           ),
           if (_simularFalloRed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(left: 28, right: 8, bottom: 8),
               child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  textStyle: const TextStyle(fontSize: 12),
+                  selectedBackgroundColor: LactoColors.neutroSuave,
+                  selectedForegroundColor: LactoColors.textoPrincipal,
+                  side: const BorderSide(color: LactoColors.borde),
+                ),
                 segments: const [
                   ButtonSegment<bool>(
                     value: false,
@@ -507,168 +609,202 @@ class _ConcurrenciaResilienciaScreenState
                     : (sel) => setState(() => _usarSocketException = sel.first),
               ),
             ),
-          const Divider(height: 12),
-          SwitchListTile.adaptive(
+          const Divider(endIndent: 8),
+          _filaSwitch(
             key: const Key('switch_inyectar_corruptos'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Inyectar registros corruptos en lote (5.000)',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            subtitle: const Text(
-              'Inyecta ~3 % de anomalías (litros <= 0, productor vacío, temp > 35 °C) y las aísla sin detener la carga',
-              style: TextStyle(fontSize: 12),
-            ),
-            value: _inyectarCorruptos,
-            activeTrackColor: LactoColors.advertencia.withValues(alpha: 0.5),
+            icono: Icons.rule_outlined,
+            titulo: 'Inyectar registros corruptos en lote (5.000)',
+            descripcion: '~3 % con litros <= 0, productor vacío o > 35 °C',
+            valor: _inyectarCorruptos,
             onChanged: enCurso
                 ? null
                 : (v) => setState(() => _inyectarCorruptos = v),
           ),
           if (!widget.esPantallaAislada) ...[
-            const Divider(height: 12),
-            Row(
-              children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 20,
-                  color: LactoColors.azulInformativo,
-                ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Control 3 (mounted / dispose): inicia la carga en pantalla aislada y pulsa Atrás a mitad del proceso.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: LactoColors.textoSecundario,
+            const Divider(endIndent: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.shield_outlined,
+                    size: 18,
+                    color: LactoColors.textoSecundario,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ciclo de vida (mounted / dispose)',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: LactoColors.textoPrincipal,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Inicia la carga y vuelve atrás a mitad',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 12,
+                            color: LactoColors.textoSecundario,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  key: const Key('btn_prueba_ciclo_vida'),
-                  onPressed: _abrirPruebaCicloVida,
-                  child: const Text('Probar'),
-                ),
-              ],
+                  TextButton(
+                    key: const Key('btn_prueba_ciclo_vida'),
+                    onPressed: _abrirPruebaCicloVida,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Probar'),
+                  ),
+                ],
+              ),
             ),
           ],
         ],
       ),
-      ),
     );
   }
 
-  Widget _buildTarjetaCorruptosAislados(EstadoCargaMasiva estado) {
-    final muestra = estado.detalleCorruptos.take(4).toList();
-    return Container(
-      key: const Key('card_corruptos_aislados'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: LactoColors.advertenciaSuave,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: LactoColors.advertencia.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _filaSwitch({
+    required Key key,
+    required IconData icono,
+    required String titulo,
+    required String descripcion,
+    required bool valor,
+    required ValueChanged<bool>? onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.warning_amber_rounded,
-                color: LactoColors.advertencia,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Control 2: ${estado.corruptosCount} corruptos aislados · '
-                  '${estado.validosCount} válidos guardados',
+          Icon(icono, size: 18, color: LactoColors.textoSecundario),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
                     color: LactoColors.textoPrincipal,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          for (final anomalia in muestra)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                '• #${anomalia.indiceOriginal} (${anomalia.codigoLote}): '
-                '${anomalia.motivoRechazo}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: LactoColors.textoPrincipal,
+                const SizedBox(height: 2),
+                Text(
+                  descripcion,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 12,
+                    color: LactoColors.textoSecundario,
+                  ),
                 ),
-              ),
+              ],
             ),
+          ),
+          Transform.scale(
+            scale: 0.85,
+            child: Switch.adaptive(
+              key: key,
+              value: valor,
+              onChanged: onChanged,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildEncabezadoListaReactiva(EstadoCargaMasiva estado) {
+  // ---------------------------------------------------------------------------
+  // Lista reactiva
+  // ---------------------------------------------------------------------------
+
+  Widget _buildEncabezadoLista(EstadoCargaMasiva estado) {
     return Row(
       children: [
-        const Text(
-          'Últimos lotes en flujo reactivo',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 14.5,
-            color: LactoColors.textoPrincipal,
+        const Expanded(
+          child: Text(
+            'Últimos lotes en flujo reactivo',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: LactoColors.textoPrincipal,
+            ),
           ),
         ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: LactoColors.verdeSuave,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            '${estado.totalPersistidosEnSqlite} en SQLite',
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: LactoColors.verdeProfundo,
-            ),
+        Text(
+          '${estado.totalPersistidosEnSqlite} en SQLite',
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 12,
+            color: LactoColors.textoSecundario,
+            fontFeatures: AppTheme.cifras,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildItemLoteReactivo(RegistroLoteProcesado item) {
-    final esAlerta = item.temperaturaC > 6.0;
+  Widget _buildListaVacia() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LactoColors.borde),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+      decoration: LactoDecor.card(),
+      child: const Column(
+        children: [
+          Icon(
+            Icons.stream_rounded,
+            size: 22,
+            color: LactoColors.textoSecundario,
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Flujo reactivo en espera',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: LactoColors.textoPrincipal,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Los lotes aparecerán aquí a medida que se guarden en SQLite.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 12,
+              color: LactoColors.textoSecundario,
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildItemLote(RegistroLoteProcesado item) {
+    final esAlerta = item.temperaturaC > 6.0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 8,
+            height: 8,
             decoration: BoxDecoration(
-              color: esAlerta
-                  ? LactoColors.advertenciaSuave
-                  : LactoColors.verdeSuave,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              esAlerta ? Icons.thermostat_rounded : Icons.check_circle_outline,
-              color: esAlerta
-                  ? LactoColors.advertencia
-                  : LactoColors.verdePrincipal,
-              size: 20,
+              color: esAlerta ? LactoColors.advertencia : LactoColors.acento,
+              shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 12),
@@ -677,17 +813,22 @@ class _ConcurrenciaResilienciaScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${item.codigoLote} · ${item.comunidad}',
+                  item.codigoLote,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
+                    fontWeight: FontWeight.w500,
                     color: LactoColors.textoPrincipal,
+                    fontFeatures: AppTheme.cifras,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${item.codigoProductor} · ${item.clasificacionTermica}',
+                  '${item.comunidad} · ${item.codigoProductor}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
                     fontSize: 11.5,
                     color: LactoColors.textoSecundario,
                   ),
@@ -701,16 +842,22 @@ class _ConcurrenciaResilienciaScreenState
               Text(
                 '${item.litros.toStringAsFixed(1)} L',
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13.5,
-                  color: LactoColors.verdeProfundo,
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: LactoColors.textoPrincipal,
+                  fontFeatures: AppTheme.cifras,
                 ),
               ),
               Text(
                 '${item.temperaturaC.toStringAsFixed(1)} °C',
-                style: const TextStyle(
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
                   fontSize: 11.5,
-                  color: LactoColors.textoSecundario,
+                  color: esAlerta
+                      ? LactoColors.advertencia
+                      : LactoColors.textoSecundario,
+                  fontFeatures: AppTheme.cifras,
                 ),
               ),
             ],

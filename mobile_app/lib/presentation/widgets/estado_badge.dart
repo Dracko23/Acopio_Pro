@@ -70,7 +70,7 @@ class EstadoBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: fondo,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: colorTexto.withValues(alpha: 0.22)),
       ),
       child: Row(
