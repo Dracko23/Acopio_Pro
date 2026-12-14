@@ -1,18 +1,23 @@
-/// Contrato preparado en `data/remote/` para futuras fuentes de datos remotas
-/// (sincronización Cloud, backend de planta y servicio de clima en Unidad 3).
-///
-/// En la versión 1 (offline-first) todas las operaciones operan contra SQLite
-/// marcando `estadoSync = 'PENDIENTE'`.
+import 'dart:async';
+import 'dart:io';
+
+/// Contrato en `data/remote/` para fuentes de datos remotas (sincronización
+/// Cloud y resiliencia de red en rutas rurales de Tarija).
 abstract interface class RemoteSyncDataSource {
   /// Indica si existe un endpoint remoto configurado y habilitado.
   bool get estaConfigurado;
 
-  /// Punto de extensión para sincronizar lotes locales pendientes con el
-  /// servidor central cuando exista conectividad.
-  Future<int> sincronizarPendientes();
+  /// Sincroniza lotes pendientes aplicando control de `TimeoutException` y
+  /// `SocketException`.
+  Future<int> sincronizarPendientes({
+    bool simularTimeout = false,
+    bool simularSinSenal = false,
+    Duration timeout = const Duration(seconds: 2),
+  });
 }
 
-/// Implementación offline-first por defecto para V1 (sin dependencia HTTP).
+/// Implementación offline-first con soporte de simulación controlada de fallos
+/// de conectividad rural (Control de Error 1 — Actividad 6).
 class OfflineOnlySyncDataSource implements RemoteSyncDataSource {
   const OfflineOnlySyncDataSource();
 
@@ -20,5 +25,26 @@ class OfflineOnlySyncDataSource implements RemoteSyncDataSource {
   bool get estaConfigurado => false;
 
   @override
-  Future<int> sincronizarPendientes() async => 0;
+  Future<int> sincronizarPendientes({
+    bool simularTimeout = false,
+    bool simularSinSenal = false,
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    if (simularSinSenal) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      throw const SocketException(
+        'Sin señal 4G en ruta rural (San Lorenzo / Cercado).',
+      );
+    }
+
+    if (simularTimeout) {
+      // Fuerza un retraso superior al límite para disparar TimeoutException real
+      await Future<void>.delayed(timeout + const Duration(seconds: 2))
+          .timeout(timeout);
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 120))
+        .timeout(timeout);
+    return 0;
+  }
 }
