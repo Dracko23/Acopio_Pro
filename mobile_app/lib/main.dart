@@ -30,7 +30,10 @@ class LactoRutaApp extends StatelessWidget {
           title: 'LactoRuta Tarija',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
-          home: AcopioUiModule.createHome(),
+          home: AcopioUiModule.createHome(
+            crearConcurrenciaService: () =>
+                DataModule.provideConcurrenciaRepository(localDatabase),
+          ),
         ),
       ),
     );

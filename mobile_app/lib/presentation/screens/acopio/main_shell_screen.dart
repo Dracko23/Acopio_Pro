@@ -2,19 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/repositories/concurrencia_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
 import '../active_recall/capacitacion_screen.dart';
+import '../concurrencia/concurrencia_resiliencia_screen.dart';
 import 'entrega_form_screen.dart';
 import 'inicio_screen.dart';
 import 'productores_screen.dart';
 import 'registros_screen.dart';
 
-/// Contenedor principal con 4 pestañas claras para operación en campo:
-/// Inicio, Entregas, Productores y Verificación Operativa de Calidad.
+/// Contenedor principal con 5 pestañas claras para operación en campo:
+/// Inicio, Entregas, Productores, Calidad y Resiliencia (Concurrencia).
 class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key});
+  const MainShellScreen({
+    super.key,
+    required this.crearConcurrenciaService,
+  });
+
+  final ConcurrenciaRepository Function() crearConcurrenciaService;
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -81,6 +88,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ),
             const ProductoresScreen(),
             const CapacitacionScreen(),
+            ConcurrenciaResilienciaScreen(
+              crearServicio: widget.crearConcurrenciaService,
+            ),
           ],
         ),
         bottomNavigationBar: Container(
@@ -110,6 +120,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 icon: Icon(Icons.verified_outlined),
                 selectedIcon: Icon(Icons.verified_rounded),
                 label: 'Calidad',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bolt_outlined),
+                selectedIcon: Icon(Icons.bolt_rounded),
+                label: 'Resiliencia',
               ),
             ],
           ),
