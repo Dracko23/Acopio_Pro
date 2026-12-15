@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'core/theme/app_theme.dart';
 import 'core/di/acopio_bloc_module.dart';
 import 'core/di/acopio_ui_module.dart';
 import 'core/di/active_recall_module.dart';
 import 'core/di/data_module.dart';
+import 'core/theme/app_theme.dart';
+import 'presentation/widgets/mobile_viewport_frame.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,8 @@ class LactoRutaApp extends StatelessWidget {
     final localDatabase = database ?? DataModule.createDatabase();
     final acopioRepo = DataModule.provideAcopioRepository(localDatabase);
     final recallRepo = DataModule.provideRecallRepository(localDatabase);
+    final importacionRepo =
+        DataModule.provideImportacionRepository(localDatabase);
 
     return AcopioBlocModule.provide(
       repository: acopioRepo,
@@ -30,7 +33,16 @@ class LactoRutaApp extends StatelessWidget {
           title: 'LactoRuta Tarija',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
-          home: AcopioUiModule.createHome(),
+          builder: (context, child) =>
+              MobileViewportFrame(child: child ?? const SizedBox.shrink()),
+          home: AcopioUiModule.createHome(
+            importacionRepository: importacionRepo,
+            crearSincronizacionService: () =>
+                DataModule.provideSincronizacionRepository(
+              database: localDatabase,
+              acopioRepository: acopioRepo,
+            ),
+          ),
         ),
       ),
     );

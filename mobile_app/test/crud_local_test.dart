@@ -4,17 +4,19 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lactoruta_tarija/data/local/app_database.dart';
 import 'package:lactoruta_tarija/data/local/database_seeder.dart';
-import 'package:lactoruta_tarija/data/repositories/acopio_repository.dart';
-import 'package:lactoruta_tarija/data/repositories/recall_repository.dart';
+import 'package:lactoruta_tarija/data/repositories/acopio_repository_impl.dart';
+import 'package:lactoruta_tarija/data/repositories/recall_repository_impl.dart';
 import 'package:lactoruta_tarija/domain/models/estado_operativo.dart';
 import 'package:lactoruta_tarija/domain/models/estado_sincronizacion.dart';
+import 'package:lactoruta_tarija/domain/repositories/recall_repository.dart';
+import 'package:lactoruta_tarija/domain/usecases/active_recall/evaluar_recuerdo_usecase.dart';
 
 void main() {
   group('SQLite / Drift CRUD completo, cascada y persistencia tras reinicio', () {
     test('CRUD completo + control adicional + borrado en cascada en memoria',
         () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      final repo = AcopioRepository(database: db);
+      final repo = AcopioRepositoryImpl(database: db);
       addTearDown(db.close);
 
       // 1. Read inicial (semillas de demostración + jornadas)
@@ -117,8 +119,9 @@ void main() {
 
       // Sesión 1: crear entrega y guardar ejercicio Active Recall
       final db1 = AppDatabase.forTesting(NativeDatabase(dbFile));
-      final repo1 = AcopioRepository(database: db1);
-      final recallRepo1 = RecallRepository(database: db1);
+      final repo1 = AcopioRepositoryImpl(database: db1);
+      final recallRepo1 = RecallRepositoryImpl(database: db1);
+      final evaluarRecuerdo1 = EvaluarRecuerdoUseCase(recallRepo1);
 
       final entregaId = await repo1.crearEntrega(
         jornadaId: DatabaseSeeder.jornadaHoyId,
@@ -135,10 +138,12 @@ void main() {
       );
 
       final tarjetas1 = await recallRepo1.getTarjetas();
-      await recallRepo1.registrarAutoevaluacion(
-        tarjeta: tarjetas1.first,
-        respuestaUsuario: 'Verificar temperatura, alcohol, densidad y envase',
-        resultado: ResultadoAutoevaluacionRecall.facil,
+      await evaluarRecuerdo1(
+        EvaluarRecuerdoParams(
+          tarjeta: tarjetas1.first,
+          respuestaUsuario: 'Verificar temperatura, alcohol, densidad y envase',
+          resultado: ResultadoAutoevaluacionRecall.facil,
+        ),
       );
 
       // Cerrar por completo la base de datos (simula cierre total de la app)
@@ -147,8 +152,8 @@ void main() {
       // Sesión 2: reabrir el mismo archivo SQLite desde cero
       final db2 = AppDatabase.forTesting(NativeDatabase(dbFile));
       addTearDown(db2.close);
-      final repo2 = AcopioRepository(database: db2);
-      final recallRepo2 = RecallRepository(database: db2);
+      final repo2 = AcopioRepositoryImpl(database: db2);
+      final recallRepo2 = RecallRepositoryImpl(database: db2);
 
       final entregasReabiertas = await repo2.getEntregasConCalidad();
       final encontrada =

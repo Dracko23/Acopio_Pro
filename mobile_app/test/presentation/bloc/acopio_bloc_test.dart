@@ -1,10 +1,12 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lactoruta_tarija/core/di/acopio_bloc_module.dart';
 import 'package:lactoruta_tarija/data/local/app_database.dart';
 import 'package:lactoruta_tarija/data/local/database_seeder.dart';
-import 'package:lactoruta_tarija/data/repositories/acopio_repository.dart';
+import 'package:lactoruta_tarija/data/repositories/acopio_repository_impl.dart';
 import 'package:lactoruta_tarija/domain/models/estado_operativo.dart';
+import 'package:lactoruta_tarija/domain/repositories/acopio_repository.dart';
 import 'package:lactoruta_tarija/presentation/bloc/acopio/acopio_bloc.dart';
 import 'package:lactoruta_tarija/presentation/bloc/acopio/acopio_event.dart';
 import 'package:lactoruta_tarija/presentation/bloc/acopio/acopio_state.dart';
@@ -15,7 +17,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
-    repository = AcopioRepository(database: db);
+    repository = AcopioRepositoryImpl(database: db);
   });
 
   tearDown(() async {
@@ -25,7 +27,7 @@ void main() {
   group('AcopioBloc — Ciclo UDF puro y estados inmutables', () {
     blocTest<AcopioBloc, AcopioState>(
       'carga catálogos, jornadas y entregas desde SQLite',
-      build: () => AcopioBloc(repository: repository),
+      build: () => AcopioBlocModule.createBloc(repository),
       act: (bloc) => bloc.add(const CargarAcopioEvent()),
       verify: (bloc) {
         expect(bloc.state.status, AcopioStatus.cargado);
@@ -37,7 +39,7 @@ void main() {
 
     blocTest<AcopioBloc, AcopioState>(
       'filtra por productor, fecha y estado operativo',
-      build: () => AcopioBloc(repository: repository),
+      build: () => AcopioBlocModule.createBloc(repository),
       act: (bloc) async {
         bloc.add(const CargarAcopioEvent());
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -56,7 +58,7 @@ void main() {
 
     blocTest<AcopioBloc, AcopioState>(
       'rechaza entrega inválida (litros <= 0) sin insertar en SQLite',
-      build: () => AcopioBloc(repository: repository),
+      build: () => AcopioBlocModule.createBloc(repository),
       act: (bloc) async {
         bloc.add(const CargarAcopioEvent());
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -85,7 +87,7 @@ void main() {
 
     blocTest<AcopioBloc, AcopioState>(
       'crea, registra control adicional, edita y elimina entrega mediante eventos',
-      build: () => AcopioBloc(repository: repository),
+      build: () => AcopioBlocModule.createBloc(repository),
       act: (bloc) async {
         bloc.add(const CargarAcopioEvent());
         await Future<void>.delayed(const Duration(milliseconds: 50));

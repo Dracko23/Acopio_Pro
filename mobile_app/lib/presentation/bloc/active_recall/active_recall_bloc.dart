@@ -1,13 +1,22 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/utils/validators.dart';
-import '../../../data/repositories/recall_repository.dart';
+import '../../../domain/repositories/recall_repository.dart';
+import '../../../domain/usecases/active_recall/evaluar_recuerdo_usecase.dart';
+import '../../../domain/usecases/active_recall/obtener_tarjetas_recall_usecase.dart';
 import 'active_recall_event.dart';
 import 'active_recall_state.dart';
 
+/// BLoC de presentación para Verificación Operativa de Calidad (Active Recall).
+///
+/// Depende únicamente de los casos de uso de `domain/usecases/active_recall/`
+/// y nunca accede a `data/` ni SQLite.
 class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
-  ActiveRecallBloc({required RecallRepository repository})
-      : _repository = repository,
+  ActiveRecallBloc({
+    required ObtenerTarjetasRecallUseCase obtenerTarjetasRecall,
+    required EvaluarRecuerdoUseCase evaluarRecuerdo,
+  })  : _obtenerTarjetasRecall = obtenerTarjetasRecall,
+        _evaluarRecuerdo = evaluarRecuerdo,
         super(const ActiveRecallState()) {
     on<CargarTarjetasRecallEvent>(_onCargar);
     on<ActualizarRespuestaUsuarioEvent>(_onActualizarRespuesta);
@@ -17,7 +26,8 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
     on<ReiniciarSesionRecallEvent>(_onReiniciar);
   }
 
-  final RecallRepository _repository;
+  final ObtenerTarjetasRecallUseCase _obtenerTarjetasRecall;
+  final EvaluarRecuerdoUseCase _evaluarRecuerdo;
 
   Future<void> _onCargar(
     CargarTarjetasRecallEvent event,
@@ -29,14 +39,16 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
       clearSavedMessage: true,
     ));
     try {
-      final tarjetas = await _repository.getTarjetas();
-      final historial = await _repository.getHistorialReciente();
+      final snapshot = await _obtenerTarjetasRecall();
+      if (isClosed) return;
       emit(ActiveRecallState(
         cargando: false,
-        tarjetas: tarjetas,
-        historialReciente: historial,
+        tarjetas: snapshot.tarjetas,
+        historialReciente: snapshot.historialReciente,
         indiceActual: 0,
-        fase: tarjetas.isEmpty ? RecallFase.completada : RecallFase.oculta,
+        fase: snapshot.tarjetas.isEmpty
+            ? RecallFase.completada
+            : RecallFase.oculta,
       ));
     } catch (_) {
       emit(state.copyWith(
@@ -86,22 +98,24 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
     if (actual == null || state.fase != RecallFase.revelada) return;
 
     try {
-      final actualizada = await _repository.registrarAutoevaluacion(
-        tarjeta: actual,
-        respuestaUsuario: state.respuestaUsuario,
-        resultado: event.resultado,
+      final evaluacion = await _evaluarRecuerdo(
+        EvaluarRecuerdoParams(
+          tarjeta: actual,
+          respuestaUsuario: state.respuestaUsuario,
+          resultado: event.resultado,
+        ),
       );
-      final historial = await _repository.getHistorialReciente();
+      if (isClosed) return;
 
       final listaActualizada = List.of(state.tarjetas);
-      listaActualizada[state.indiceActual] = actualizada;
+      listaActualizada[state.indiceActual] = evaluacion.tarjetaActualizada;
 
       final siguiente = state.indiceActual + 1;
       final completada = siguiente >= listaActualizada.length;
 
       emit(state.copyWith(
         tarjetas: listaActualizada,
-        historialReciente: historial,
+        historialReciente: evaluacion.historialReciente,
         indiceActual: completada ? state.indiceActual : siguiente,
         fase: completada ? RecallFase.completada : RecallFase.oculta,
         respuestaUsuario: '',
@@ -110,7 +124,7 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
         olvidadasEnSesion: state.olvidadasEnSesion +
             (event.resultado == ResultadoAutoevaluacionRecall.olvidado ? 1 : 0),
         ultimoMensajeGuardado:
-            'Ejercicio registrado como «${event.resultado.etiqueta}» (dominio ${actualizada.nivelDominio}/5).',
+            'Ejercicio registrado como «${event.resultado.etiqueta}» (dominio ${evaluacion.tarjetaActualizada.nivelDominio}/5).',
         clearError: true,
       ));
     } catch (_) {

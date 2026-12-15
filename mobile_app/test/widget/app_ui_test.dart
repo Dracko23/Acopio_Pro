@@ -56,5 +56,9 @@ void main() {
 
     expect(find.byKey(const Key('recall_eval_bien')), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Desmonta el árbol para liberar streams Drift antes de db.close()
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 }

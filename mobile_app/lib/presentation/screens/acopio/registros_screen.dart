@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/repositories/importacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
 import '../../widgets/entrega_card.dart';
+import '../../widgets/importar_planilla_sheet.dart';
 import 'entrega_detail_screen.dart';
 
-/// Pantalla 3 (RF04, RF05, RF06): Listado de entregas con búsqueda por productor
-/// y filtros por fecha y estado operativo/sincronización.
+/// Pantalla 3 (RF04, RF05, RF06): Listado de entregas con búsqueda por productor,
+/// filtros por fecha/estado e importación masiva de planillas CSV en Isolate.
 class RegistrosScreen extends StatefulWidget {
   const RegistrosScreen({
     super.key,
     required this.onNuevaEntrega,
+    this.importacionRepository,
   });
 
   final VoidCallback onNuevaEntrega;
+  final ImportacionRepository? importacionRepository;
 
   @override
   State<RegistrosScreen> createState() => _RegistrosScreenState();
@@ -31,11 +35,50 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
     super.dispose();
   }
 
+  void _abrirImportacionCsv(BuildContext context, AcopioState state) {
+    final repo = widget.importacionRepository;
+    final jornada = state.jornadaActiva;
+    if (repo == null || jornada == null) return;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (_) => BlocProvider.value(
+        value: context.read<AcopioBloc>(),
+        child: ImportarPlanillaSheet(
+          importacionRepository: repo,
+          jornadaId: jornada.id,
+          recolectorId: jornada.recolectorId,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Entregas de leche'),
+        actions: [
+          if (widget.importacionRepository != null)
+            BlocBuilder<AcopioBloc, AcopioState>(
+              buildWhen: (prev, curr) =>
+                  prev.jornadaActiva != curr.jornadaActiva,
+              builder: (context, state) {
+                return TextButton.icon(
+                  key: const Key('btn_importar_planilla_csv'),
+                  onPressed: state.jornadaActiva == null
+                      ? null
+                      : () => _abrirImportacionCsv(context, state),
+                  icon: const Icon(Icons.upload_file_outlined, size: 18),
+                  label: const Text('Importar planilla CSV'),
+                );
+              },
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('entregas_add_fab'),

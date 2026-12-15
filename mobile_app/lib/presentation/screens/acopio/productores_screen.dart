@@ -231,11 +231,7 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
 
                           return Container(
                             padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: LactoColors.superficie,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: LactoColors.borde),
-                            ),
+                            decoration: LactoDecor.card(),
                             child: Row(
                               children: [
                                 CircleAvatar(

@@ -28,19 +28,18 @@ LactoRuta Tarija conserva íntegramente las **7 entidades definidas en la Activi
 
 ---
 
-## 2. Arquitectura Reactiva UDF (`UI = f(Estado)`) y Flujo Active Recall
+## 2. Clean Architecture, Ciclo UDF, Concurrencia Real y Contratos de Actividad 7
 
-### Ciclo Cerrado UDF (Unidirectional Data Flow)
-1. **Vista Declarativa Material 3 (`lib/presentation/screens/acopio/`):** Muestra los datos desde `BlocBuilder<AcopioBloc, AcopioState>` y despacha eventos explícitos (`CrearEntregaEvent`, `BuscarEntregasEvent`, `CambiarFiltroFechaEvent`, `CambiarFiltroAcopioEvent`, `ActualizarEntregaEvent`, `RegistrarControlCalidadEvent`, `EliminarEntregaEvent`, `CrearProductorRapidoEvent`).
-2. **BLoC (`lib/presentation/bloc/acopio/acopio_bloc.dart`):** Valida las reglas de dominio mediante `LactoValidators` e invoca operaciones atómicas en `AcopioRepository`.
-3. **Repositorio y SQLite (`lib/data/`):** Ejecuta transacciones ACID sobre `lactoruta_tarija.sqlite` con `PRAGMA foreign_keys = ON`.
-4. **Estado Inmutable (`AcopioState` con `Equatable`):** Emite un nuevo estado inmutable (incluyendo totales calculados de litros aceptados vs. litros rechazados) que reconstruye automáticamente la interfaz.
+### Separación por Capas (`presentation -> domain <- data`)
+1. **`domain/` (Núcleo puro de negocio):** Contiene entidades POCO, contratos abstractos (`AcopioRepository`, `RecallRepository`, `ImportacionRepository`, `SincronizacionRepository`, `AsistenteCalidadLocalService`) y casos de uso (`ObtenerEntregasUseCase` con `Future.wait`, `RegistrarEntregaUseCase`, `ImportarPlanillaRutaUseCase` con `Isolate.run()`, `SincronizarPendientesUseCase`, `EvaluarRecuerdoUseCase`), con **0 dependencias de Flutter UI, Drift/SQLite o HTTP**.
+2. **`data/` (Infraestructura local y contratos remotos):** Aloja `AppDatabase` (10 tablas oficiales en `lactoruta_tarija.sqlite`), mappers `.toDomain()`, `AcopioRepositoryImpl`, `RecallRepositoryImpl`, `ImportacionPlanillaService` (transacción atómica `batch.insertAll`), `SincronizacionStreamService` (`Stream` reactivo con `watch()` de Drift y control `TimeoutException` / `SocketException`), y contratos listos para Actividad 7 (`RemoteSyncDataSource` y `ClimaRutaDataSource`).
+3. **`presentation/` (UI Declarativa + BLoC UDF):** 5 vistas operativas (`Inicio`, `Entregas` con importación CSV, `Productores`, `Calidad` Active Recall y `Sincronización`), envueltas en `MobileViewportFrame` (`maxWidth: 430` en escritorio) y protegidas por guardas `mounted`, `isClosed` y `dispose()`.
 
 ### Flujo Active Recall (*Verificación Operativa de Calidad*)
 1. `ActiveRecallBloc` carga desde SQLite las 8 situaciones sanitarias (`CargarTarjetasRecallEvent`) en fase `RecallFase.oculta`.
 2. El botón **Revelar criterio de referencia** permanece bloqueado mientras el operario no escriba su respuesta (`ActualizarRespuestaUsuarioEvent` → `LactoValidators.puedeRevelarRecall`).
 3. Al despachar `RevelarRespuestaRecallEvent`, la UI pasa a `RecallFase.revelada` mostrando la respuesta escrita frente al criterio de referencia configurable.
-4. Al seleccionar `Olvidado`, `Bien` o `Fácil` (`AutoevaluarTarjetaEvent`), `RecallRepository` actualiza `nivel_dominio`, `veces_repasada`, `veces_olvidada` y guarda el intento en `historial_verificacion_calidad` dentro de una transacción SQLite.
+4. Al seleccionar `Olvidado`, `Bien` o `Fácil` (`AutoevaluarTarjetaEvent`), `EvaluarRecuerdoUseCase` calcula el nuevo nivel de dominio y `RecallRepositoryImpl` actualiza `nivel_dominio`, `veces_repasada`, `veces_olvidada` y guarda el intento en `historial_verificacion_calidad` dentro de una transacción SQLite.
 
 ---
 

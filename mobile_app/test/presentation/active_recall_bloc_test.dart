@@ -1,8 +1,10 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lactoruta_tarija/core/di/active_recall_module.dart';
 import 'package:lactoruta_tarija/data/local/app_database.dart';
-import 'package:lactoruta_tarija/data/repositories/recall_repository.dart';
+import 'package:lactoruta_tarija/data/repositories/recall_repository_impl.dart';
+import 'package:lactoruta_tarija/domain/repositories/recall_repository.dart';
 import 'package:lactoruta_tarija/presentation/bloc/active_recall/active_recall_bloc.dart';
 import 'package:lactoruta_tarija/presentation/bloc/active_recall/active_recall_event.dart';
 import 'package:lactoruta_tarija/presentation/bloc/active_recall/active_recall_state.dart';
@@ -13,7 +15,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
-    repository = RecallRepository(database: db);
+    repository = RecallRepositoryImpl(database: db);
   });
 
   tearDown(() async {
@@ -23,7 +25,7 @@ void main() {
   group('ActiveRecallBloc — Verificación Operativa de Calidad', () {
     blocTest<ActiveRecallBloc, ActiveRecallState>(
       'bloquea revelar criterio mientras no exista respuesta del usuario',
-      build: () => ActiveRecallBloc(repository: repository),
+      build: () => ActiveRecallModule.createBloc(repository),
       act: (bloc) async {
         bloc.add(const CargarTarjetasRecallEvent());
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -38,7 +40,7 @@ void main() {
 
     blocTest<ActiveRecallBloc, ActiveRecallState>(
       'ejecuta ciclo completo oculta -> respuesta -> revelada -> autoevaluación en SQLite',
-      build: () => ActiveRecallBloc(repository: repository),
+      build: () => ActiveRecallModule.createBloc(repository),
       act: (bloc) async {
         bloc.add(const CargarTarjetasRecallEvent());
         await Future<void>.delayed(const Duration(milliseconds: 50));

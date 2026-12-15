@@ -1,16 +1,35 @@
 import '../../data/local/app_database.dart';
-import '../../data/repositories/acopio_repository.dart';
-import '../../data/repositories/recall_repository.dart';
+import '../../data/repositories/acopio_repository_impl.dart';
+import '../../data/repositories/recall_repository_impl.dart';
+import '../../data/services/importacion_planilla_service.dart';
+import '../../data/services/sincronizacion_stream_service.dart';
+import '../../domain/repositories/acopio_repository.dart';
+import '../../domain/repositories/importacion_repository.dart';
+import '../../domain/repositories/recall_repository.dart';
+import '../../domain/repositories/sincronizacion_repository.dart';
 
-/// Creates local persistence and the repositories that use it.
+/// Crea la persistencia local y enlaza las implementaciones de `data/` con los
+/// contratos puros de `domain/repositories/` (Inversión de Dependencias).
 class DataModule {
   DataModule._();
 
   static AppDatabase createDatabase() => AppDatabase();
 
   static AcopioRepository provideAcopioRepository(Object database) =>
-      AcopioRepository(database: database as AppDatabase);
+      AcopioRepositoryImpl(database: database as AppDatabase);
 
   static RecallRepository provideRecallRepository(Object database) =>
-      RecallRepository(database: database as AppDatabase);
+      RecallRepositoryImpl(database: database as AppDatabase);
+
+  static ImportacionRepository provideImportacionRepository(Object database) =>
+      ImportacionPlanillaService(database: database as AppDatabase);
+
+  static SincronizacionRepository provideSincronizacionRepository({
+    required Object database,
+    required AcopioRepository acopioRepository,
+  }) =>
+      SincronizacionStreamService(
+        database: database as AppDatabase,
+        acopioRepository: acopioRepository,
+      );
 }

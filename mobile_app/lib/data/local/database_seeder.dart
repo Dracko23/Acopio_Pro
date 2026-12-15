@@ -201,6 +201,9 @@ class DatabaseSeeder {
             telefono: Value('7291100$n'),
             comunidad: comunidad,
             estadoSync: const Value(p),
+            syncStatus: const Value(SyncStatus.pendingInsert),
+            updatedAtMs: Value(ayer.millisecondsSinceEpoch),
+            isDeleted: const Value(false),
             fechaCreacion: Value(ayer),
             fechaActualizacion: Value(ayer),
           );
@@ -247,6 +250,9 @@ class DatabaseSeeder {
             estadoOperativo: Value(estadoOp),
             observaciones: Value('[DEMO] $obs'),
             estadoSync: const Value(p),
+            syncStatus: const Value(SyncStatus.pendingInsert),
+            updatedAtMs: Value(fecha.millisecondsSinceEpoch),
+            isDeleted: const Value(false),
             fechaCreacion: Value(fecha),
             fechaActualizacion: Value(fecha),
           );

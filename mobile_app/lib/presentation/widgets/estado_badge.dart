@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/estado_operativo.dart';
 
-/// Etiquetas de estado diferenciando estrictamente la clasificación operativa
-/// de la leche (`EstadoOperativoEntrega`) del estado de sincronización local
-/// (`estadoSync = PENDIENTE`).
+/// Píldoras de estado diferenciando estrictamente la clasificación sanitaria
+/// (`EstadoOperativoEntrega`) del estado de sincronización (`Sincronizado` / `Pendiente`).
 class EstadoBadge extends StatelessWidget {
   const EstadoBadge({
     super.key,
@@ -20,13 +19,13 @@ class EstadoBadge extends StatelessWidget {
       EstadoOperativoEntrega.aceptada => const EstadoBadge(
           texto: 'Aceptada',
           fondo: LactoColors.verdeSuave,
-          colorTexto: LactoColors.verdeProfundo,
+          colorTexto: LactoColors.acento,
           icono: Icons.check_circle_outline_rounded,
         ),
       EstadoOperativoEntrega.observada => const EstadoBadge(
           texto: 'Observada',
           fondo: LactoColors.advertenciaSuave,
-          colorTexto: Color(0xFF8C5A08),
+          colorTexto: LactoColors.advertencia,
           icono: Icons.warning_amber_rounded,
         ),
       EstadoOperativoEntrega.rechazada => const EstadoBadge(
@@ -37,25 +36,34 @@ class EstadoBadge extends StatelessWidget {
         ),
       EstadoOperativoEntrega.pendienteRevision => const EstadoBadge(
           texto: 'Por revisar',
-          fondo: LactoColors.azulSuave,
-          colorTexto: LactoColors.azulInformativo,
+          fondo: LactoColors.cobaltoSuave,
+          colorTexto: LactoColors.cobalto,
           icono: Icons.pending_actions_rounded,
         ),
       EstadoOperativoEntrega.registrada => const EstadoBadge(
           texto: 'Registrada',
-          fondo: LactoColors.turquesaFondo,
-          colorTexto: LactoColors.verdeProfundo,
+          fondo: LactoColors.neutroSuave,
+          colorTexto: LactoColors.textoSecundario,
           icono: Icons.assignment_turned_in_outlined,
         ),
     };
   }
 
   factory EstadoBadge.sync({required String etiqueta}) {
-    return EstadoBadge(
-      texto: etiqueta,
+    final esSincronizado = etiqueta.trim().toUpperCase() == 'SINCRONIZADO';
+    if (esSincronizado) {
+      return const EstadoBadge(
+        texto: 'Sincronizado',
+        fondo: LactoColors.verdeSuave,
+        colorTexto: LactoColors.esmeraldaVivo,
+        icono: Icons.cloud_done_outlined,
+      );
+    }
+    return const EstadoBadge(
+      texto: 'Pendiente',
       fondo: LactoColors.advertenciaSuave,
-      colorTexto: const Color(0xFF92400E),
-      icono: Icons.cloud_off_rounded,
+      colorTexto: LactoColors.advertencia,
+      icono: Icons.cloud_upload_outlined,
     );
   }
 
@@ -67,11 +75,11 @@ class EstadoBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: fondo,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colorTexto.withValues(alpha: 0.22)),
+        borderRadius: BorderRadius.circular(LactoRadius.pill),
+        border: Border.all(color: colorTexto.withValues(alpha: 0.24)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -88,7 +96,7 @@ class EstadoBadge extends StatelessWidget {
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: colorTexto,
               ),
             ),

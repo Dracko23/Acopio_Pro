@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
+/// Tarjeta métrica compacta: borde fino, icono lineal y cifra tabular en tinta.
 class KpiCard extends StatelessWidget {
   const KpiCard({
     super.key,
@@ -21,27 +22,15 @@ class KpiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LactoColors.borde),
-        boxShadow: LactoShadows.card,
-      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: LactoDecor.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icono, size: 18, color: color),
-              ),
-              const SizedBox(width: 8),
+              Icon(icono, size: 18, color: color),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   titulo,
@@ -50,24 +39,25 @@ class KpiCard extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: LactoColors.textoSecundario,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
             valor,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.4,
-              color: color,
+              color: LactoColors.textoPrincipal,
+              fontFeatures: AppTheme.cifras,
             ),
           ),
           if (subtitulo != null) ...[
@@ -78,7 +68,7 @@ class KpiCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
-                fontSize: 11,
+                fontSize: 11.5,
                 color: LactoColors.textoSecundario,
               ),
             ),
