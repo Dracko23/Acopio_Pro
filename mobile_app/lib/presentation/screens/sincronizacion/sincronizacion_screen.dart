@@ -8,12 +8,12 @@ import '../../../domain/usecases/sincronizacion/sincronizar_pendientes_usecase.d
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 
-/// Centro real de Sincronización Offline de LactoRuta Tarija.
+/// Centro real de Sincronización Offline-First (Actividad 7 — 3 Nodos).
 ///
-/// Observa en tiempo real los registros de SQLite (`productores`,
-/// `entregas_leche` y `controles_calidad`) con `estadoSync = 'PENDIENTE'`
-/// mediante `Stream<EstadoSincronizacionCola>` y gestiona el envío seguro con
-/// control explícito de `TimeoutException` y `SocketException`.
+/// Permite configurar la URL de la Web API ASP.NET Core en Windows
+/// (`http://10.0.2.2:5050/api/sync` o IP LAN), ejecutar `PUSH / PULL`
+/// bidireccional con resolución LWW y observar en tiempo real el estado de
+/// SQLite (`Sincronizado` vs `Pendiente`).
 class SincronizacionScreen extends StatefulWidget {
   const SincronizacionScreen({
     super.key,
@@ -29,22 +29,38 @@ class SincronizacionScreen extends StatefulWidget {
 class _SincronizacionScreenState extends State<SincronizacionScreen> {
   late final SincronizacionRepository _servicio;
   late final SincronizarPendientesUseCase _sincronizarUseCase;
+  late final TextEditingController _urlCtrl;
 
   @override
   void initState() {
     super.initState();
     _servicio = widget.crearServicio();
     _sincronizarUseCase = SincronizarPendientesUseCase(_servicio);
+    _urlCtrl = TextEditingController(text: _servicio.baseUrlActual);
     _servicio.refrescarPendientes();
   }
 
   @override
   void dispose() {
+    _urlCtrl.dispose();
     _servicio.dispose();
     super.dispose();
   }
 
+  Future<void> _guardarUrl() async {
+    final nueva = _urlCtrl.text.trim();
+    if (nueva.isEmpty) return;
+    await _servicio.actualizarBaseUrl(nueva);
+    if (!mounted) return;
+    FocusScope.of(context).unfocus();
+  }
+
   Future<void> _sincronizarAhora() async {
+    final urlIngresada = _urlCtrl.text.trim();
+    if (urlIngresada.isNotEmpty && urlIngresada != _servicio.baseUrlActual) {
+      await _servicio.actualizarBaseUrl(urlIngresada);
+      if (!mounted) return;
+    }
     final resultado = await _sincronizarUseCase();
     if (!mounted) return;
     if (resultado.fase == FaseSincronizacion.sincronizado) {
@@ -64,7 +80,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             Text('Sincronización'),
             SizedBox(height: 2),
             Text(
-              'Cola offline local · SQLite',
+              'PUSH / PULL · LWW Epoch UTC',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12,
@@ -90,13 +106,17 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           final p = estado.pendientes;
           final enCurso = estado.estaSincronizando;
 
+          if (_urlCtrl.text.isEmpty && estado.baseUrl.isNotEmpty) {
+            _urlCtrl.text = estado.baseUrl;
+          }
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               _buildEstadoGeneral(estado, enCurso),
               const SizedBox(height: 12),
-              _buildMetricasCola(p),
-              const SizedBox(height: 14),
+              _buildConfiguracionServidor(enCurso),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
@@ -113,7 +133,9 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                         )
                       : const Icon(Icons.sync_rounded, size: 18),
                   label: Text(
-                    enCurso ? 'Sincronizando lotes...' : 'Sincronizar ahora',
+                    enCurso
+                        ? 'Ejecutando PUSH / PULL...'
+                        : 'Sincronizar ahora (PUSH / PULL)',
                   ),
                 ),
               ),
@@ -143,7 +165,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                           estado.mensajeEstado!,
                           style: const TextStyle(
                             fontFamily: AppTheme.fontFamily,
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: LactoColors.acentoTexto,
                           ),
@@ -153,8 +175,10 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              _buildDetalleArquitecturaOffline(estado),
+              const SizedBox(height: 14),
+              _buildMetricasCola(p),
+              const SizedBox(height: 12),
+              _buildResultadosUltimoCiclo(estado),
             ],
           );
         },
@@ -164,9 +188,8 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
 
   Widget _buildEstadoGeneral(EstadoSincronizacionCola estado, bool enCurso) {
     final ultima = estado.ultimaSincronizacionUtc != null
-        ? DateFormat('dd/MM/yyyy HH:mm')
-            .format(estado.ultimaSincronizacionUtc!.toLocal())
-        : 'Aún sin sincronización remota';
+        ? '${DateFormat('dd/MM/yyyy HH:mm:ss').format(estado.ultimaSincronizacionUtc!)} UTC'
+        : 'Sin sincronización registrada';
 
     final esSinConexion = estado.fase == FaseSincronizacion.sinConexion ||
         estado.fase == FaseSincronizacion.error;
@@ -179,7 +202,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             : LactoColors.textoPrincipal;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: LactoDecor.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +223,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                 child: Text(
                   esAlDia
                       ? 'Base local sincronizada'
-                      : '${estado.pendientes.totalPendientes} registros pendientes de envío',
+                      : '${estado.pendientes.totalPendientes} pendientes en SQLite',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 15,
@@ -216,26 +239,26 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                 decoration: BoxDecoration(
                   color: esAlDia
                       ? LactoColors.verdeSuave
-                      : LactoColors.neutroSuave,
+                      : LactoColors.advertenciaSuave,
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
-                  estado.fase.etiqueta,
+                  esAlDia ? 'Sincronizado' : 'Pendiente',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                     color: esAlDia
                         ? LactoColors.acentoTexto
-                        : LactoColors.textoSecundario,
+                        : LactoColors.advertencia,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            'Último despacho: $ultima',
+            'Última sincronización UTC: $ultima',
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
@@ -244,7 +267,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             ),
           ),
           if (enCurso) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(LactoRadius.pill),
               child: const LinearProgressIndicator(minHeight: 6),
@@ -255,51 +278,182 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
     );
   }
 
+  Widget _buildConfiguracionServidor(bool enCurso) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: LactoDecor.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.dns_outlined,
+                size: 17,
+                color: LactoColors.textoSecundario,
+              ),
+              SizedBox(width: 6),
+              Text(
+                'Web API Windows (ASP.NET Core)',
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: LactoColors.textoPrincipal,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('input_sync_base_url'),
+                  controller: _urlCtrl,
+                  enabled: !enCurso,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    color: LactoColors.textoPrincipal,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'http://10.0.2.2:5050/api/sync',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const Key('btn_guardar_sync_url'),
+                onPressed: enCurso ? null : _guardarUrl,
+                child: const Text('Guardar'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Emulador Android: 10.0.2.2:5050 · Teléfono en LAN: 192.168.x.x:5050',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              color: LactoColors.textoSecundario,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMetricasCola(ResumenPendientesLocales p) {
-    return Column(
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _metricaCola(
-                icono: Icons.local_shipping_outlined,
-                titulo: 'Entregas',
-                valor: '${p.entregasPendientes}',
-                subtitulo: 'estadoSync: PENDIENTE',
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricaCola(
-                icono: Icons.science_outlined,
-                titulo: 'Controles calidad',
-                valor: '${p.controlesPendientes}',
-                subtitulo: 'Evaluaciones en ruta',
-              ),
-            ),
-          ],
+        Expanded(
+          child: _metricaCola(
+            icono: Icons.local_shipping_outlined,
+            titulo: 'Entregas pendientes',
+            valor: '${p.entregasPendientes}',
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _metricaCola(
-                icono: Icons.people_outline_rounded,
-                titulo: 'Productores',
-                valor: '${p.productoresPendientes}',
-                subtitulo: 'Altas locales',
-              ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _metricaCola(
+            icono: Icons.people_outline_rounded,
+            titulo: 'Productores pendientes',
+            valor: '${p.productoresPendientes}',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResultadosUltimoCiclo(EstadoSincronizacionCola estado) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: LactoDecor.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Métricas del último ciclo PUSH / PULL',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: LactoColors.textoPrincipal,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricaCola(
-                icono: Icons.storage_outlined,
-                titulo: 'Total en cola',
-                valor: '${p.totalPendientes}',
-                subtitulo: 'Resguardo SQLite',
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _datoCiclo('Insertados', '${estado.insertados}'),
               ),
-            ),
-          ],
+              Expanded(
+                child: _datoCiclo('Actualizados', '${estado.actualizados}'),
+              ),
+              Expanded(
+                child: _datoCiclo(
+                  'Conflictos LWW',
+                  '${estado.conflictosLwwResueltos}',
+                ),
+              ),
+              Expanded(
+                child: _datoCiclo('PULL', '${estado.descargadosPull}'),
+              ),
+            ],
+          ),
+          const Divider(height: 18),
+          Row(
+            children: [
+              const Text(
+                'Último marcador Epoch UTC',
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 11.5,
+                  color: LactoColors.textoSecundario,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${estado.lastSyncMs}',
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: LactoColors.textoPrincipal,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _datoCiclo(String etiqueta, String valor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          valor,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: LactoColors.textoPrincipal,
+            fontFeatures: AppTheme.cifras,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          etiqueta,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 11,
+            color: LactoColors.textoSecundario,
+          ),
         ),
       ],
     );
@@ -309,7 +463,6 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
     required IconData icono,
     required String titulo,
     required String valor,
-    required String subtitulo,
   }) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -328,7 +481,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                     color: LactoColors.textoSecundario,
                   ),
@@ -336,7 +489,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             valor,
             style: const TextStyle(
@@ -345,17 +498,6 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
               fontWeight: FontWeight.w600,
               color: LactoColors.textoPrincipal,
               fontFeatures: AppTheme.cifras,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitulo,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              color: LactoColors.textoSecundario,
             ),
           ),
         ],
@@ -380,7 +522,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Sin conexión con el servidor de planta',
+                  'Sin conexión con el servidor Windows',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
@@ -419,72 +561,6 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildDetalleArquitecturaOffline(EstadoSincronizacionCola estado) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Resguardo local en campo',
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: LactoColors.textoPrincipal,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _filaDetalle(
-            'Base de datos',
-            'lactoruta_tarija.sqlite (10 tablas)',
-          ),
-          const Divider(height: 14),
-          _filaDetalle(
-            'Tiempo límite de red',
-            '5 s (TimeoutException / SocketException)',
-          ),
-          const Divider(height: 14),
-          _filaDetalle(
-            'Enlace central',
-            estado.servidorConfigurado
-                ? 'Servidor de planta configurado'
-                : 'Modo autónomo offline (pendiente de endpoint)',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _filaDetalle(String clave, String valor) {
-    return Row(
-      children: [
-        Text(
-          clave,
-          style: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontSize: 12,
-            color: LactoColors.textoSecundario,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            valor,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: LactoColors.textoPrincipal,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -51,11 +51,20 @@ class EstadoBadge extends StatelessWidget {
   }
 
   factory EstadoBadge.sync({required String etiqueta}) {
-    return EstadoBadge(
-      texto: etiqueta,
+    final esSincronizado = etiqueta.trim().toUpperCase() == 'SINCRONIZADO';
+    if (esSincronizado) {
+      return const EstadoBadge(
+        texto: 'Sincronizado',
+        fondo: LactoColors.verdeSuave,
+        colorTexto: LactoColors.acentoTexto,
+        icono: Icons.cloud_done_outlined,
+      );
+    }
+    return const EstadoBadge(
+      texto: 'Pendiente',
       fondo: LactoColors.advertenciaSuave,
-      colorTexto: const Color(0xFF92400E),
-      icono: Icons.cloud_off_rounded,
+      colorTexto: LactoColors.advertencia,
+      icono: Icons.cloud_off_outlined,
     );
   }
 
