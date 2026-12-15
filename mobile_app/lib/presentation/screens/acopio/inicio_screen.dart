@@ -3,29 +3,29 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/usecases/queseria/calculador_queseria_costos_usecase.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_state.dart';
-import '../../bloc/active_recall/active_recall_bloc.dart';
-import '../../bloc/active_recall/active_recall_state.dart';
 import '../../widgets/entrega_card.dart';
 import '../../widgets/kpi_card.dart';
-import '../../widgets/recall_progreso_card.dart';
 import 'entrega_detail_screen.dart';
 
-/// Pantalla 1: Inicio operativo de LactoRuta Tarija.
+/// Tablero Agro-Lechero & Rentabilidad del Valle Central de Tarija (V2).
 class InicioScreen extends StatelessWidget {
   const InicioScreen({
     super.key,
     required this.onNuevaEntrega,
     required this.onVerEntregas,
     required this.onVerProductores,
-    required this.onIrACalidad,
+    required this.onIrAQueseria,
+    required this.onIrASincronizar,
   });
 
   final VoidCallback onNuevaEntrega;
   final VoidCallback onVerEntregas;
   final VoidCallback onVerProductores;
-  final VoidCallback onIrACalidad;
+  final VoidCallback onIrAQueseria;
+  final VoidCallback onIrASincronizar;
 
   @override
   Widget build(BuildContext context) {
@@ -36,52 +36,19 @@ class InicioScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'LactoRuta Tarija',
-              overflow: TextOverflow.ellipsis,
-            ),
+            Text('LactoRuta Tarija'),
             SizedBox(height: 2),
             Text(
-              'Acopio lechero offline-first',
+              'Valle Central · San Lorenzo · Cercado · Padcaya',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w400,
                 color: LactoColors.textoSecundario,
               ),
             ),
           ],
         ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: LactoColors.verdeSuave,
-              borderRadius: BorderRadius.circular(LactoRadius.pill),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.offline_pin_outlined,
-                  size: 14,
-                  color: LactoColors.acentoTexto,
-                ),
-                SizedBox(width: 5),
-                Text(
-                  'SQLite local',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: LactoColors.acentoTexto,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
       body: BlocBuilder<AcopioBloc, AcopioState>(
         builder: (context, acopioState) {
@@ -94,120 +61,227 @@ class InicioScreen extends StatelessWidget {
           final jornada = acopioState.jornadaActiva;
           final fechaJornada = jornada != null
               ? DateFormat('dd/MM/yyyy').format(jornada.fechaJornada.toLocal())
-              : 'Sin jornada';
+              : 'Jornada activa';
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
-              // Cabecera de jornada: tarjeta limpia con borde fino
+              // Tarjeta Hero Verde Valle Profundo con liquidación en Bs.
               Container(
-                padding: const EdgeInsets.all(16),
-                decoration: LactoDecor.card(),
+                padding: const EdgeInsets.all(18),
+                decoration: LactoDecor.heroValle(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Icon(
-                          Icons.event_note_outlined,
-                          size: 18,
-                          color: LactoColors.textoSecundario,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            jornada != null
-                                ? '${jornada.centroNombre} · $fechaJornada · ${jornada.turno}'
-                                : 'Control y trazabilidad de la leche · Tarija',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 12,
-                              color: LactoColors.textoSecundario,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius:
+                                  BorderRadius.circular(LactoRadius.pill),
+                            ),
+                            child: Text(
+                              '$fechaJornada · Bs ${CalculadorQueseriaCostosUseCase.tarifaNegociadaPlantaBs.toStringAsFixed(2)}/L ref.',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFD1FAE5),
+                                fontFeatures: AppTheme.cifras,
+                              ),
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          acopioState.totalSinEnviar == 0
+                              ? Icons.cloud_done_outlined
+                              : Icons.cloud_upload_outlined,
+                          size: 18,
+                          color: acopioState.totalSinEnviar == 0
+                              ? const Color(0xFF6EE7B7)
+                              : const Color(0xFFFDE68A),
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Recolección y control de calidad sin conexión',
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
-                        color: LactoColors.textoPrincipal,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${acopioState.rutas.length} rutas · ${acopioState.productores.length} productores · ${acopioState.jornadas.length} jornadas locales',
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 12.5,
-                        color: LactoColors.textoSecundario,
-                        fontFeatures: AppTheme.cifras,
-                      ),
                     ),
                     const SizedBox(height: 14),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
-                          child: FilledButton.icon(
-                            key: const Key('inicio_nueva_entrega_btn'),
-                            onPressed: onNuevaEntrega,
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('Registrar entrega'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Valor a liquidar hoy',
+                                style: TextStyle(
+                                  fontFamily: AppTheme.fontFamily,
+                                  fontSize: 12,
+                                  color: Color(0xFFD1FAE5),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Bs ${acopioState.totalValorLiquidacionBs.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.fontFamily,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.5,
+                                  color: Colors.white,
+                                  fontFeatures: AppTheme.cifras,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          onPressed: onVerProductores,
-                          icon: const Icon(
-                            Icons.people_outline_rounded,
-                            size: 18,
-                          ),
-                          label: const Text('Productores'),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'Litros útiles',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 11.5,
+                                color: Color(0xFFD1FAE5),
+                              ),
+                            ),
+                            Text(
+                              '${acopioState.totalLitrosAceptados.toStringAsFixed(1)} L',
+                              style: const TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                fontFeatures: AppTheme.cifras,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _heroMiniStat(
+                              'Planta EBA/PIL',
+                              '${acopioState.totalLitrosPlantaIndustrial.toStringAsFixed(1)} L',
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 26,
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                          Expanded(
+                            child: _heroMiniStat(
+                              'Quesería',
+                              '${acopioState.totalLitrosQueseriaArtesanal.toStringAsFixed(1)} L',
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 26,
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                          Expanded(
+                            child: _heroMiniStat(
+                              'En ordeño',
+                              '${acopioState.totalVacasEnOrdeno} vacas',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-              // KPIs operativos (separando clasificación de leche vs. estadoSync)
+              // Accesos directos táctiles de 1 toque (2x2)
               Row(
                 children: [
                   Expanded(
-                    child: KpiCard(
-                      titulo: 'Litros útiles',
-                      valor:
-                          '${acopioState.totalLitrosAceptados.toStringAsFixed(1)} L',
-                      icono: Icons.water_drop_outlined,
-                      color: LactoColors.acento,
-                      subtitulo:
-                          '${acopioState.totalAceptadas} acept. · ${acopioState.totalObservadas} obs.',
+                    child: _accionRapida(
+                      key: const Key('inicio_nueva_entrega_btn'),
+                      icono: Icons.add_circle_outline_rounded,
+                      titulo: 'Registrar entrega',
+                      subtitulo: 'Acopio y frío',
+                      color: LactoColors.valleOscuro,
+                      onTap: onNuevaEntrega,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: KpiCard(
-                      titulo: 'Entregas locales',
-                      valor: '${acopioState.totalEntregas}',
-                      icono: Icons.local_shipping_outlined,
-                      color: LactoColors.textoSecundario,
-                      subtitulo:
-                          '${acopioState.totalPendienteRevision} por revisar',
+                    child: _accionRapida(
+                      icono: Icons.soup_kitchen_outlined,
+                      titulo: 'Quesería y Costos',
+                      subtitulo: 'Queso · Bs/L',
+                      color: LactoColors.cobre,
+                      onTap: onIrAQueseria,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
+                  Expanded(
+                    child: _accionRapida(
+                      icono: Icons.upload_file_outlined,
+                      titulo: 'Planilla CSV',
+                      subtitulo: 'Carga Isolate',
+                      color: LactoColors.acentoTexto,
+                      onTap: onVerEntregas,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _accionRapida(
+                      icono: Icons.sync_rounded,
+                      titulo: 'Sincronizar 3 Nodos',
+                      subtitulo: '${acopioState.totalSinEnviar} pendientes',
+                      color: LactoColors.cobalto,
+                      onTap: onIrASincronizar,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // KPIs ganaderos y sanitarios (2x2)
+              Row(
+                children: [
+                  Expanded(
+                    child: KpiCard(
+                      titulo: 'Fincas activas',
+                      valor: '${acopioState.productores.length}',
+                      icono: Icons.agriculture_outlined,
+                      color: LactoColors.valleOscuro,
+                      subtitulo:
+                          '${acopioState.totalVacasEnOrdeno}/${acopioState.totalCabezasHato} en ordeño',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: KpiCard(
                       titulo: 'Rechazadas',
@@ -215,33 +289,12 @@ class InicioScreen extends StatelessWidget {
                       icono: Icons.cancel_outlined,
                       color: acopioState.totalRechazadas > 0
                           ? LactoColors.error
-                          : LactoColors.textoSecundario,
+                          : LactoColors.acentoTexto,
                       subtitulo:
-                          '${acopioState.totalLitrosRechazados.toStringAsFixed(1)} L separados',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: KpiCard(
-                      titulo: 'Sin sincronizar',
-                      valor: '${acopioState.totalSinEnviar}',
-                      icono: Icons.cloud_off_outlined,
-                      color: LactoColors.textoSecundario,
-                      subtitulo: 'estadoSync: PENDIENTE',
+                          '${acopioState.totalLitrosRechazados.toStringAsFixed(1)} L fuera norma',
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 12),
-
-              // Acceso a Verificación Operativa de Calidad (Active Recall)
-              BlocBuilder<ActiveRecallBloc, ActiveRecallState>(
-                builder: (context, recallState) {
-                  return RecallProgresoCard(
-                    state: recallState,
-                    onPracticar: onIrACalidad,
-                  );
-                },
               ),
               const SizedBox(height: 18),
 
@@ -250,18 +303,18 @@ class InicioScreen extends StatelessWidget {
                 children: [
                   const Expanded(
                     child: Text(
-                      'Entregas recientes',
+                      'Acopio reciente del valle',
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
                         color: LactoColors.textoPrincipal,
                       ),
                     ),
                   ),
                   TextButton(
                     onPressed: onVerEntregas,
-                    child: const Text('Ver todas'),
+                    child: const Text('Ver todo'),
                   ),
                 ],
               ),
@@ -269,25 +322,21 @@ class InicioScreen extends StatelessWidget {
               if (recientes.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: LactoColors.superficie,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: LactoColors.borde),
-                  ),
+                  decoration: LactoDecor.card(),
                   child: const Column(
                     children: [
                       Icon(
                         Icons.inbox_outlined,
-                        size: 36,
+                        size: 32,
                         color: LactoColors.textoSecundario,
                       ),
                       SizedBox(height: 8),
                       Text(
-                        'Aún no hay entregas registradas en el dispositivo.',
+                        'Sin entregas registradas en esta jornada.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: LactoColors.textoPrincipal,
                         ),
@@ -310,39 +359,103 @@ class InicioScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-
-              const SizedBox(height: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: LactoDecor.banner(
-                  fondo: LactoColors.neutroSuave,
-                  acento: LactoColors.borde,
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 18,
-                      color: LactoColors.textoSecundario,
-                    ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Almacenamiento offline-first en SQLite: todas las entregas, planillas CSV y controles se resguardan localmente hasta su sincronización.',
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 12,
-                          color: LactoColors.textoSecundario,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _heroMiniStat(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 10.5,
+              color: Color(0xFFA7F3D0),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              fontFeatures: AppTheme.cifras,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accionRapida({
+    Key? key,
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      decoration: LactoDecor.card(),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(LactoRadius.card),
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(LactoRadius.card),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.11),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(icono, size: 19, color: color),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: LactoColors.textoPrincipal,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        subtitulo,
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 11,
+                          color: LactoColors.textoSecundario,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

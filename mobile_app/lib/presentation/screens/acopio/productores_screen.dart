@@ -7,7 +7,8 @@ import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
 import '../../widgets/estado_badge.dart';
 
-/// Pantalla 2 (RF01 y RF02): Padrón local de productores lecheros con búsqueda y alta offline.
+/// Pestaña 3: Hato y Fincas — Ficha ganadera, sanidad del hato y liquidaciones
+/// en Bolivianos (Bs.) por familia productora del Valle Central de Tarija.
 class ProductoresScreen extends StatefulWidget {
   const ProductoresScreen({super.key});
 
@@ -24,48 +25,86 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
     super.dispose();
   }
 
-  Future<void> _abrirDialogoNuevoProductor(AcopioState state) async {
+  Future<void> _mostrarDialogoNuevoProductor(AcopioState state) async {
     if (state.rutas.isEmpty) return;
 
     final nombreCtrl = TextEditingController();
     final comunidadCtrl = TextEditingController();
     final ciCtrl = TextEditingController();
     final telCtrl = TextEditingController();
+    final cabezasCtrl = TextEditingController(text: '20');
+    final ordenoCtrl = TextEditingController(text: '14');
     var rutaId = state.rutas.first.id;
-    String? errorLocal;
+    var raza = 'Holstein';
 
-    final guardado = await showDialog<bool>(
+    const razas = [
+      'Holstein',
+      'Jersey',
+      'Criollo Tarijeño',
+      'Pardo Suizo',
+      'Holstein / Jersey',
+    ];
+
+    final confirmado = await showModalBottomSheet<bool>(
       context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (dialogCtx, setModalState) => AlertDialog(
-          title: const Text('Registrar productor'),
-          content: SingleChildScrollView(
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            16,
+            18,
+            MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text(
+                  'Registrar finca y productor',
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: LactoColors.textoPrincipal,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Se guarda offline en SQLite con UUID v4 y estado Pendiente.',
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 12,
+                    color: LactoColors.textoSecundario,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 TextField(
-                  key: const Key('prod_nombre_field'),
                   controller: nombreCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Nombre completo *',
-                    hintText: 'Ej. Rosaura Gutiérrez',
+                    labelText: 'Nombre completo del productor *',
+                    hintText: 'Ej. Doña Felicidad Márquez',
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
-                  key: const Key('prod_comunidad_field'),
                   controller: comunidadCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Comunidad *',
-                    hintText: 'Ej. Erquis, Coimata, Tolomosa...',
+                    labelText: 'Comunidad en Tarija *',
+                    hintText: 'Ej. Sella Méndez, Rancho Norte, Erquis, Padcaya',
                   ),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  initialValue: rutaId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Ruta asignada'),
+                  initialValue: rutaId,
+                  decoration: const InputDecoration(
+                    labelText: 'Ruta de recolección',
+                  ),
                   items: state.rutas
                       .map(
                         (r) => DropdownMenuItem(
@@ -82,69 +121,108 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
                   },
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  key: const Key('prod_ci_field'),
-                  controller: ciCtrl,
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: raza,
                   decoration: const InputDecoration(
-                    labelText: 'Documento de identidad (opcional)',
+                    labelText: 'Raza predominante del hato',
                   ),
+                  items: razas
+                      .map(
+                        (r) => DropdownMenuItem(value: r, child: Text(r)),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => raza = v);
+                  },
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  key: const Key('prod_tel_field'),
-                  controller: telCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Teléfono (opcional)',
-                  ),
-                ),
-                if (errorLocal != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    errorLocal!,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontFamily,
-                      fontSize: 12,
-                      color: LactoColors.error,
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: ordenoCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Vacas en ordeño',
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: cabezasCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Total cabezas',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: ciCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'CI (opcional)',
+                          hintText: '5012345 TJ',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: telCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Teléfono',
+                          hintText: '729...',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: const Text('Cancelar'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        child: const Text('Guardar finca'),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              key: const Key('prod_guardar_btn'),
-              onPressed: () {
-                if (nombreCtrl.text.trim().length < 3 ||
-                    comunidadCtrl.text.trim().isEmpty) {
-                  setModalState(() {
-                    errorLocal =
-                        'Ingresa al menos nombre completo (3 letras) y comunidad.';
-                  });
-                  return;
-                }
-                Navigator.of(dialogCtx).pop(true);
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
         ),
       ),
     );
 
-    if (guardado == true && mounted) {
+    if (confirmado == true && mounted) {
+      final vacasOrdeno = int.tryParse(ordenoCtrl.text.trim()) ?? 12;
+      final totalCabezas = int.tryParse(cabezasCtrl.text.trim()) ?? 18;
       context.read<AcopioBloc>().add(
             CrearProductorRapidoEvent(
               rutaAcopioId: rutaId,
-              nombreCompleto: nombreCtrl.text.trim(),
-              comunidad: comunidadCtrl.text.trim(),
-              documentoIdentidad: ciCtrl.text.trim(),
-              telefono: telCtrl.text.trim(),
+              nombreCompleto: nombreCtrl.text,
+              comunidad: comunidadCtrl.text,
+              documentoIdentidad: ciCtrl.text,
+              telefono: telCtrl.text,
+              razaPredominante: raza,
+              totalCabezas: totalCabezas,
+              vacasEnOrdeno: vacasOrdeno,
             ),
           );
     }
@@ -153,6 +231,8 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
     comunidadCtrl.dispose();
     ciCtrl.dispose();
     telCtrl.dispose();
+    cabezasCtrl.dispose();
+    ordenoCtrl.dispose();
   }
 
   @override
@@ -163,137 +243,241 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Productores lecheros'),
+            toolbarHeight: 64,
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Hato y Fincas'),
+                SizedBox(height: 2),
+                Text(
+                  'Ganado lechero, sanidad y liquidaciones (Bs.)',
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w400,
+                    color: LactoColors.textoSecundario,
+                  ),
+                ),
+              ],
+            ),
           ),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('productores_add_fab'),
             heroTag: 'fab_productores',
-            onPressed: () => _abrirDialogoNuevoProductor(state),
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('Nuevo productor'),
+            onPressed: () => _mostrarDialogoNuevoProductor(state),
+            icon: const Icon(Icons.person_add_alt_1_outlined),
+            label: const Text('Nueva finca'),
           ),
           body: Column(
             children: [
-              Container(
-                color: LactoColors.superficie,
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: TextField(
-                  key: const Key('productores_search_field'),
-                  controller: _searchCtrl,
-                  onChanged: (value) => context
-                      .read<AcopioBloc>()
-                      .add(BuscarProductoresEvent(value)),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar por nombre, comunidad, código o ruta...',
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: LactoColors.textoSecundario,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Column(
+                  children: [
+                    // Resumen compacto del hato del valle
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: LactoDecor.card(
+                        color: LactoColors.superficie,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _resumenHatoItem(
+                              'Fincas',
+                              '${state.productores.length}',
+                            ),
+                          ),
+                          Expanded(
+                            child: _resumenHatoItem(
+                              'En ordeño',
+                              '${state.totalVacasEnOrdeno}/${state.totalCabezasHato}',
+                            ),
+                          ),
+                          Expanded(
+                            child: _resumenHatoItem(
+                              'Por liquidar',
+                              'Bs ${state.totalValorLiquidacionBs.toStringAsFixed(0)}',
+                              colorValor: LactoColors.acentoTexto,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    suffixIcon: state.queryProductores.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Limpiar',
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              context
-                                  .read<AcopioBloc>()
-                                  .add(const BuscarProductoresEvent(''));
-                            },
-                            icon: const Icon(Icons.close_rounded),
-                          )
-                        : null,
-                  ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('productores_search_field'),
+                      controller: _searchCtrl,
+                      onChanged: (v) => context
+                          .read<AcopioBloc>()
+                          .add(BuscarProductoresEvent(v)),
+                      decoration: InputDecoration(
+                        hintText: 'Buscar productor, comunidad o ruta...',
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: LactoColors.textoSecundario,
+                        ),
+                        suffixIcon: state.queryProductores.isNotEmpty
+                            ? IconButton(
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  context
+                                      .read<AcopioBloc>()
+                                      .add(const BuscarProductoresEvent(''));
+                                },
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Divider(height: 1, color: LactoColors.borde),
               Expanded(
                 child: productores.isEmpty
                     ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            'No se encontraron productores con ese criterio.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 14,
-                              color: LactoColors.textoSecundario,
-                            ),
+                        child: Text(
+                          'No se encontraron fincas productoras.',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 14,
+                            color: LactoColors.textoSecundario,
                           ),
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 88),
+                        // Padding inferior 96px para que el FAB nunca tape la última tarjeta
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                         itemCount: productores.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final prod = productores[index];
                           final totalEnt = state.entregasDeProductor(prod.id);
+                          final litrosProd =
+                              state.litrosUtilesDeProductor(prod.id);
+                          final saldoBs =
+                              state.saldoPorCobrarProductorBs(prod.id);
 
                           return Container(
                             padding: const EdgeInsets.all(14),
                             decoration: LactoDecor.card(),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: LactoColors.verdeSuave,
-                                  child: Text(
-                                    prod.nombreCompleto.isNotEmpty
-                                        ? prod.nombreCompleto[0].toUpperCase()
-                                        : 'P',
-                                    style: const TextStyle(
-                                      fontFamily: AppTheme.fontFamily,
-                                      fontWeight: FontWeight.w800,
-                                      color: LactoColors.verdeProfundo,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        prod.nombreCompleto,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                // Cabecera: Nombre + Comunidad + Sync Badge sin truncamientos
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 20,
+                                      backgroundColor: LactoColors.verdeSuave,
+                                      child: Text(
+                                        prod.nombreCompleto.isNotEmpty
+                                            ? prod.nombreCompleto[0]
+                                                .toUpperCase()
+                                            : 'P',
                                         style: const TextStyle(
                                           fontFamily: AppTheme.fontFamily,
-                                          fontSize: 15,
                                           fontWeight: FontWeight.w700,
-                                          color: LactoColors.textoPrincipal,
+                                          color: LactoColors.valleOscuro,
                                         ),
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${prod.codigoProductor} · ${prod.comunidad}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontFamily: AppTheme.fontFamily,
-                                          fontSize: 12,
-                                          color: LactoColors.textoSecundario,
-                                        ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            prod.nombreCompleto,
+                                            style: const TextStyle(
+                                              fontFamily: AppTheme.fontFamily,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: LactoColors.textoPrincipal,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${prod.comunidad} · ${prod.rutaNombre}',
+                                            style: const TextStyle(
+                                              fontFamily: AppTheme.fontFamily,
+                                              fontSize: 12,
+                                              color:
+                                                  LactoColors.textoSecundario,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${prod.rutaNombre} · $totalEnt entrega(s)',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontFamily: AppTheme.fontFamily,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: LactoColors.verdePrincipal,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    EstadoBadge.sync(
+                                      etiqueta: prod.estadoSync.valor,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                                EstadoBadge.sync(
-                                  etiqueta: prod.estadoSync.valor,
+                                const SizedBox(height: 10),
+                                // Etiquetas del hato y estado sanitario (Wrap -> cero cortes)
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    _chipMeta(
+                                      icono: Icons.pets_outlined,
+                                      texto: 'Raza ${prod.razaPredominante}',
+                                      bg: LactoColors.fondo,
+                                      fg: LactoColors.textoPrincipal,
+                                    ),
+                                    _chipMeta(
+                                      icono: prod.tieneAlertaSanitaria
+                                          ? Icons.medical_services_outlined
+                                          : Icons.verified_outlined,
+                                      texto: prod.estadoSanitarioHato,
+                                      bg: prod.tieneAlertaSanitaria
+                                          ? LactoColors.cobreSuave
+                                          : LactoColors.verdeSuave,
+                                      fg: prod.tieneAlertaSanitaria
+                                          ? LactoColors.cobre
+                                          : LactoColors.acentoTexto,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                const Divider(height: 1),
+                                const SizedBox(height: 10),
+                                // 3 columnas completas: Hato, Entregas/Litros y Saldo por cobrar en Bs.
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _colMetrica(
+                                        'Ordeño / Hato',
+                                        '${prod.vacasEnOrdeno}/${prod.totalCabezas} vacas',
+                                        '${prod.promedioLitrosVaca.toStringAsFixed(1)} L/vaca/día',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _colMetrica(
+                                        'Entregas',
+                                        '$totalEnt reg.',
+                                        '${litrosProd.toStringAsFixed(1)} L útiles',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _colMetrica(
+                                        'Saldo por cobrar',
+                                        'Bs ${saldoBs.toStringAsFixed(2)}',
+                                        prod.codigoProductor,
+                                        colorValor: saldoBs > 0
+                                            ? LactoColors.acentoTexto
+                                            : LactoColors.textoSecundario,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -305,6 +489,112 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _resumenHatoItem(
+    String label,
+    String valor, {
+    Color colorValor = LactoColors.textoPrincipal,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 11,
+            color: LactoColors.textoSecundario,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          valor,
+          style: TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: colorValor,
+            fontFeatures: AppTheme.cifras,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _chipMeta({
+    required IconData icono,
+    required String texto,
+    required Color bg,
+    required Color fg,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(LactoRadius.pill),
+        border: Border.all(color: fg.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 13, color: fg),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              texto,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _colMetrica(
+    String label,
+    String valor,
+    String sub, {
+    Color colorValor = LactoColors.textoPrincipal,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 10.5,
+            color: LactoColors.textoSecundario,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          valor,
+          style: TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: colorValor,
+            fontFeatures: AppTheme.cifras,
+          ),
+        ),
+        Text(
+          sub,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 10.5,
+            color: LactoColors.textoSecundario,
+            fontFeatures: AppTheme.cifras,
+          ),
+        ),
+      ],
     );
   }
 }

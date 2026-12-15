@@ -278,6 +278,10 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
           comunidad: event.comunidad,
           documentoIdentidad: event.documentoIdentidad,
           telefono: event.telefono,
+          razaPredominante: event.razaPredominante,
+          totalCabezas: event.totalCabezas,
+          vacasEnOrdeno: event.vacasEnOrdeno,
+          estadoSanitarioHato: event.estadoSanitarioHato,
         ),
       );
       emit(state.copyWith(

@@ -197,6 +197,10 @@ class CrearProductorRapidoEvent extends AcopioEvent {
     required this.comunidad,
     required this.documentoIdentidad,
     this.telefono = '',
+    this.razaPredominante = 'Holstein',
+    this.totalCabezas = 18,
+    this.vacasEnOrdeno = 12,
+    this.estadoSanitarioHato = 'Sano · Libre de Mastitis',
   });
 
   final String rutaAcopioId;
@@ -204,6 +208,10 @@ class CrearProductorRapidoEvent extends AcopioEvent {
   final String comunidad;
   final String documentoIdentidad;
   final String telefono;
+  final String razaPredominante;
+  final int totalCabezas;
+  final int vacasEnOrdeno;
+  final String estadoSanitarioHato;
 
   @override
   List<Object?> get props => [
@@ -212,6 +220,10 @@ class CrearProductorRapidoEvent extends AcopioEvent {
         comunidad,
         documentoIdentidad,
         telefono,
+        razaPredominante,
+        totalCabezas,
+        vacasEnOrdeno,
+        estadoSanitarioHato,
       ];
 }
 

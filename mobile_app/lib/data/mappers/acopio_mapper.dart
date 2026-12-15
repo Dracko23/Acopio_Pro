@@ -62,7 +62,14 @@ extension JornadaRowMapper on JornadaRow {
 }
 
 extension ProductorRowMapper on ProductorRow {
-  ProductorModel toDomain({required String rutaNombre}) {
+  ProductorModel toDomain({
+    required String rutaNombre,
+    String razaPredominante = 'Holstein',
+    int totalCabezas = 18,
+    int vacasEnOrdeno = 12,
+    double promedioLitrosVaca = 11.5,
+    String estadoSanitarioHato = 'Sano · Libre de Mastitis',
+  }) {
     return ProductorModel(
       id: id,
       rutaAcopioId: rutaAcopioId,
@@ -73,6 +80,11 @@ extension ProductorRowMapper on ProductorRow {
       comunidad: comunidad,
       rutaNombre: rutaNombre,
       estadoSync: EstadoSincronizacion.fromString(estadoSync),
+      razaPredominante: razaPredominante,
+      totalCabezas: totalCabezas,
+      vacasEnOrdeno: vacasEnOrdeno,
+      promedioLitrosVaca: promedioLitrosVaca,
+      estadoSanitarioHato: estadoSanitarioHato,
     );
   }
 }
@@ -101,6 +113,7 @@ extension EntregaLecheRowMapper on EntregaLecheRow {
     required String turnoJornada,
     required String recolectorNombre,
     required List<ControlCalidadModel> controlesCalidad,
+    String razaHato = 'Holstein',
   }) {
     return EntregaConCalidad(
       id: id,
@@ -125,6 +138,7 @@ extension EntregaLecheRowMapper on EntregaLecheRow {
       recolectorNombre: recolectorNombre,
       controlCalidad: controlesCalidad.first,
       controlesCalidad: controlesCalidad,
+      razaHato: razaHato,
     );
   }
 }

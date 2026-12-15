@@ -51,6 +51,38 @@ class DatabaseSeeder {
     if (tarjetas.isEmpty) {
       await _seedTarjetas(db);
     }
+    await _seedHatosSiVacio(db);
+  }
+
+  static Future<void> _seedHatosSiVacio(AppDatabase db) async {
+    final existentes =
+        await db.customSelect('SELECT COUNT(*) AS c FROM hatos_fincas').getSingle();
+    if (existentes.read<int>('c') > 0) return;
+
+    final registros = <(String, String, int, int, double, String)>[
+      (prodJuanCarlosId, 'Holstein', 26, 18, 12.8, 'Sano · Libre de Mastitis'),
+      (prodMariaElenaId, 'Holstein / Jersey', 22, 15, 11.6, 'Sano · Libre de Mastitis'),
+      (prodRobertoId, 'Criollo Tarijeño', 19, 12, 8.9, 'Control CMT preventivo'),
+      (prodLuciaId, 'Jersey', 20, 14, 10.9, 'Sano · Libre de Mastitis'),
+      (prodPedroId, 'Pardo Suizo', 28, 20, 13.4, 'Sano · Libre de Mastitis'),
+      (prodCarmenId, 'Holstein', 16, 11, 11.2, 'Sano · Libre de Mastitis'),
+    ];
+
+    for (final r in registros) {
+      await db.customInsert(
+        'INSERT OR IGNORE INTO hatos_fincas '
+        '(productor_id, raza_predominante, total_cabezas, vacas_ordeno, promedio_litros_vaca, estado_sanitario) '
+        'VALUES (?, ?, ?, ?, ?, ?)',
+        variables: [
+          Variable.withString(r.$1),
+          Variable.withString(r.$2),
+          Variable.withInt(r.$3),
+          Variable.withInt(r.$4),
+          Variable.withReal(r.$5),
+          Variable.withString(r.$6),
+        ],
+      );
+    }
   }
 
   static Future<void> _seedDominio(AppDatabase db) async {

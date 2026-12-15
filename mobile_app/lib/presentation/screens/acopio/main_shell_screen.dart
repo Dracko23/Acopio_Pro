@@ -3,27 +3,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/repositories/importacion_repository.dart';
+import '../../../domain/repositories/queseria_repository.dart';
 import '../../../domain/repositories/sincronizacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
-import '../active_recall/capacitacion_screen.dart';
+import '../queseria/queseria_costos_screen.dart';
 import '../sincronizacion/sincronizacion_screen.dart';
 import 'entrega_form_screen.dart';
 import 'inicio_screen.dart';
 import 'productores_screen.dart';
 import 'registros_screen.dart';
 
-/// Contenedor principal con 5 pestañas operativas reales para centros de acopio:
-/// Inicio, Entregas, Productores, Calidad y Sincronización.
+/// Contenedor principal con 5 pestañas reales para el sector lechero de Tarija:
+/// Inicio, Acopio, Hato, Quesería y Sincronizar.
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({
     super.key,
     required this.importacionRepository,
+    required this.queseriaRepository,
     required this.crearSincronizacionService,
   });
 
   final ImportacionRepository importacionRepository;
+  final QueseriaRepository queseriaRepository;
   final SincronizacionRepository Function() crearSincronizacionService;
 
   @override
@@ -70,7 +73,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ..showSnackBar(
               SnackBar(
                 content: Text(state.successMessage!),
-                backgroundColor: LactoColors.textoPrincipal,
+                backgroundColor: LactoColors.valleOscuro,
               ),
             );
           context.read<AcopioBloc>().add(const LimpiarMensajeAcopioEvent());
@@ -84,14 +87,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
               onNuevaEntrega: _abrirFormularioNuevo,
               onVerEntregas: () => _irAPestana(1),
               onVerProductores: () => _irAPestana(2),
-              onIrACalidad: () => _irAPestana(3),
+              onIrAQueseria: () => _irAPestana(3),
+              onIrASincronizar: () => _irAPestana(4),
             ),
             RegistrosScreen(
               onNuevaEntrega: _abrirFormularioNuevo,
               importacionRepository: widget.importacionRepository,
             ),
             const ProductoresScreen(),
-            const CapacitacionScreen(),
+            QueseriaCostosScreen(
+              queseriaRepository: widget.queseriaRepository,
+            ),
             SincronizacionScreen(
               crearServicio: widget.crearSincronizacionService,
             ),
@@ -113,17 +119,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
               NavigationDestination(
                 icon: Icon(Icons.local_shipping_outlined),
                 selectedIcon: Icon(Icons.local_shipping_rounded),
-                label: 'Entregas',
+                label: 'Acopio',
               ),
               NavigationDestination(
-                icon: Icon(Icons.people_outline_rounded),
-                selectedIcon: Icon(Icons.people_rounded),
-                label: 'Productores',
+                icon: Icon(Icons.agriculture_outlined),
+                selectedIcon: Icon(Icons.agriculture_rounded),
+                label: 'Hato',
               ),
               NavigationDestination(
-                icon: Icon(Icons.verified_outlined),
-                selectedIcon: Icon(Icons.verified_rounded),
-                label: 'Calidad',
+                icon: Icon(Icons.calculate_outlined),
+                selectedIcon: Icon(Icons.calculate_rounded),
+                label: 'Quesería',
               ),
               NavigationDestination(
                 icon: Icon(Icons.sync_outlined),

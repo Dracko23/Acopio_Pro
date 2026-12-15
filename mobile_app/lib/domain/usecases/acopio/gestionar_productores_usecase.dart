@@ -10,6 +10,10 @@ class RegistrarProductorParams {
     required this.comunidad,
     required this.documentoIdentidad,
     this.telefono = '',
+    this.razaPredominante = 'Holstein',
+    this.totalCabezas = 18,
+    this.vacasEnOrdeno = 12,
+    this.estadoSanitarioHato = 'Sano · Libre de Mastitis',
   });
 
   final String rutaAcopioId;
@@ -17,6 +21,10 @@ class RegistrarProductorParams {
   final String comunidad;
   final String documentoIdentidad;
   final String telefono;
+  final String razaPredominante;
+  final int totalCabezas;
+  final int vacasEnOrdeno;
+  final String estadoSanitarioHato;
 }
 
 /// Resultado de registrar un productor: el nuevo modelo y el catálogo actualizado.
@@ -56,6 +64,10 @@ class GestionarProductoresUseCase {
       comunidad: params.comunidad,
       documentoIdentidad: params.documentoIdentidad,
       telefono: params.telefono,
+      razaPredominante: params.razaPredominante,
+      totalCabezas: params.totalCabezas,
+      vacasEnOrdeno: params.vacasEnOrdeno,
+      estadoSanitarioHato: params.estadoSanitarioHato,
     );
 
     final productores = await _repository.getProductores();

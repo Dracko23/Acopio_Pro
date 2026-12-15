@@ -403,51 +403,63 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                 color: LactoColors.textoSecundario,
               ),
               SizedBox(width: 6),
-              Text(
-                'Endpoint Web API (ASP.NET Core)',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: LactoColors.textoPrincipal,
+              Expanded(
+                child: Text(
+                  'Endpoint Web API (ASP.NET Core)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: LactoColors.textoPrincipal,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
+          TextField(
+            key: const Key('input_sync_base_url'),
+            controller: _urlCtrl,
+            enabled: !enCurso,
+            style: const TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12.5,
+              color: LactoColors.textoPrincipal,
+            ),
+            decoration: const InputDecoration(
+              hintText: 'http://localhost:5050/api/sync',
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('input_sync_base_url'),
-                  controller: _urlCtrl,
-                  enabled: !enCurso,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    color: LactoColors.textoPrincipal,
-                  ),
-                  decoration: const InputDecoration(
-                    hintText: 'http://localhost:5050/api/sync',
+              const Expanded(
+                child: Text(
+                  'Local: localhost:5050 · Android: 10.0.2.2:5050',
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 11,
+                    color: LactoColors.textoSecundario,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              OutlinedButton(
+              OutlinedButton.icon(
                 key: const Key('btn_guardar_sync_url'),
                 onPressed: enCurso ? null : _guardarUrl,
-                child: const Text('Guardar'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
+                icon: const Icon(Icons.save_outlined, size: 15),
+                label: const Text('Guardar', style: TextStyle(fontSize: 12)),
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Local: localhost:5050 · Emulador Android: 10.0.2.2:5050 · LAN: 192.168.x.x:5050',
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              color: LactoColors.textoSecundario,
-            ),
           ),
         ],
       ),
@@ -515,15 +527,19 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           const Divider(height: 18),
           Row(
             children: [
-              const Text(
-                'Marca Epoch UTC (ms)',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 11.5,
-                  color: LactoColors.textoSecundario,
+              const Expanded(
+                child: Text(
+                  'Marca Epoch UTC (ms)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 11.5,
+                    color: LactoColors.textoSecundario,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 '${estado.lastSyncMs}',
                 style: const TextStyle(
