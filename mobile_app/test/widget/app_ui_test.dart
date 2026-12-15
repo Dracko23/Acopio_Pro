@@ -6,9 +6,9 @@ import 'package:lactoruta_tarija/main.dart';
 
 void main() {
   testWidgets(
-      'LactoRutaApp renderiza las 4 pestañas sin overflow y oculta criterio en Active Recall',
+      'LactoRutaApp V2 renderiza las 5 pestañas agro-lecheras sin overflow ni textos cortados',
       (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(412, 892);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -19,14 +19,16 @@ void main() {
     await tester.pumpWidget(LactoRutaApp(database: db));
     await tester.pumpAndSettle();
 
-    // 1. Inicio operativo
+    // 1. Pestaña Inicio (Tablero del Valle)
     expect(find.text('LactoRuta Tarija'), findsOneWidget);
+    expect(find.text('Valor a liquidar hoy'), findsOneWidget);
     expect(find.text('Registrar entrega'), findsOneWidget);
 
-    // 2. Pestaña Entregas + búsqueda
-    await tester.tap(find.text('Entregas'));
+    // 2. Pestaña Acopio + búsqueda por comunidad tarijeña
+    await tester.tap(find.text('Acopio'));
     await tester.pumpAndSettle();
-    expect(find.text('Entregas de leche'), findsOneWidget);
+    expect(find.text('Acopio de leche'), findsOneWidget);
+    expect(find.text('Importar CSV'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('registros_search_field')),
       'Erquis',
@@ -34,27 +36,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Juan Carlos Méndez'), findsOneWidget);
 
-    // 3. Pestaña Productores
-    await tester.tap(find.text('Productores'));
+    // 3. Pestaña Hato (Hato y Fincas + liquidaciones en Bs.)
+    await tester.tap(find.text('Hato'));
     await tester.pumpAndSettle();
-    expect(find.text('Productores lecheros'), findsOneWidget);
+    expect(find.text('Hato y Fincas'), findsOneWidget);
+    expect(find.text('Saldo por cobrar'), findsAtLeast(1));
 
-    // 4. Pestaña Calidad (Verificación Operativa de Calidad / Active Recall)
-    await tester.tap(find.text('Calidad'));
+    // 4. Pestaña Quesería (Calculadora Queso/Yogurt + SQLite + Costos Bs/L)
+    await tester.tap(find.text('Quesería'));
     await tester.pumpAndSettle();
-    expect(find.text('Verificación Operativa de Calidad'), findsAtLeast(1));
-    // En fase oculta, los botones de autoevaluación NO deben existir aún
-    expect(find.byKey(const Key('recall_eval_bien')), findsNothing);
+    expect(find.text('Quesería y Costos'), findsOneWidget);
+    expect(find.byKey(const Key('queseria_resultado_cantidad')), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('recall_respuesta_field')),
-      'Temperatura, alcohol y densidad',
+    await tester.ensureVisible(
+      find.byKey(const Key('btn_guardar_lote_queseria')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('recall_revelar_btn')));
+    await tester.tap(find.byKey(const Key('btn_guardar_lote_queseria')));
     await tester.pumpAndSettle();
+    expect(find.text('Bitácora local de quesería (SQLite)'), findsOneWidget);
 
-    expect(find.byKey(const Key('recall_eval_bien')), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Costos Bs/L'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('costos_resultado_bs_l')), findsOneWidget);
+
+    // 5. Pestaña Sincronizar (3 Nodos Híbridos)
+    await tester.tap(find.text('Sincronizar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sincronización'), findsOneWidget);
+    expect(find.byKey(const Key('btn_sincronizar_ahora')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Desmonta el árbol para liberar streams Drift antes de db.close()

@@ -1,10 +1,12 @@
 import '../../data/local/app_database.dart';
 import '../../data/repositories/acopio_repository_impl.dart';
+import '../../data/repositories/queseria_repository_impl.dart';
 import '../../data/repositories/recall_repository_impl.dart';
 import '../../data/services/importacion_planilla_service.dart';
 import '../../data/services/sincronizacion_stream_service.dart';
 import '../../domain/repositories/acopio_repository.dart';
 import '../../domain/repositories/importacion_repository.dart';
+import '../../domain/repositories/queseria_repository.dart';
 import '../../domain/repositories/recall_repository.dart';
 import '../../domain/repositories/sincronizacion_repository.dart';
 
@@ -20,6 +22,9 @@ class DataModule {
 
   static RecallRepository provideRecallRepository(Object database) =>
       RecallRepositoryImpl(database: database as AppDatabase);
+
+  static QueseriaRepository provideQueseriaRepository(Object database) =>
+      QueseriaRepositoryImpl(database: database as AppDatabase);
 
   static ImportacionRepository provideImportacionRepository(Object database) =>
       ImportacionPlanillaService(database: database as AppDatabase);
