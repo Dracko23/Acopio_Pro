@@ -1,15 +1,16 @@
 <div align="center">
 
-# LactoRuta Tarija — V1
+# LactoRuta Tarija — v1.2
 
 ### Aplicación Móvil *Offline-First* en Flutter para Recolección, Trazabilidad y Control de Calidad de Leche Cruda en Tarija, Bolivia
 
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-V1%20Funcional-174D3A?style=for-the-badge)](https://github.com/Dracko23/Acopio_Pro)
+[![Versión](https://img.shields.io/badge/Versi%C3%B3n-v1.2%20Operativa-059669?style=for-the-badge)](https://github.com/Dracko23/Acopio_Pro)
 [![Flutter](https://img.shields.io/badge/Flutter-3.x%20%7C%20Material%203-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
-[![SQLite Drift](https://img.shields.io/badge/SQLite-Drift%20Offline--First-23865A?style=for-the-badge&logo=sqlite&logoColor=white)](https://drift.simonbinder.eu)
-[![BLoC UDF](https://img.shields.io/badge/Arquitectura-UDF%20%7C%20flutter__bloc-2878B8?style=for-the-badge)](https://bloclibrary.dev)
-[![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-Scrum%20%2B%20XP-E6A23C?style=for-the-badge)](#5-equipo-de-desarrollo--grupo-ppg--power-one-scrum--xp)
-[![Pruebas](https://img.shields.io/badge/Flutter%20Test-15%2F15%20Passing-23865A?style=for-the-badge)](#6-instalación-pruebas-y-ejecución-mobile_app)
+[![Arquitectura](https://img.shields.io/badge/Arquitectura-Clean%20%2B%20UDF%20BLoC-0F172A?style=for-the-badge)](https://bloclibrary.dev)
+[![SQLite Drift](https://img.shields.io/badge/SQLite-Drift%20Offline--First-047857?style=for-the-badge&logo=sqlite&logoColor=white)](https://drift.simonbinder.eu)
+[![Concurrencia](https://img.shields.io/badge/Dart%203-Isolate.run%20%2B%20Stream-475569?style=for-the-badge)](https://dart.dev)
+[![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-Scrum%20%2B%20XP-B45309?style=for-the-badge)](#5-equipo-de-desarrollo--grupo-ppg--power-one-scrum--xp)
+[![Pruebas](https://img.shields.io/badge/Flutter%20Test-20%2F20%20Passing-059669?style=for-the-badge)](#6-instalación-pruebas-y-ejecución-mobile_app)
 
 **Universidad Privada Domingo Savio (UPDS — Sede Tarija)**  
 **Asignatura:** Aplicaciones Móviles I (`SIS-0180`) · **Docente:** Ing. Nelson Huanca Victoria · **Grupo:** `PPG — Power One`
@@ -20,26 +21,25 @@
 
 ## 1. Problemática Real en Tarija y Solución Implementada
 
-En las rutas de recolección lechera rural de **San Lorenzo** (*Tomatitas, Coimata, Erquis, Canasmoro*), **Cercado** (*Tolomosa, San Jacinto*) y **Padcaya**, los recolectores operan en zonas sin cobertura 4G continua. El registro en cuadernos manuales dificulta la trazabilidad por productor, retrasa la detección temprana de lotes fuera de norma térmica o de alcohol (con riesgo de contaminar el tanque frío) y genera desacuerdos en las liquidaciones quincenales.
+En las rutas de recolección lechera rural de **San Lorenzo** (*Tomatitas, Coimata, Erquis, Canasmoro*), **Cercado** (*Tolomosa, San Jacinto*) y **Padcaya**, los recolectores operan de madrugada sin cobertura 4G continua. El registro manual en papel dificulta la trazabilidad por productor, retrasa la detección temprana de lotes fuera de norma térmica o de alcohol (con riesgo de contaminar el tanque frío) y provoca discrepancias en las liquidaciones quincenales.
 
-**LactoRuta Tarija (V1)** resuelve este escenario con una **aplicación móvil nativa en Flutter 100 % *offline-first*** (`mobile_app/`) que entrega utilidad real en campo:
+**LactoRuta Tarija (`v1.2`)** es una **aplicación móvil nativa en Flutter 100 % *offline-first*** (`mobile_app/`) diseñada con interfaz minimalista *field-tech* (`#F8FAFC` / `#059669`, viewport móvil centrado en escritorio y 100 % nativa en Android):
 
-- **Cero dependencia de señal 4G:** Todas las operaciones CRUD y controles de calidad se ejecutan y persisten localmente en SQLite (`lactoruta_tarija.sqlite`) sobreviviendo al cierre y reinicio total del teléfono.
-- **Protección del tanque frío:** Resumen operativo en tiempo real de **litros útiles aceptados vs. litros rechazados**, validando temperatura (°C), prueba de alcohol, densidad y motivo obligatorio de rechazo.
-- **Trazabilidad auditable por lote:** Generación automática de códigos únicos `LR-TJ-YYYYMMDD-NNN` enlazando centro de acopio, ruta, jornada, productor, recolector e historial de controles sanitarios.
-- **Respaldo para futuras liquidaciones y sincronización:** Separación estricta entre `estadoOperativo` (`Aceptada`, `Observada`, `Rechazada`, `Por revisar`, `Registrada`) y `estadoSync = 'PENDIENTE'`.
+- **Operación real sin señal 4G:** Todas las altas de productores, registros CRUD de entregas y controles sanitarios se persisten en SQLite (`lactoruta_tarija.sqlite`) con `PRAGMA foreign_keys = ON`, sobreviviendo al cierre y reinicio total del teléfono.
+- **Importación masiva de planillas de ruta en `Isolate.run()`:** Parsea y valida planillas reales CSV o JSON en un núcleo de CPU separado (productor existente, litros `0 < L <= 2500`, temperatura `0.0–35.0 °C`, envase permitido `Bidón / Tanque / Balde`), aísla filas inconsistentes en `IncidenciaImportacion` y guarda las válidas en transacción atómica `batch` sobre `entregas_leche` y `controles_calidad`.
+- **Cola de Sincronización Offline Reactiva (`Stream`):** Observa directamente en SQLite los registros reales en estado `PENDIENTE` (`productores`, `entregas_leche`, `controles_calidad`) mediante `watch()` y despacha lotes con `.timeout(Duration(seconds: 5))` y captura explícita de `TimeoutException` / `SocketException`, cambiando a `SINCRONIZADO` solo al confirmarse el envío.
+- **Verificación Operativa de Calidad (*Active Recall*):** Entrenamiento activo sobre protocolos sanitarios (cadena de frío, alcohol, densidad, envases e higiene) con criterio oculto hasta redactar respuesta y autoevaluación persistida en SQLite.
+- **Lista para integración Cloud, Clima e IA *on-device* (Actividad 7):** Contratos desacoplados en `domain/` y `data/remote/` (`RemoteSyncDataSource`, `ClimaRutaDataSource` y `AsistenteCalidadLocalService`).
 
 ---
 
-## 2. Documentación Técnica Completa (`docs/`)
-
-Toda la ingeniería del proyecto (Actividad 3 + Actividad 5) se encuentra organizada y verificable en [`docs/`](./docs/):
+## 2. Documentación Técnica (`docs/`)
 
 | Documento / Recurso | Contenido Principal |
 |---|---|
-| [`docs/01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md`](./docs/01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md) | Diagnóstico real en Tarija, actores, Objetivo General, 4 Objetivos Específicos, alineación **ODS 8 y ODS 9** y alcance V1 vs. evolución incremental. |
-| [`docs/02_REQUISITOS_RF_Y_RNF.md`](./docs/02_REQUISITOS_RF_Y_RNF.md) | Matriz verificable de **Requisitos Funcionales (`RF-01` a `RF-13`)**, **Requisitos No Funcionales (`RNF-01` a `RNF-06`)** y estrategia de persistencia. |
-| [`docs/03_MODELO_DATOS_Y_ARQUITECTURA.md`](./docs/03_MODELO_DATOS_Y_ARQUITECTURA.md) | 10 tablas SQLite ↔ clases POCO Dart, PK/FK, multiplicidades, agregación, composición `ON DELETE CASCADE`, clases asociativas `N:M`, ciclo UDF y flujo Active Recall. |
+| [`docs/01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md`](./docs/01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md) | Diagnóstico real en Tarija, actores, Objetivo General, Objetivos Específicos, alineación **ODS 8 y ODS 9** y evolución incremental. |
+| [`docs/02_REQUISITOS_RF_Y_RNF.md`](./docs/02_REQUISITOS_RF_Y_RNF.md) | Matriz verificable de **Requisitos Funcionales (`RF-01` a `RF-13`)**, **Requisitos No Funcionales (`RNF-01` a `RNF-06`)** y persistencia local. |
+| [`docs/03_MODELO_DATOS_Y_ARQUITECTURA.md`](./docs/03_MODELO_DATOS_Y_ARQUITECTURA.md) | 10 tablas SQLite ↔ clases POCO Dart, Clean Architecture (`presentation -> domain <- data`), UDF BLoC, `Isolate.run()` CSV, Cola `Stream` de Sincronización y contratos de Actividad 7. |
 | [`docs/diagramas/`](./docs/diagramas/) | 5 diagramas técnicos en alta resolución + archivo fuente editable `Diagramas_LactoRuta_Tarija.drawio`. |
 
 ---
@@ -64,23 +64,26 @@ Toda la ingeniería del proyecto (Actividad 3 + Actividad 5) se encuentra organi
 
 ---
 
-## 4. Arquitectura Técnica V1 (`mobile_app/`)
+## 4. Arquitectura Técnica (`mobile_app/`)
 
-| Pilar Técnico | Implementación Verificada en V1 | Archivos Clave en `mobile_app/` |
+| Pilar Técnico | Implementación Verificada | Archivos Clave en `mobile_app/` |
 |---|---|---|
-| **Persistencia SQLite / Drift (10 tablas)** | `PRAGMA foreign_keys = ON`, claves `UUID v4`, composición `ON DELETE CASCADE` (`entregas_leche -> controles_calidad` y `tarjetas -> historial`), 6 índices, CRUD completo (Create, Read con búsqueda/filtros, Update, Delete con confirmación), persistencia tras reinicio y `estadoSync = 'PENDIENTE'`. | `lib/data/local/app_database.dart`<br>`lib/data/repositories/acopio_repository.dart`<br>`test/crud_local_test.dart` |
-| **UI Declarativa + UDF (`UI = f(Estado)`)** | Ciclo unidireccional estricto (`Vista → Evento → BLoC → Estado inmutable Equatable → UI`) con inyección modular (`lib/core/di/`) y cero consultas SQL en widgets. | `lib/presentation/bloc/acopio/*`<br>`lib/presentation/screens/acopio/*`<br>`test/presentation/bloc/acopio_bloc_test.dart` |
-| **Active Recall (*Verificación Operativa de Calidad*)** | Evocación activa de protocolos lecheros (cadena de frío, alcohol, densidad, envases e higiene): norma oculta hasta redactar respuesta, contraste oficial y autoevaluación (`Olvidado / Bien / Fácil`) guardada en SQLite. | `lib/presentation/bloc/active_recall/*`<br>`lib/presentation/screens/active_recall/capacitacion_screen.dart`<br>`test/presentation/active_recall_bloc_test.dart` |
+| **Clean Architecture Estricta** | Regla de dependencia verificada (`presentation -> domain <- data`): `domain/` libre de Flutter/Drift/HTTP; `presentation/` libre de `data/`; mappers explícitos `.toDomain()` e inyección modular en `core/di/`. | `lib/domain/repositories/*`<br>`lib/domain/usecases/*`<br>`lib/data/mappers/*` |
+| **Persistencia SQLite / Drift (10 tablas)** | `PRAGMA foreign_keys = ON`, claves `UUID v4`, composición `ON DELETE CASCADE`, lecturas paralelas con `Future.wait`, CRUD completo, persistencia tras reinicio y `estadoSync = 'PENDIENTE'`. | `lib/data/local/app_database.dart`<br>`lib/data/repositories/acopio_repository_impl.dart`<br>`test/crud_local_test.dart` |
+| **Importación CSV/JSON en `Isolate.run()`** | Validación paralela de planillas de ruta en otro núcleo de CPU con aislamiento de `IncidenciaImportacion` y persistencia atómica `batch.insertAll` en `entregas_leche` y `controles_calidad`. | `lib/domain/usecases/importacion/importar_planilla_ruta_usecase.dart`<br>`lib/data/services/importacion_planilla_service.dart`<br>`test/importacion_planilla_test.dart` |
+| **Cola de Sincronización Offline (`Stream`)** | Observadores reactivos Drift (`watch()`) sobre registros `PENDIENTE`, despacho con `.timeout(5 s)` y manejo explícito de `TimeoutException` / `SocketException`, guardas `mounted`/`isClosed` y `dispose()`. | `lib/data/services/sincronizacion_stream_service.dart`<br>`lib/presentation/screens/sincronizacion/sincronizacion_screen.dart`<br>`test/sincronizacion_stream_test.dart` |
+| **UI Declarativa + UDF + Active Recall** | Ciclo unidireccional (`Vista → Evento → BLoC → Estado inmutable Equatable → UI`), diseño minimalista sin emojis, `MobileViewportFrame` responsivo y módulo *Verificación Operativa de Calidad*. | `lib/core/theme/app_theme.dart`<br>`lib/presentation/bloc/*`<br>`lib/presentation/screens/*` |
+| **Contratos Preparados (Actividad 7)** | Interfaces desacopladas listas para REST/Supabase, API climática de cuencas de Tarija y asistente sanitario *on-device*. | `lib/data/remote/remote_sync_datasource.dart`<br>`lib/data/remote/clima_ruta_datasource.dart`<br>`lib/domain/repositories/asistente_calidad_local_service.dart` |
 
 ---
 
 ## 5. Equipo de Desarrollo — Grupo `PPG — Power One` (`Scrum + XP`)
 
-> **Trabajo colaborativo real:** Los 5 integrantes de **PPG — Power One** programan, escriben pruebas y revisan código bajo una metodología ágil híbrida **Scrum + Extreme Programming (XP)**: sprints incrementales por etapas (`Etapa 1 / V1` a `Etapa 5`), integración continua mediante Pull Requests hacia `develop`, propiedad colectiva de módulos desacoplados, estándares limpios (`flutter analyze` sin advertencias) y verificación automatizada (`flutter test`: 15/15).
+> **Trabajo colaborativo real:** Los 5 integrantes de **PPG — Power One** trabajan bajo **Scrum + Extreme Programming (XP)**: integración continua mediante Pull Requests hacia `develop`, propiedad colectiva de módulos desacoplados, análisis estático limpio (`flutter analyze`: 0 issues) y pruebas automatizadas verificadas (`flutter test`: 20/20).
 
 | Rol en `PPG — Power One` | Integrante | Usuario GitHub | Enfoque Técnico Principal |
 |---|---|---|---|
-| **Líder de Proyecto & Tech Lead** | Carlos Mauricio Aramayo Castillo | `@Dracko23` | Arquitectura base modular, dominio POCO, validadores y consolidación de releases |
+| **Líder de Proyecto & Tech Lead** | Carlos Mauricio Aramayo Castillo | `@Dracko23` | Clean Architecture, dominio POCO, concurrencia (`Isolate.run`/`Stream`) y consolidación de releases |
 | **Co-Líder Técnico, Active Recall & UI** | Vladimir Sanchez Alcoba | `@vladimir865` | Apoyo en liderazgo técnico, módulo Active Recall y diseño UI Declarativo |
 | **Desarrollador Full-Stack & Persistencia SQLite** | Estip Josué López Farfán | `@JosueLopez21` | Base de datos SQLite/Drift, operaciones CRUD e integridad referencial |
 | **Desarrollador Full-Stack & Gestión de Estado UDF** | Daniel Cazon | `@danicazon12` | Arquitectura reactiva UDF (`flutter_bloc`), eventos/estados `Equatable` y filtros |
@@ -94,24 +97,24 @@ Toda la ingeniería del proyecto (Actividad 3 + Actividad 5) se encuentra organi
 
 ```text
 Acopio_Pro/
-├── .github/                  # CODEOWNERS y plantilla oficial de Pull Request
-├── .gitignore                # Reglas de exclusión (build/, .dart_tool/, *.sqlite)
-├── README.md                 # Presentación oficial de LactoRuta Tarija — Grupo PPG — Power One
-├── docs/                     # Contexto/Objetivos, RF/RNF, Modelo/Arquitectura y 5 Diagramas PNG/.drawio
+├── .github/                      # CODEOWNERS y plantilla oficial de Pull Request
+├── .gitignore                    # Reglas de exclusión (build/, .dart_tool/, *.sqlite)
+├── README.md                     # Documentación principal — Grupo PPG — Power One
+├── docs/                         # Contexto/Objetivos, RF/RNF, Modelo/Arquitectura y 5 Diagramas
 │   ├── 01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md
 │   ├── 02_REQUISITOS_RF_Y_RNF.md
 │   ├── 03_MODELO_DATOS_Y_ARQUITECTURA.md
 │   └── diagramas/
-└── mobile_app/               # Aplicación móvil Flutter V1 (SQLite Drift + BLoC UDF + Active Recall)
+└── mobile_app/                   # App móvil Flutter (Clean Architecture + SQLite + Isolate + Stream)
     ├── lib/
-    │   ├── core/             # Sistema de diseño Agro-Tech Tarija, DI modular y validadores
-    │   ├── domain/           # Entidades POCO y enumeraciones (estadoOperativo / estadoSync)
-    │   ├── data/             # Esquema SQLite/Drift (10 tablas) y repositorios ACID
-    │   └── presentation/     # BLoCs UDF, pantallas declarativas (acopio / active_recall) y widgets
-    └── test/                 # 15 pruebas automatizadas (dominio, SQLite CRUD + reinicio, BLoC y Widget UI)
+    │   ├── core/                 # Tema minimalista, DI modular y validadores
+    │   ├── domain/               # Modelos POCO, contratos puros y UseCases (acopio/recall/importación/sync)
+    │   ├── data/                 # SQLite/Drift (10 tablas), mappers, servicios reales y contratos remotos
+    │   └── presentation/         # BLoCs UDF, 5 pantallas operativas y widgets responsivos
+    └── test/                     # 20 pruebas automatizadas (dominio, CRUD + reinicio, BLoC, CSV Isolate, Sync y UI)
 ```
 
-> **Organización de ramas:** `main` contiene la versión estable evaluable (V1), `develop` integra los avances diarios vía Pull Request y la rama dedicada [`etapas`](https://github.com/Dracko23/Acopio_Pro/tree/etapas) aloja el catálogo de planificación académica y los paquetes modulares con `PROMPT_ANTIGRAVITY.md` por integrante.
+> **Organización de ramas:** `main` aloja la versión operativa estable (`v1.2`), `develop` integra los avances del equipo mediante Pull Request, `feat/flutter-concurrencia-errores` se conserva como evidencia de la Actividad 6 y `etapas` resguarda el catálogo de planificación académica.
 
 ### Comandos Exactos de Ejecución
 
@@ -123,10 +126,10 @@ cd Acopio_Pro/mobile_app
 # 2. Instalar dependencias de Flutter
 flutter pub get
 
-# 3. Ejecutar análisis estático y suite completa de pruebas (15/15)
+# 3. Ejecutar análisis estático y suite completa de pruebas (20/20)
 flutter analyze
 flutter test
 
-# 4. Ejecutar la aplicación móvil en emulador o dispositivo Android
+# 4. Ejecutar la aplicación móvil en Android o Linux (viewport móvil centrado)
 flutter run
 ```

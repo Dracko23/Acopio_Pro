@@ -2,19 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/repositories/importacion_repository.dart';
+import '../../../domain/repositories/sincronizacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
 import '../active_recall/capacitacion_screen.dart';
+import '../sincronizacion/sincronizacion_screen.dart';
 import 'entrega_form_screen.dart';
 import 'inicio_screen.dart';
 import 'productores_screen.dart';
 import 'registros_screen.dart';
 
-/// Contenedor principal con 4 pestañas claras para operación en campo:
-/// Inicio, Entregas, Productores y Verificación Operativa de Calidad.
+/// Contenedor principal con 5 pestañas operativas reales para centros de acopio:
+/// Inicio, Entregas, Productores, Calidad y Sincronización.
 class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key});
+  const MainShellScreen({
+    super.key,
+    required this.importacionRepository,
+    required this.crearSincronizacionService,
+  });
+
+  final ImportacionRepository importacionRepository;
+  final SincronizacionRepository Function() crearSincronizacionService;
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -60,7 +70,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ..showSnackBar(
               SnackBar(
                 content: Text(state.successMessage!),
-                backgroundColor: LactoColors.verdeProfundo,
+                backgroundColor: LactoColors.textoPrincipal,
               ),
             );
           context.read<AcopioBloc>().add(const LimpiarMensajeAcopioEvent());
@@ -78,9 +88,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ),
             RegistrosScreen(
               onNuevaEntrega: _abrirFormularioNuevo,
+              importacionRepository: widget.importacionRepository,
             ),
             const ProductoresScreen(),
             const CapacitacionScreen(),
+            SincronizacionScreen(
+              crearServicio: widget.crearSincronizacionService,
+            ),
           ],
         ),
         bottomNavigationBar: Container(
@@ -110,6 +124,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 icon: Icon(Icons.verified_outlined),
                 selectedIcon: Icon(Icons.verified_rounded),
                 label: 'Calidad',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.sync_outlined),
+                selectedIcon: Icon(Icons.sync_rounded),
+                label: 'Sincronizar',
               ),
             ],
           ),

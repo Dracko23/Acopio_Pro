@@ -40,6 +40,7 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
     ));
     try {
       final snapshot = await _obtenerTarjetasRecall();
+      if (isClosed) return;
       emit(ActiveRecallState(
         cargando: false,
         tarjetas: snapshot.tarjetas,
@@ -104,6 +105,7 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
           resultado: event.resultado,
         ),
       );
+      if (isClosed) return;
 
       final listaActualizada = List.of(state.tarjetas);
       listaActualizada[state.indiceActual] = evaluacion.tarjetaActualizada;

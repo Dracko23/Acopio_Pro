@@ -20,27 +20,30 @@ class AcopioSnapshot {
   final List<RecolectorModel> recolectores;
 }
 
-/// Caso de uso: obtiene entregas y catálogos operativos de LactoRuta Tarija.
+/// Caso de uso: obtiene entregas y catálogos operativos de LactoRuta Tarija
+/// ejecutando las lecturas de SQLite en paralelo mediante `Future.wait`.
 class ObtenerEntregasUseCase {
   const ObtenerEntregasUseCase(this._repository);
 
   final AcopioRepository _repository;
 
   Future<AcopioSnapshot> call() async {
-    final entregas = await _repository.getEntregasConCalidad();
-    final centros = await _repository.getCentrosAcopio();
-    final rutas = await _repository.getRutas();
-    final jornadas = await _repository.getJornadas();
-    final productores = await _repository.getProductores();
-    final recolectores = await _repository.getRecolectores();
+    final resultados = await Future.wait<Object>([
+      _repository.getEntregasConCalidad(),
+      _repository.getCentrosAcopio(),
+      _repository.getRutas(),
+      _repository.getJornadas(),
+      _repository.getProductores(),
+      _repository.getRecolectores(),
+    ]);
 
     return AcopioSnapshot(
-      entregas: entregas,
-      centros: centros,
-      rutas: rutas,
-      jornadas: jornadas,
-      productores: productores,
-      recolectores: recolectores,
+      entregas: resultados[0] as List<EntregaConCalidad>,
+      centros: resultados[1] as List<CentroAcopioModel>,
+      rutas: resultados[2] as List<RutaAcopioModel>,
+      jornadas: resultados[3] as List<JornadaModel>,
+      productores: resultados[4] as List<ProductorModel>,
+      recolectores: resultados[5] as List<RecolectorModel>,
     );
   }
 

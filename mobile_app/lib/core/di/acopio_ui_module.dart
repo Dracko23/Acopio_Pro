@@ -1,10 +1,19 @@
 import 'package:flutter/widgets.dart';
 
+import '../../domain/repositories/importacion_repository.dart';
+import '../../domain/repositories/sincronizacion_repository.dart';
 import '../../presentation/screens/acopio/main_shell_screen.dart';
 
-/// Exposes the acopio feature as the application's home screen.
+/// Expone el contenedor principal de LactoRuta Tarija inyectando contratos puros.
 class AcopioUiModule {
   AcopioUiModule._();
 
-  static Widget createHome() => const MainShellScreen();
+  static Widget createHome({
+    required ImportacionRepository importacionRepository,
+    required SincronizacionRepository Function() crearSincronizacionService,
+  }) =>
+      MainShellScreen(
+        importacionRepository: importacionRepository,
+        crearSincronizacionService: crearSincronizacionService,
+      );
 }

@@ -22,18 +22,13 @@ class EntregaCard extends StatelessWidget {
         .format(entrega.fechaHoraEntrega.toLocal());
 
     return Container(
-      decoration: BoxDecoration(
-        color: LactoColors.superficie,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LactoColors.borde),
-        boxShadow: LactoShadows.card,
-      ),
+      decoration: LactoDecor.card(),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.all(15),
             child: Column(
@@ -82,10 +77,11 @@ class EntregaCard extends StatelessWidget {
                       '${entrega.cantidadLitros.toStringAsFixed(1)} L',
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
-                        color: LactoColors.verdeProfundo,
+                        color: LactoColors.textoPrincipal,
+                        fontFeatures: AppTheme.cifras,
                       ),
                     ),
                     const SizedBox(width: 10),

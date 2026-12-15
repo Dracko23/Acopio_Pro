@@ -56,6 +56,7 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     emit(state.copyWith(status: AcopioStatus.cargando, clearError: true));
     try {
       final snapshot = await _obtenerEntregas();
+      if (isClosed) return;
 
       emit(state.copyWith(
         status: AcopioStatus.cargado,
@@ -127,6 +128,7 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
           observacionesCalidad: event.observacionesCalidad,
         ),
       );
+      if (isClosed) return;
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
@@ -249,6 +251,7 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     ));
     try {
       final entregas = await _eliminarEntrega(event.entregaId);
+      if (isClosed) return;
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
