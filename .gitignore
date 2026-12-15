@@ -41,3 +41,10 @@ coverage/
 ~$*.xlsx
 .env
 .env.*
+mobile_app/devtools_options.yaml
+
+# .NET / ASP.NET Core
+backend_net/**/bin/
+backend_net/**/obj/
+*.user
+*.suo
