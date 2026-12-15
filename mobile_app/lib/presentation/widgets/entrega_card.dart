@@ -5,6 +5,8 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/entrega_con_calidad.dart';
 import 'estado_badge.dart';
 
+/// Tarjeta Agro-Fintech Bento para entregas de leche con píldoras duales
+/// perfectamente alineadas (Estado Sanitario a la izquierda + Sincronización a la derecha).
 class EntregaCard extends StatelessWidget {
   const EntregaCard({
     super.key,
@@ -25,15 +27,25 @@ class EntregaCard extends StatelessWidget {
       decoration: LactoDecor.card(),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(LactoRadius.card),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(LactoRadius.card),
           child: Padding(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Fila superior: píldoras duales alineadas (Sanitario izq | Sync der)
+                Row(
+                  children: [
+                    EstadoBadge.operativo(entrega.estadoOperativo),
+                    const Spacer(),
+                    EstadoBadge.sync(etiqueta: entrega.estadoSync.valor),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                // Productor + litros destacados
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -48,7 +60,7 @@ class EntregaCard extends StatelessWidget {
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: LactoColors.textoPrincipal,
                             ),
                           ),
@@ -66,59 +78,45 @@ class EntregaCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    EstadoBadge.operativo(entrega.estadoOperativo),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Text(
-                      '${entrega.cantidadLitros.toStringAsFixed(1)} L',
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
-                        color: LactoColors.textoPrincipal,
-                        fontFeatures: AppTheme.cifras,
-                      ),
-                    ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${ctl.temperaturaCelsius.toStringAsFixed(1)} °C · '
-                        '${ctl.pruebaAlcoholAprobada ? 'Alcohol OK' : 'Alcohol coag.'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: ctl.esRechazada
-                              ? LactoColors.error
-                              : LactoColors.textoSecundario,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${entrega.cantidadLitros.toStringAsFixed(1)} L',
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
+                            color: LactoColors.textoPrincipal,
+                            fontFeatures: AppTheme.cifras,
+                          ),
                         ),
-                      ),
-                    ),
-                    Text(
-                      fecha,
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 11,
-                        color: LactoColors.textoSecundario,
-                      ),
+                        Text(
+                          fecha,
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 11,
+                            color: LactoColors.textoSecundario,
+                            fontFeatures: AppTheme.cifras,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
+                const Divider(height: 1),
+                const SizedBox(height: 8),
+                // Fila inferior: lote trazable + parámetros térmicos
                 Row(
                   children: [
                     Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 4,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: LactoColors.fondo,
@@ -126,11 +124,11 @@ class EntregaCard extends StatelessWidget {
                           border: Border.all(color: LactoColors.borde),
                         ),
                         child: Text(
-                          '${entrega.codigoLoteTrazabilidad} · ${entrega.controlesCalidad.length} ctrl.',
+                          entrega.codigoLoteTrazabilidad,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontFamily: AppTheme.fontFamily,
+                            fontFamily: 'monospace',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: LactoColors.textoSecundario,
@@ -139,7 +137,27 @@ class EntregaCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    EstadoBadge.sync(etiqueta: entrega.estadoSync.valor),
+                    Icon(
+                      Icons.thermostat_outlined,
+                      size: 14,
+                      color: ctl.esRechazada
+                          ? LactoColors.error
+                          : LactoColors.textoSecundario,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '${ctl.temperaturaCelsius.toStringAsFixed(1)} °C · '
+                      '${ctl.pruebaAlcoholAprobada ? 'Alcohol OK' : 'Coagulada'}',
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: ctl.esRechazada
+                            ? LactoColors.error
+                            : LactoColors.textoSecundario,
+                        fontFeatures: AppTheme.cifras,
+                      ),
+                    ),
                   ],
                 ),
               ],

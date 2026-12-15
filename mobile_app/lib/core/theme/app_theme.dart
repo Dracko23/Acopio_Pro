@@ -1,69 +1,71 @@
 import 'package:flutter/material.dart';
 
-/// Paleta minimalista de LactoRuta Tarija (estilo field-tech moderno).
+/// Paleta Agro-Fintech Bento Minimalist de LactoRuta Tarija.
 ///
-/// Fondo luminoso, tinta pizarra para texto y un único acento esmeralda usado
-/// con moderación. Los nombres históricos se conservan para no romper las
-/// pantallas existentes; sus valores apuntan a la nueva paleta sobria.
+/// Lienzo Marfil Mineral (`#F6F8F7`), tarjetas Blanco Puro (`#FFFFFF`) con
+/// borde fino `1px` (`#E2E8F0`), radios de `16px`, tinta pizarra (`#0F172A`),
+/// acento Verde Bosque (`#065F46`), Esmeralda Vivo (`#10B981`) para estado
+/// sincronizado, Ámbar Cálido (`#D97706`) para pendiente y Azul Cobalto
+/// (`#1D4ED8`) para verificación Active Recall.
 class LactoColors {
   LactoColors._();
 
-  // Acento único
-  static const Color acento = Color(0xFF059669); // Esmeralda profundo
-  static const Color acentoTexto = Color(0xFF047857);
+  // Acentos primarios y semánticos
+  static const Color acento = Color(0xFF065F46); // Verde Bosque Contemporáneo
+  static const Color acentoTexto = Color(0xFF065F46);
+  static const Color esmeraldaVivo = Color(0xFF10B981); // Estado Sincronizado
+  static const Color cobalto = Color(0xFF1D4ED8); // Active Recall
+  static const Color cobaltoSuave = Color(0xFFEFF6FF);
 
-  // Neutros
-  static const Color fondo = Color(0xFFF8FAFC); // Blanco alabastro
+  // Neutros de lienzo y tipografía
+  static const Color fondo = Color(0xFFF6F8F7); // Marfil Mineral
   static const Color superficie = Color(0xFFFFFFFF);
   static const Color borde = Color(0xFFE2E8F0);
-  static const Color textoPrincipal = Color(0xFF0F172A); // Tinta pizarra
-  static const Color textoSecundario = Color(0xFF64748B); // Gris neutro
-  static const Color marcoFondo = Color(0xFFEEF2F6); // Fondo desktop
-  static const Color neutroSuave = Color(0xFFF1F5F9);
+  static const Color textoPrincipal = Color(0xFF0F172A);
+  static const Color textoSecundario = Color(0xFF475569);
+  static const Color marcoFondo = Color(0xFFEBF0EE);
+  static const Color neutroSuave = Color(0xFFF1F5F4);
 
-  // Estados (fondo pastel + texto nítido)
+  // Estados
   static const Color verdeSuave = Color(0xFFECFDF5);
   static const Color advertenciaSuave = Color(0xFFFFFBEB);
-  static const Color advertencia = Color(0xFFB45309);
+  static const Color advertencia = Color(0xFFD97706); // Ámbar Cálido
   static const Color errorSuave = Color(0xFFFEF2F2);
   static const Color error = Color(0xFFB91C1C);
 
-  // Alias heredados (mapeados a la paleta sobria)
-  static const Color verdeProfundo = acentoTexto;
-  static const Color verdePrincipal = acento;
-  static const Color azulInformativo = Color(0xFF475569);
-  static const Color azulSuave = neutroSuave;
-  static const Color turquesaSuave = acento;
+  // Alias compatibles con pantallas existentes
+  static const Color verdeProfundo = acento;
+  static const Color verdePrincipal = esmeraldaVivo;
+  static const Color azulInformativo = cobalto;
+  static const Color azulSuave = cobaltoSuave;
+  static const Color turquesaSuave = esmeraldaVivo;
   static const Color turquesaFondo = verdeSuave;
 }
 
-/// Sin sombras pesadas: la profundidad se expresa con bordes finos de 1px.
+/// Sin sombras pesadas: bordes limpios de 1px en tarjetas y sombra ligera en desktop.
 class LactoShadows {
   LactoShadows._();
 
   static const List<BoxShadow> card = [];
   static const List<BoxShadow> hero = [];
 
-  /// Sombra ligera reservada al marco móvil centrado en escritorio.
   static const List<BoxShadow> marco = [
     BoxShadow(
-      color: Color(0x140F172A),
-      blurRadius: 32,
-      offset: Offset(0, 12),
+      color: Color(0x160F172A),
+      blurRadius: 36,
+      offset: Offset(0, 14),
     ),
   ];
 }
 
-/// Tokens de forma reutilizables.
 class LactoRadius {
   LactoRadius._();
 
-  static const double card = 14;
+  static const double card = 16;
   static const double control = 12;
   static const double pill = 999;
 }
 
-/// Decoraciones base para tarjetas y banners minimalistas.
 class LactoDecor {
   LactoDecor._();
 
@@ -74,14 +76,13 @@ class LactoDecor {
         border: Border.all(color: LactoColors.borde),
       );
 
-  /// Banner con borde izquierdo de 3px y fondo pastel tenue.
   static BoxDecoration banner({
     required Color fondo,
     required Color acento,
   }) =>
       BoxDecoration(
         color: fondo,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border(
           left: BorderSide(color: acento, width: 3),
         ),
@@ -100,9 +101,9 @@ class AppTheme {
       seedColor: LactoColors.acento,
       primary: LactoColors.acento,
       onPrimary: Colors.white,
-      secondary: LactoColors.acentoTexto,
+      secondary: LactoColors.esmeraldaVivo,
       onSecondary: Colors.white,
-      tertiary: LactoColors.azulInformativo,
+      tertiary: LactoColors.cobalto,
       onTertiary: Colors.white,
       surface: LactoColors.fondo,
       onSurface: LactoColors.textoPrincipal,
@@ -207,7 +208,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: LactoColors.textoPrincipal,
           letterSpacing: -0.3,
         ),
@@ -228,17 +229,17 @@ class AppTheme {
         isDense: true,
         hintStyle: const TextStyle(
           fontFamily: fontFamily,
-          fontSize: 14,
+          fontSize: 13.5,
           color: LactoColors.textoSecundario,
         ),
         labelStyle: const TextStyle(
           fontFamily: fontFamily,
-          fontSize: 14,
+          fontSize: 13.5,
           color: LactoColors.textoSecundario,
         ),
         prefixIconColor: LactoColors.textoSecundario,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LactoRadius.control),
           borderSide: const BorderSide(color: LactoColors.borde),
@@ -249,7 +250,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LactoRadius.control),
-          borderSide: const BorderSide(color: LactoColors.acento, width: 1.4),
+          borderSide: const BorderSide(color: LactoColors.acento, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LactoRadius.control),
@@ -291,7 +292,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: LactoColors.acentoTexto,
+          foregroundColor: LactoColors.acento,
           textStyle: buttonText.copyWith(fontSize: 13.5),
         ),
       ),
@@ -349,8 +350,7 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color:
-                selected ? LactoColors.acentoTexto : LactoColors.textoSecundario,
+            color: selected ? LactoColors.acento : LactoColors.textoSecundario,
             size: 21,
           );
         }),
@@ -360,8 +360,7 @@ class AppTheme {
             fontFamily: fontFamily,
             fontSize: 11.5,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color:
-                selected ? LactoColors.acentoTexto : LactoColors.textoSecundario,
+            color: selected ? LactoColors.acento : LactoColors.textoSecundario,
           );
         }),
       ),
@@ -374,7 +373,7 @@ class AppTheme {
         ),
         behavior: SnackBarBehavior.floating,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: LactoColors.superficie,

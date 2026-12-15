@@ -66,8 +66,8 @@ class RecallProgresoCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: LactoColors.verdeSuave,
-                  borderRadius: BorderRadius.circular(14),
+                  color: LactoColors.cobaltoSuave,
+                  borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
                   '$pct %',
@@ -75,7 +75,7 @@ class RecallProgresoCard extends StatelessWidget {
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: LactoColors.acentoTexto,
+                    color: LactoColors.cobalto,
                     fontFeatures: AppTheme.cifras,
                   ),
                 ),
@@ -89,7 +89,7 @@ class RecallProgresoCard extends StatelessWidget {
               value: state.porcentajeDominio,
               minHeight: 6,
               backgroundColor: LactoColors.neutroSuave,
-              color: LactoColors.acento,
+              color: LactoColors.cobalto,
             ),
           ),
           if (onPracticar != null) ...[

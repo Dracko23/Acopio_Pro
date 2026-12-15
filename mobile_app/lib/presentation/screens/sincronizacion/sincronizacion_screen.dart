@@ -8,12 +8,12 @@ import '../../../domain/usecases/sincronizacion/sincronizar_pendientes_usecase.d
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 
-/// Centro real de Sincronización Offline-First (Actividad 7 — 3 Nodos).
+/// Consola operativa de Sincronización Offline-First de 3 Nodos (Actividad 7).
 ///
-/// Permite configurar la URL de la Web API ASP.NET Core en Windows
-/// (`http://10.0.2.2:5050/api/sync` o IP LAN), ejecutar `PUSH / PULL`
-/// bidireccional con resolución LWW y observar en tiempo real el estado de
-/// SQLite (`Sincronizado` vs `Pendiente`).
+/// Visualiza el estado vivo de la topología:
+/// `Flutter SQLite <-> ASP.NET Core API <-> PostgreSQL`,
+/// métricas de convergencia (`Insertados`, `Actualizados`, `Conflictos LWW`,
+/// `Última sincronización UTC`), URL configurable y ejecución `PUSH / PULL`.
 class SincronizacionScreen extends StatefulWidget {
   const SincronizacionScreen({
     super.key,
@@ -80,7 +80,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             Text('Sincronización'),
             SizedBox(height: 2),
             Text(
-              'PUSH / PULL · LWW Epoch UTC',
+              'Consola 3 Nodos · LWW Epoch UTC',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12,
@@ -113,6 +113,8 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
+              _buildTopologiaTresNodos(estado, enCurso),
+              const SizedBox(height: 12),
               _buildEstadoGeneral(estado, enCurso),
               const SizedBox(height: 12),
               _buildConfiguracionServidor(enCurso),
@@ -150,14 +152,14 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: LactoDecor.banner(
                     fondo: LactoColors.verdeSuave,
-                    acento: LactoColors.acento,
+                    acento: LactoColors.esmeraldaVivo,
                   ),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.check_circle_outline_rounded,
                         size: 18,
-                        color: LactoColors.acentoTexto,
+                        color: LactoColors.acento,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -167,7 +169,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: LactoColors.acentoTexto,
+                            color: LactoColors.acento,
                           ),
                         ),
                       ),
@@ -175,7 +177,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _buildMetricasCola(p),
               const SizedBox(height: 12),
               _buildResultadosUltimoCiclo(estado),
@@ -183,6 +185,114 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           );
         },
       ),
+    );
+  }
+
+  /// Indicador visual Bento de la topología distribuida de 3 nodos.
+  Widget _buildTopologiaTresNodos(EstadoSincronizacionCola estado, bool enCurso) {
+    final conectado = estado.fase == FaseSincronizacion.sincronizado;
+    final sinRed = estado.fase == FaseSincronizacion.sinConexion ||
+        estado.fase == FaseSincronizacion.error;
+
+    final Color colorEnlace = conectado
+        ? LactoColors.esmeraldaVivo
+        : sinRed
+            ? LactoColors.error
+            : LactoColors.advertencia;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: LactoDecor.card(),
+      child: Row(
+        children: [
+          Expanded(
+            child: _nodoVisual(
+              icono: Icons.smartphone_outlined,
+              titulo: 'Flutter SQLite',
+              subtitulo: 'SSOT Local',
+              colorActivo: LactoColors.esmeraldaVivo,
+            ),
+          ),
+          Icon(
+            enCurso ? Icons.sync_rounded : Icons.sync_alt_rounded,
+            size: 16,
+            color: colorEnlace,
+          ),
+          Expanded(
+            child: _nodoVisual(
+              icono: Icons.hub_outlined,
+              titulo: 'ASP.NET API',
+              subtitulo: conectado
+                  ? 'En línea'
+                  : sinRed
+                      ? 'Sin enlace'
+                      : 'Listo',
+              colorActivo: colorEnlace,
+            ),
+          ),
+          Icon(
+            Icons.sync_alt_rounded,
+            size: 16,
+            color: colorEnlace,
+          ),
+          Expanded(
+            child: _nodoVisual(
+              icono: Icons.storage_outlined,
+              titulo: 'PostgreSQL',
+              subtitulo: 'BD Central',
+              colorActivo: conectado
+                  ? LactoColors.esmeraldaVivo
+                  : LactoColors.textoSecundario,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _nodoVisual({
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required Color colorActivo,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: colorActivo.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: colorActivo.withValues(alpha: 0.3)),
+          ),
+          child: Icon(icono, size: 18, color: colorActivo),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          titulo,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: LactoColors.textoPrincipal,
+          ),
+        ),
+        Text(
+          subtitulo,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 10,
+            fontWeight: FontWeight.w500,
+            color: colorActivo,
+          ),
+        ),
+      ],
     );
   }
 
@@ -198,7 +308,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
     final Color colorEstado = esSinConexion
         ? LactoColors.advertencia
         : esAlDia
-            ? LactoColors.acentoTexto
+            ? LactoColors.acento
             : LactoColors.textoPrincipal;
 
     return Container(
@@ -216,7 +326,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                         ? Icons.cloud_done_outlined
                         : Icons.cloud_upload_outlined,
                 size: 20,
-                color: colorEstado,
+                color: esAlDia ? LactoColors.esmeraldaVivo : colorEstado,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -246,10 +356,10 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                   esAlDia ? 'Sincronizado' : 'Pendiente',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: esAlDia
-                        ? LactoColors.acentoTexto
+                        ? LactoColors.esmeraldaVivo
                         : LactoColors.advertencia,
                   ),
                 ),
@@ -270,7 +380,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(LactoRadius.pill),
-              child: const LinearProgressIndicator(minHeight: 6),
+              child: const LinearProgressIndicator(minHeight: 5),
             ),
           ],
         ],
@@ -289,12 +399,12 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             children: [
               Icon(
                 Icons.dns_outlined,
-                size: 17,
+                size: 16,
                 color: LactoColors.textoSecundario,
               ),
               SizedBox(width: 6),
               Text(
-                'Web API Windows (ASP.NET Core)',
+                'Endpoint Web API (ASP.NET Core)',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
@@ -318,7 +428,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                     color: LactoColors.textoPrincipal,
                   ),
                   decoration: const InputDecoration(
-                    hintText: 'http://10.0.2.2:5050/api/sync',
+                    hintText: 'http://localhost:5050/api/sync',
                   ),
                 ),
               ),
@@ -332,7 +442,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Emulador Android: 10.0.2.2:5050 · Teléfono en LAN: 192.168.x.x:5050',
+            'Local: localhost:5050 · Emulador Android: 10.0.2.2:5050 · LAN: 192.168.x.x:5050',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11,
@@ -374,7 +484,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Métricas del último ciclo PUSH / PULL',
+            'Convergencia del último ciclo PUSH / PULL',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 13.5,
@@ -406,7 +516,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           Row(
             children: [
               const Text(
-                'Último marcador Epoch UTC',
+                'Marca Epoch UTC (ms)',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 11.5,
@@ -439,7 +549,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
           style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: LactoColors.textoPrincipal,
             fontFeatures: AppTheme.cifras,
           ),
@@ -495,7 +605,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 20,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               color: LactoColors.textoPrincipal,
               fontFeatures: AppTheme.cifras,
             ),
@@ -522,7 +632,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Sin conexión con el servidor Windows',
+                  'Sin conexión con la Web API',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,

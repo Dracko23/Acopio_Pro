@@ -4,8 +4,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace LactoRuta.SyncApi.Models;
 
 /// <summary>
-/// Entidad central de entrega de leche cruda para LactoRuta Tarija (Nodo 1/2).
-/// La clave primaria (Id) se genera offline en Flutter como UUID v4 para evitar
+/// Entidad central de entrega de leche cruda para LactoRuta 
+/// Tarija (Nodo 1/2).
+/// La clave primaria (Id) se genera offline en 
+/// Flutter como UUID v4 para evitar
 /// colisiones y garantizar idempotencia en reintentos de red.
 /// </summary>
 [Table("entregas_leche_sync")]

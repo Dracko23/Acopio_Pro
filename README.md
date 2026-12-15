@@ -103,7 +103,7 @@ Acopio_Pro/
 
 ### A. Levantar el Backend Intermediario en Windows (`backend_net/LactoRuta.SyncApi`)
 
-1. Crea la base de datos `lactoruta_central_db` en **PostgreSQL** (o cambia `"DatabaseProvider": "SqlServer"` en `appsettings.json` si usas SQL Server Express).
+1. Crea la base de datos `lactoruta_central` en **PostgreSQL** (o cambia `"DatabaseProvider": "SqlServer"` en `appsettings.json` si usas SQL Server Express).
 2. Ajusta usuario/contraseña en `backend_net/LactoRuta.SyncApi/appsettings.json`.
 3. Ejecuta la Web API:
 
