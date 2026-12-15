@@ -1,8 +1,8 @@
-/// Estado operativo de la cola de sincronización local -> servidor central.
+/// Estado operativo de la cola de sincronización bidireccional (PUSH / PULL).
 enum FaseSincronizacion {
   inactiva('En espera'),
   sincronizando('Sincronizando'),
-  sincronizado('Al día'),
+  sincronizado('Sincronizado'),
   sinConexion('Sin conexión'),
   error('Error controlado');
 
@@ -10,7 +10,7 @@ enum FaseSincronizacion {
   final String etiqueta;
 }
 
-/// Conteo real de registros en SQLite con `estadoSync = 'PENDIENTE'`.
+/// Conteo real de registros en SQLite con `syncStatus != SyncStatus.synced`.
 class ResumenPendientesLocales {
   const ResumenPendientesLocales({
     this.productoresPendientes = 0,
@@ -32,16 +32,26 @@ class EstadoSincronizacionCola {
     this.fase = FaseSincronizacion.inactiva,
     this.pendientes = const ResumenPendientesLocales(),
     this.ultimaSincronizacionUtc,
-    this.ultimoTotalEnviado = 0,
+    this.lastSyncMs = 0,
+    this.insertados = 0,
+    this.actualizados = 0,
+    this.conflictosLwwResueltos = 0,
+    this.descargadosPull = 0,
+    this.baseUrl = 'http://10.0.2.2:5050/api/sync',
     this.mensajeEstado,
     this.mensajeError,
-    this.servidorConfigurado = false,
+    this.servidorConfigurado = true,
   });
 
   final FaseSincronizacion fase;
   final ResumenPendientesLocales pendientes;
   final DateTime? ultimaSincronizacionUtc;
-  final int ultimoTotalEnviado;
+  final int lastSyncMs;
+  final int insertados;
+  final int actualizados;
+  final int conflictosLwwResueltos;
+  final int descargadosPull;
+  final String baseUrl;
   final String? mensajeEstado;
   final String? mensajeError;
   final bool servidorConfigurado;
@@ -52,7 +62,12 @@ class EstadoSincronizacionCola {
     FaseSincronizacion? fase,
     ResumenPendientesLocales? pendientes,
     DateTime? ultimaSincronizacionUtc,
-    int? ultimoTotalEnviado,
+    int? lastSyncMs,
+    int? insertados,
+    int? actualizados,
+    int? conflictosLwwResueltos,
+    int? descargadosPull,
+    String? baseUrl,
     String? mensajeEstado,
     String? mensajeError,
     bool clearError = false,
@@ -64,7 +79,13 @@ class EstadoSincronizacionCola {
       pendientes: pendientes ?? this.pendientes,
       ultimaSincronizacionUtc:
           ultimaSincronizacionUtc ?? this.ultimaSincronizacionUtc,
-      ultimoTotalEnviado: ultimoTotalEnviado ?? this.ultimoTotalEnviado,
+      lastSyncMs: lastSyncMs ?? this.lastSyncMs,
+      insertados: insertados ?? this.insertados,
+      actualizados: actualizados ?? this.actualizados,
+      conflictosLwwResueltos:
+          conflictosLwwResueltos ?? this.conflictosLwwResueltos,
+      descargadosPull: descargadosPull ?? this.descargadosPull,
+      baseUrl: baseUrl ?? this.baseUrl,
       mensajeEstado:
           clearEstado ? null : (mensajeEstado ?? this.mensajeEstado),
       mensajeError: clearError ? null : (mensajeError ?? this.mensajeError),
@@ -73,11 +94,15 @@ class EstadoSincronizacionCola {
   }
 }
 
-/// Contrato puro de dominio para observar y despachar la cola offline de SQLite.
+/// Contrato puro de dominio para observar y ejecutar sincronización PUSH/PULL.
 abstract interface class SincronizacionRepository {
   Stream<EstadoSincronizacionCola> get stream;
 
   EstadoSincronizacionCola get estadoActual;
+
+  String get baseUrlActual;
+
+  Future<void> actualizarBaseUrl(String nuevaUrl);
 
   Future<void> refrescarPendientes();
 

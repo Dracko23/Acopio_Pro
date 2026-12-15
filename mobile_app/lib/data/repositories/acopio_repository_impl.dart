@@ -64,6 +64,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
   @override
   Future<List<ProductorModel>> getProductores() async {
     final rows = await (_db.select(_db.productores)
+          ..where((t) => t.isDeleted.equals(false))
           ..orderBy([(t) => OrderingTerm.asc(t.nombreCompleto)]))
         .get();
     final rutas = await _db.select(_db.rutasAcopio).get();
@@ -116,6 +117,9 @@ class AcopioRepositoryImpl implements AcopioRepository {
             telefono: Value(telefono.trim()),
             comunidad: comunidad.trim(),
             estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+            syncStatus: const Value(SyncStatus.pendingInsert),
+            updatedAtMs: Value(now.millisecondsSinceEpoch),
+            isDeleted: const Value(false),
             fechaCreacion: Value(now),
             fechaActualizacion: Value(now),
           ),
@@ -157,10 +161,11 @@ class AcopioRepositoryImpl implements AcopioRepository {
     );
   }
 
-  /// RF04 / RF10: Obtiene entregas con su historial completo de controles de calidad.
+  /// RF04 / RF10: Obtiene entregas activas (`isDeleted == false`) con historial de calidad.
   @override
   Future<List<EntregaConCalidad>> getEntregasConCalidad() async {
     final entregas = await (_db.select(_db.entregasLeche)
+          ..where((t) => t.isDeleted.equals(false))
           ..orderBy([(t) => OrderingTerm.desc(t.fechaHoraEntrega)]))
         .get();
     final controles = await (_db.select(_db.controlesCalidad)
@@ -249,6 +254,9 @@ class AcopioRepositoryImpl implements AcopioRepository {
               estadoOperativo: Value(estadoOperativo.valor),
               observaciones: Value(observaciones.trim()),
               estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              syncStatus: const Value(SyncStatus.pendingInsert),
+              updatedAtMs: Value(now.millisecondsSinceEpoch),
+              isDeleted: const Value(false),
               fechaCreacion: Value(now),
               fechaActualizacion: Value(now),
             ),
@@ -298,6 +306,12 @@ class AcopioRepositoryImpl implements AcopioRepository {
     String observacionesCalidad = '',
   }) async {
     final now = DateTime.now().toUtc();
+    final existente = await (_db.select(_db.entregasLeche)
+          ..where((t) => t.id.equals(entregaId)))
+        .getSingleOrNull();
+    final nuevoSyncStatus = existente?.syncStatus == SyncStatus.pendingInsert
+        ? SyncStatus.pendingInsert
+        : SyncStatus.pendingUpdate;
 
     await _db.transaction(() async {
       await (_db.update(_db.entregasLeche)
@@ -313,6 +327,8 @@ class AcopioRepositoryImpl implements AcopioRepository {
           estadoOperativo: Value(estadoOperativo.valor),
           observaciones: Value(observaciones.trim()),
           estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+          syncStatus: Value(nuevoSyncStatus),
+          updatedAtMs: Value(now.millisecondsSinceEpoch),
           fechaActualizacion: Value(now),
         ),
       );
@@ -374,12 +390,21 @@ class AcopioRepositoryImpl implements AcopioRepository {
             ),
           );
 
+      final existente = await (_db.select(_db.entregasLeche)
+            ..where((t) => t.id.equals(entregaId)))
+          .getSingleOrNull();
+      final nuevoSyncStatus = existente?.syncStatus == SyncStatus.pendingInsert
+          ? SyncStatus.pendingInsert
+          : SyncStatus.pendingUpdate;
+
       await (_db.update(_db.entregasLeche)
             ..where((t) => t.id.equals(entregaId)))
           .write(
         EntregasLecheCompanion(
           estadoOperativo: Value(nuevoEstadoOperativo.valor),
           estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+          syncStatus: Value(nuevoSyncStatus),
+          updatedAtMs: Value(now.millisecondsSinceEpoch),
           fechaActualizacion: Value(now),
         ),
       );
@@ -388,11 +413,35 @@ class AcopioRepositoryImpl implements AcopioRepository {
     return controlId;
   }
 
-  /// RF08: Elimina la entrega y, por composición `ON DELETE CASCADE`, sus
-  /// controles de calidad y detalles asociados.
+  /// RF08 / Actividad 7: Si la entrega nunca se sincronizó (`pendingInsert`),
+  /// se elimina físicamente (con `ON DELETE CASCADE`). Si ya existe en servidor
+  /// (`synced` o `pendingUpdate`), aplica borrado lógico (`isDeleted = true`,
+  /// `syncStatus = pendingDelete`) para propagarlo en el próximo PUSH.
   @override
   Future<void> eliminarEntrega(String entregaId) async {
-    await (_db.delete(_db.entregasLeche)..where((t) => t.id.equals(entregaId)))
-        .go();
+    final existente = await (_db.select(_db.entregasLeche)
+          ..where((t) => t.id.equals(entregaId)))
+        .getSingleOrNull();
+    if (existente == null) return;
+
+    if (existente.syncStatus == SyncStatus.pendingInsert) {
+      await (_db.delete(_db.entregasLeche)
+            ..where((t) => t.id.equals(entregaId)))
+          .go();
+      return;
+    }
+
+    final now = DateTime.now().toUtc();
+    await (_db.update(_db.entregasLeche)
+          ..where((t) => t.id.equals(entregaId)))
+        .write(
+      EntregasLecheCompanion(
+        isDeleted: const Value(true),
+        syncStatus: const Value(SyncStatus.pendingDelete),
+        estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+        updatedAtMs: Value(now.millisecondsSinceEpoch),
+        fechaActualizacion: Value(now),
+      ),
+    );
   }
 }

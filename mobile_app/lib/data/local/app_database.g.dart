@@ -2106,6 +2106,37 @@ class $ProductoresTable extends Productores
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('PENDIENTE'));
+  static const VerificationMeta _remoteIdMeta =
+      const VerificationMeta('remoteId');
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+      'remote_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncStatus, int> syncStatus =
+      GeneratedColumn<int>('sync_status', aliasedName, false,
+              type: DriftSqlType.int,
+              requiredDuringInsert: false,
+              defaultValue: const Constant(1))
+          .withConverter<SyncStatus>($ProductoresTable.$convertersyncStatus);
+  static const VerificationMeta _updatedAtMsMeta =
+      const VerificationMeta('updatedAtMs');
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+      'updated_at_ms', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _fechaCreacionMeta =
       const VerificationMeta('fechaCreacion');
   @override
@@ -2132,6 +2163,10 @@ class $ProductoresTable extends Productores
         telefono,
         comunidad,
         estadoSync,
+        remoteId,
+        syncStatus,
+        updatedAtMs,
+        isDeleted,
         fechaCreacion,
         fechaActualizacion
       ];
@@ -2198,6 +2233,20 @@ class $ProductoresTable extends Productores
           estadoSync.isAcceptableOrUnknown(
               data['estado_sync']!, _estadoSyncMeta));
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(_remoteIdMeta,
+          remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta));
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+          _updatedAtMsMeta,
+          updatedAtMs.isAcceptableOrUnknown(
+              data['updated_at_ms']!, _updatedAtMsMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
     if (data.containsKey('fecha_creacion')) {
       context.handle(
           _fechaCreacionMeta,
@@ -2235,6 +2284,15 @@ class $ProductoresTable extends Productores
           .read(DriftSqlType.string, data['${effectivePrefix}comunidad'])!,
       estadoSync: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}estado_sync'])!,
+      remoteId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}remote_id']),
+      syncStatus: $ProductoresTable.$convertersyncStatus.fromSql(
+          attachedDatabase.typeMapping
+              .read(DriftSqlType.int, data['${effectivePrefix}sync_status'])!),
+      updatedAtMs: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at_ms'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
       fechaCreacion: attachedDatabase.typeMapping.read(
           DriftSqlType.dateTime, data['${effectivePrefix}fecha_creacion'])!,
       fechaActualizacion: attachedDatabase.typeMapping.read(
@@ -2247,6 +2305,9 @@ class $ProductoresTable extends Productores
   $ProductoresTable createAlias(String alias) {
     return $ProductoresTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<SyncStatus, int, int> $convertersyncStatus =
+      const EnumIndexConverter<SyncStatus>(SyncStatus.values);
 }
 
 class ProductorRow extends DataClass implements Insertable<ProductorRow> {
@@ -2258,6 +2319,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
   final String telefono;
   final String comunidad;
   final String estadoSync;
+  final String? remoteId;
+  final SyncStatus syncStatus;
+  final int updatedAtMs;
+  final bool isDeleted;
   final DateTime fechaCreacion;
   final DateTime fechaActualizacion;
   const ProductorRow(
@@ -2269,6 +2334,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
       required this.telefono,
       required this.comunidad,
       required this.estadoSync,
+      this.remoteId,
+      required this.syncStatus,
+      required this.updatedAtMs,
+      required this.isDeleted,
       required this.fechaCreacion,
       required this.fechaActualizacion});
   @override
@@ -2282,6 +2351,15 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
     map['telefono'] = Variable<String>(telefono);
     map['comunidad'] = Variable<String>(comunidad);
     map['estado_sync'] = Variable<String>(estadoSync);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
+    {
+      map['sync_status'] = Variable<int>(
+          $ProductoresTable.$convertersyncStatus.toSql(syncStatus));
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    map['is_deleted'] = Variable<bool>(isDeleted);
     map['fecha_creacion'] = Variable<DateTime>(fechaCreacion);
     map['fecha_actualizacion'] = Variable<DateTime>(fechaActualizacion);
     return map;
@@ -2297,6 +2375,12 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
       telefono: Value(telefono),
       comunidad: Value(comunidad),
       estadoSync: Value(estadoSync),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
+      syncStatus: Value(syncStatus),
+      updatedAtMs: Value(updatedAtMs),
+      isDeleted: Value(isDeleted),
       fechaCreacion: Value(fechaCreacion),
       fechaActualizacion: Value(fechaActualizacion),
     );
@@ -2315,6 +2399,11 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
       telefono: serializer.fromJson<String>(json['telefono']),
       comunidad: serializer.fromJson<String>(json['comunidad']),
       estadoSync: serializer.fromJson<String>(json['estadoSync']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
+      syncStatus: $ProductoresTable.$convertersyncStatus
+          .fromJson(serializer.fromJson<int>(json['syncStatus'])),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       fechaCreacion: serializer.fromJson<DateTime>(json['fechaCreacion']),
       fechaActualizacion:
           serializer.fromJson<DateTime>(json['fechaActualizacion']),
@@ -2332,6 +2421,11 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
       'telefono': serializer.toJson<String>(telefono),
       'comunidad': serializer.toJson<String>(comunidad),
       'estadoSync': serializer.toJson<String>(estadoSync),
+      'remoteId': serializer.toJson<String?>(remoteId),
+      'syncStatus': serializer.toJson<int>(
+          $ProductoresTable.$convertersyncStatus.toJson(syncStatus)),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
       'fechaCreacion': serializer.toJson<DateTime>(fechaCreacion),
       'fechaActualizacion': serializer.toJson<DateTime>(fechaActualizacion),
     };
@@ -2346,6 +2440,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
           String? telefono,
           String? comunidad,
           String? estadoSync,
+          Value<String?> remoteId = const Value.absent(),
+          SyncStatus? syncStatus,
+          int? updatedAtMs,
+          bool? isDeleted,
           DateTime? fechaCreacion,
           DateTime? fechaActualizacion}) =>
       ProductorRow(
@@ -2357,6 +2455,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
         telefono: telefono ?? this.telefono,
         comunidad: comunidad ?? this.comunidad,
         estadoSync: estadoSync ?? this.estadoSync,
+        remoteId: remoteId.present ? remoteId.value : this.remoteId,
+        syncStatus: syncStatus ?? this.syncStatus,
+        updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+        isDeleted: isDeleted ?? this.isDeleted,
         fechaCreacion: fechaCreacion ?? this.fechaCreacion,
         fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
       );
@@ -2379,6 +2481,12 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
       comunidad: data.comunidad.present ? data.comunidad.value : this.comunidad,
       estadoSync:
           data.estadoSync.present ? data.estadoSync.value : this.estadoSync,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      syncStatus:
+          data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+      updatedAtMs:
+          data.updatedAtMs.present ? data.updatedAtMs.value : this.updatedAtMs,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
       fechaCreacion: data.fechaCreacion.present
           ? data.fechaCreacion.value
           : this.fechaCreacion,
@@ -2399,6 +2507,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
           ..write('telefono: $telefono, ')
           ..write('comunidad: $comunidad, ')
           ..write('estadoSync: $estadoSync, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('fechaCreacion: $fechaCreacion, ')
           ..write('fechaActualizacion: $fechaActualizacion')
           ..write(')'))
@@ -2415,6 +2527,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
       telefono,
       comunidad,
       estadoSync,
+      remoteId,
+      syncStatus,
+      updatedAtMs,
+      isDeleted,
       fechaCreacion,
       fechaActualizacion);
   @override
@@ -2429,6 +2545,10 @@ class ProductorRow extends DataClass implements Insertable<ProductorRow> {
           other.telefono == this.telefono &&
           other.comunidad == this.comunidad &&
           other.estadoSync == this.estadoSync &&
+          other.remoteId == this.remoteId &&
+          other.syncStatus == this.syncStatus &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.isDeleted == this.isDeleted &&
           other.fechaCreacion == this.fechaCreacion &&
           other.fechaActualizacion == this.fechaActualizacion);
 }
@@ -2442,6 +2562,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
   final Value<String> telefono;
   final Value<String> comunidad;
   final Value<String> estadoSync;
+  final Value<String?> remoteId;
+  final Value<SyncStatus> syncStatus;
+  final Value<int> updatedAtMs;
+  final Value<bool> isDeleted;
   final Value<DateTime> fechaCreacion;
   final Value<DateTime> fechaActualizacion;
   final Value<int> rowid;
@@ -2454,6 +2578,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
     this.telefono = const Value.absent(),
     this.comunidad = const Value.absent(),
     this.estadoSync = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.fechaCreacion = const Value.absent(),
     this.fechaActualizacion = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2467,6 +2595,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
     this.telefono = const Value.absent(),
     required String comunidad,
     this.estadoSync = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.fechaCreacion = const Value.absent(),
     this.fechaActualizacion = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2485,6 +2617,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
     Expression<String>? telefono,
     Expression<String>? comunidad,
     Expression<String>? estadoSync,
+    Expression<String>? remoteId,
+    Expression<int>? syncStatus,
+    Expression<int>? updatedAtMs,
+    Expression<bool>? isDeleted,
     Expression<DateTime>? fechaCreacion,
     Expression<DateTime>? fechaActualizacion,
     Expression<int>? rowid,
@@ -2498,6 +2634,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
       if (telefono != null) 'telefono': telefono,
       if (comunidad != null) 'comunidad': comunidad,
       if (estadoSync != null) 'estado_sync': estadoSync,
+      if (remoteId != null) 'remote_id': remoteId,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (isDeleted != null) 'is_deleted': isDeleted,
       if (fechaCreacion != null) 'fecha_creacion': fechaCreacion,
       if (fechaActualizacion != null) 'fecha_actualizacion': fechaActualizacion,
       if (rowid != null) 'rowid': rowid,
@@ -2513,6 +2653,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
       Value<String>? telefono,
       Value<String>? comunidad,
       Value<String>? estadoSync,
+      Value<String?>? remoteId,
+      Value<SyncStatus>? syncStatus,
+      Value<int>? updatedAtMs,
+      Value<bool>? isDeleted,
       Value<DateTime>? fechaCreacion,
       Value<DateTime>? fechaActualizacion,
       Value<int>? rowid}) {
@@ -2525,6 +2669,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
       telefono: telefono ?? this.telefono,
       comunidad: comunidad ?? this.comunidad,
       estadoSync: estadoSync ?? this.estadoSync,
+      remoteId: remoteId ?? this.remoteId,
+      syncStatus: syncStatus ?? this.syncStatus,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      isDeleted: isDeleted ?? this.isDeleted,
       fechaCreacion: fechaCreacion ?? this.fechaCreacion,
       fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
       rowid: rowid ?? this.rowid,
@@ -2558,6 +2706,19 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
     if (estadoSync.present) {
       map['estado_sync'] = Variable<String>(estadoSync.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>(
+          $ProductoresTable.$convertersyncStatus.toSql(syncStatus.value));
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
     if (fechaCreacion.present) {
       map['fecha_creacion'] = Variable<DateTime>(fechaCreacion.value);
     }
@@ -2581,6 +2742,10 @@ class ProductoresCompanion extends UpdateCompanion<ProductorRow> {
           ..write('telefono: $telefono, ')
           ..write('comunidad: $comunidad, ')
           ..write('estadoSync: $estadoSync, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('fechaCreacion: $fechaCreacion, ')
           ..write('fechaActualizacion: $fechaActualizacion, ')
           ..write('rowid: $rowid')
@@ -2677,6 +2842,37 @@ class $EntregasLecheTable extends EntregasLeche
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('PENDIENTE'));
+  static const VerificationMeta _remoteIdMeta =
+      const VerificationMeta('remoteId');
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+      'remote_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncStatus, int> syncStatus =
+      GeneratedColumn<int>('sync_status', aliasedName, false,
+              type: DriftSqlType.int,
+              requiredDuringInsert: false,
+              defaultValue: const Constant(1))
+          .withConverter<SyncStatus>($EntregasLecheTable.$convertersyncStatus);
+  static const VerificationMeta _updatedAtMsMeta =
+      const VerificationMeta('updatedAtMs');
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+      'updated_at_ms', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _fechaCreacionMeta =
       const VerificationMeta('fechaCreacion');
   @override
@@ -2706,6 +2902,10 @@ class $EntregasLecheTable extends EntregasLeche
         estadoOperativo,
         observaciones,
         estadoSync,
+        remoteId,
+        syncStatus,
+        updatedAtMs,
+        isDeleted,
         fechaCreacion,
         fechaActualizacion
       ];
@@ -2796,6 +2996,20 @@ class $EntregasLecheTable extends EntregasLeche
           estadoSync.isAcceptableOrUnknown(
               data['estado_sync']!, _estadoSyncMeta));
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(_remoteIdMeta,
+          remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta));
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+          _updatedAtMsMeta,
+          updatedAtMs.isAcceptableOrUnknown(
+              data['updated_at_ms']!, _updatedAtMsMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
     if (data.containsKey('fecha_creacion')) {
       context.handle(
           _fechaCreacionMeta,
@@ -2840,6 +3054,15 @@ class $EntregasLecheTable extends EntregasLeche
           .read(DriftSqlType.string, data['${effectivePrefix}observaciones'])!,
       estadoSync: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}estado_sync'])!,
+      remoteId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}remote_id']),
+      syncStatus: $EntregasLecheTable.$convertersyncStatus.fromSql(
+          attachedDatabase.typeMapping
+              .read(DriftSqlType.int, data['${effectivePrefix}sync_status'])!),
+      updatedAtMs: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at_ms'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
       fechaCreacion: attachedDatabase.typeMapping.read(
           DriftSqlType.dateTime, data['${effectivePrefix}fecha_creacion'])!,
       fechaActualizacion: attachedDatabase.typeMapping.read(
@@ -2852,6 +3075,9 @@ class $EntregasLecheTable extends EntregasLeche
   $EntregasLecheTable createAlias(String alias) {
     return $EntregasLecheTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<SyncStatus, int, int> $convertersyncStatus =
+      const EnumIndexConverter<SyncStatus>(SyncStatus.values);
 }
 
 class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
@@ -2866,6 +3092,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
   final String estadoOperativo;
   final String observaciones;
   final String estadoSync;
+  final String? remoteId;
+  final SyncStatus syncStatus;
+  final int updatedAtMs;
+  final bool isDeleted;
   final DateTime fechaCreacion;
   final DateTime fechaActualizacion;
   const EntregaLecheRow(
@@ -2880,6 +3110,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       required this.estadoOperativo,
       required this.observaciones,
       required this.estadoSync,
+      this.remoteId,
+      required this.syncStatus,
+      required this.updatedAtMs,
+      required this.isDeleted,
       required this.fechaCreacion,
       required this.fechaActualizacion});
   @override
@@ -2896,6 +3130,15 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
     map['estado_operativo'] = Variable<String>(estadoOperativo);
     map['observaciones'] = Variable<String>(observaciones);
     map['estado_sync'] = Variable<String>(estadoSync);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
+    {
+      map['sync_status'] = Variable<int>(
+          $EntregasLecheTable.$convertersyncStatus.toSql(syncStatus));
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    map['is_deleted'] = Variable<bool>(isDeleted);
     map['fecha_creacion'] = Variable<DateTime>(fechaCreacion);
     map['fecha_actualizacion'] = Variable<DateTime>(fechaActualizacion);
     return map;
@@ -2914,6 +3157,12 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       estadoOperativo: Value(estadoOperativo),
       observaciones: Value(observaciones),
       estadoSync: Value(estadoSync),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
+      syncStatus: Value(syncStatus),
+      updatedAtMs: Value(updatedAtMs),
+      isDeleted: Value(isDeleted),
       fechaCreacion: Value(fechaCreacion),
       fechaActualizacion: Value(fechaActualizacion),
     );
@@ -2935,6 +3184,11 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       estadoOperativo: serializer.fromJson<String>(json['estadoOperativo']),
       observaciones: serializer.fromJson<String>(json['observaciones']),
       estadoSync: serializer.fromJson<String>(json['estadoSync']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
+      syncStatus: $EntregasLecheTable.$convertersyncStatus
+          .fromJson(serializer.fromJson<int>(json['syncStatus'])),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       fechaCreacion: serializer.fromJson<DateTime>(json['fechaCreacion']),
       fechaActualizacion:
           serializer.fromJson<DateTime>(json['fechaActualizacion']),
@@ -2956,6 +3210,11 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       'estadoOperativo': serializer.toJson<String>(estadoOperativo),
       'observaciones': serializer.toJson<String>(observaciones),
       'estadoSync': serializer.toJson<String>(estadoSync),
+      'remoteId': serializer.toJson<String?>(remoteId),
+      'syncStatus': serializer.toJson<int>(
+          $EntregasLecheTable.$convertersyncStatus.toJson(syncStatus)),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
       'fechaCreacion': serializer.toJson<DateTime>(fechaCreacion),
       'fechaActualizacion': serializer.toJson<DateTime>(fechaActualizacion),
     };
@@ -2973,6 +3232,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           String? estadoOperativo,
           String? observaciones,
           String? estadoSync,
+          Value<String?> remoteId = const Value.absent(),
+          SyncStatus? syncStatus,
+          int? updatedAtMs,
+          bool? isDeleted,
           DateTime? fechaCreacion,
           DateTime? fechaActualizacion}) =>
       EntregaLecheRow(
@@ -2988,6 +3251,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
         estadoOperativo: estadoOperativo ?? this.estadoOperativo,
         observaciones: observaciones ?? this.observaciones,
         estadoSync: estadoSync ?? this.estadoSync,
+        remoteId: remoteId.present ? remoteId.value : this.remoteId,
+        syncStatus: syncStatus ?? this.syncStatus,
+        updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+        isDeleted: isDeleted ?? this.isDeleted,
         fechaCreacion: fechaCreacion ?? this.fechaCreacion,
         fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
       );
@@ -3019,6 +3286,12 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           : this.observaciones,
       estadoSync:
           data.estadoSync.present ? data.estadoSync.value : this.estadoSync,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      syncStatus:
+          data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+      updatedAtMs:
+          data.updatedAtMs.present ? data.updatedAtMs.value : this.updatedAtMs,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
       fechaCreacion: data.fechaCreacion.present
           ? data.fechaCreacion.value
           : this.fechaCreacion,
@@ -3042,6 +3315,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           ..write('estadoOperativo: $estadoOperativo, ')
           ..write('observaciones: $observaciones, ')
           ..write('estadoSync: $estadoSync, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('fechaCreacion: $fechaCreacion, ')
           ..write('fechaActualizacion: $fechaActualizacion')
           ..write(')'))
@@ -3061,6 +3338,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       estadoOperativo,
       observaciones,
       estadoSync,
+      remoteId,
+      syncStatus,
+      updatedAtMs,
+      isDeleted,
       fechaCreacion,
       fechaActualizacion);
   @override
@@ -3078,6 +3359,10 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           other.estadoOperativo == this.estadoOperativo &&
           other.observaciones == this.observaciones &&
           other.estadoSync == this.estadoSync &&
+          other.remoteId == this.remoteId &&
+          other.syncStatus == this.syncStatus &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.isDeleted == this.isDeleted &&
           other.fechaCreacion == this.fechaCreacion &&
           other.fechaActualizacion == this.fechaActualizacion);
 }
@@ -3094,6 +3379,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
   final Value<String> estadoOperativo;
   final Value<String> observaciones;
   final Value<String> estadoSync;
+  final Value<String?> remoteId;
+  final Value<SyncStatus> syncStatus;
+  final Value<int> updatedAtMs;
+  final Value<bool> isDeleted;
   final Value<DateTime> fechaCreacion;
   final Value<DateTime> fechaActualizacion;
   final Value<int> rowid;
@@ -3109,6 +3398,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     this.estadoOperativo = const Value.absent(),
     this.observaciones = const Value.absent(),
     this.estadoSync = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.fechaCreacion = const Value.absent(),
     this.fechaActualizacion = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3125,6 +3418,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     this.estadoOperativo = const Value.absent(),
     this.observaciones = const Value.absent(),
     this.estadoSync = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.fechaCreacion = const Value.absent(),
     this.fechaActualizacion = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3148,6 +3445,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     Expression<String>? estadoOperativo,
     Expression<String>? observaciones,
     Expression<String>? estadoSync,
+    Expression<String>? remoteId,
+    Expression<int>? syncStatus,
+    Expression<int>? updatedAtMs,
+    Expression<bool>? isDeleted,
     Expression<DateTime>? fechaCreacion,
     Expression<DateTime>? fechaActualizacion,
     Expression<int>? rowid,
@@ -3165,6 +3466,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
       if (estadoOperativo != null) 'estado_operativo': estadoOperativo,
       if (observaciones != null) 'observaciones': observaciones,
       if (estadoSync != null) 'estado_sync': estadoSync,
+      if (remoteId != null) 'remote_id': remoteId,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (isDeleted != null) 'is_deleted': isDeleted,
       if (fechaCreacion != null) 'fecha_creacion': fechaCreacion,
       if (fechaActualizacion != null) 'fecha_actualizacion': fechaActualizacion,
       if (rowid != null) 'rowid': rowid,
@@ -3183,6 +3488,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
       Value<String>? estadoOperativo,
       Value<String>? observaciones,
       Value<String>? estadoSync,
+      Value<String?>? remoteId,
+      Value<SyncStatus>? syncStatus,
+      Value<int>? updatedAtMs,
+      Value<bool>? isDeleted,
       Value<DateTime>? fechaCreacion,
       Value<DateTime>? fechaActualizacion,
       Value<int>? rowid}) {
@@ -3199,6 +3508,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
       estadoOperativo: estadoOperativo ?? this.estadoOperativo,
       observaciones: observaciones ?? this.observaciones,
       estadoSync: estadoSync ?? this.estadoSync,
+      remoteId: remoteId ?? this.remoteId,
+      syncStatus: syncStatus ?? this.syncStatus,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      isDeleted: isDeleted ?? this.isDeleted,
       fechaCreacion: fechaCreacion ?? this.fechaCreacion,
       fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
       rowid: rowid ?? this.rowid,
@@ -3242,6 +3555,19 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     if (estadoSync.present) {
       map['estado_sync'] = Variable<String>(estadoSync.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>(
+          $EntregasLecheTable.$convertersyncStatus.toSql(syncStatus.value));
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
     if (fechaCreacion.present) {
       map['fecha_creacion'] = Variable<DateTime>(fechaCreacion.value);
     }
@@ -3268,6 +3594,10 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
           ..write('estadoOperativo: $estadoOperativo, ')
           ..write('observaciones: $observaciones, ')
           ..write('estadoSync: $estadoSync, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('fechaCreacion: $fechaCreacion, ')
           ..write('fechaActualizacion: $fechaActualizacion, ')
           ..write('rowid: $rowid')
@@ -7482,6 +7812,10 @@ typedef $$ProductoresTableCreateCompanionBuilder = ProductoresCompanion
   Value<String> telefono,
   required String comunidad,
   Value<String> estadoSync,
+  Value<String?> remoteId,
+  Value<SyncStatus> syncStatus,
+  Value<int> updatedAtMs,
+  Value<bool> isDeleted,
   Value<DateTime> fechaCreacion,
   Value<DateTime> fechaActualizacion,
   Value<int> rowid,
@@ -7496,6 +7830,10 @@ typedef $$ProductoresTableUpdateCompanionBuilder = ProductoresCompanion
   Value<String> telefono,
   Value<String> comunidad,
   Value<String> estadoSync,
+  Value<String?> remoteId,
+  Value<SyncStatus> syncStatus,
+  Value<int> updatedAtMs,
+  Value<bool> isDeleted,
   Value<DateTime> fechaCreacion,
   Value<DateTime> fechaActualizacion,
   Value<int> rowid,
@@ -7567,6 +7905,20 @@ class $$ProductoresTableFilterComposer
 
   ColumnFilters<String> get estadoSync => $composableBuilder(
       column: $table.estadoSync, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+      column: $table.remoteId, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+          column: $table.syncStatus,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get fechaCreacion => $composableBuilder(
       column: $table.fechaCreacion, builder: (column) => ColumnFilters(column));
@@ -7650,6 +8002,18 @@ class $$ProductoresTableOrderingComposer
   ColumnOrderings<String> get estadoSync => $composableBuilder(
       column: $table.estadoSync, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+      column: $table.remoteId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+      column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get fechaCreacion => $composableBuilder(
       column: $table.fechaCreacion,
       builder: (column) => ColumnOrderings(column));
@@ -7708,6 +8072,19 @@ class $$ProductoresTableAnnotationComposer
 
   GeneratedColumn<String> get estadoSync => $composableBuilder(
       column: $table.estadoSync, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+          column: $table.syncStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
 
   GeneratedColumn<DateTime> get fechaCreacion => $composableBuilder(
       column: $table.fechaCreacion, builder: (column) => column);
@@ -7788,6 +8165,10 @@ class $$ProductoresTableTableManager extends RootTableManager<
             Value<String> telefono = const Value.absent(),
             Value<String> comunidad = const Value.absent(),
             Value<String> estadoSync = const Value.absent(),
+            Value<String?> remoteId = const Value.absent(),
+            Value<SyncStatus> syncStatus = const Value.absent(),
+            Value<int> updatedAtMs = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<DateTime> fechaCreacion = const Value.absent(),
             Value<DateTime> fechaActualizacion = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -7801,6 +8182,10 @@ class $$ProductoresTableTableManager extends RootTableManager<
             telefono: telefono,
             comunidad: comunidad,
             estadoSync: estadoSync,
+            remoteId: remoteId,
+            syncStatus: syncStatus,
+            updatedAtMs: updatedAtMs,
+            isDeleted: isDeleted,
             fechaCreacion: fechaCreacion,
             fechaActualizacion: fechaActualizacion,
             rowid: rowid,
@@ -7814,6 +8199,10 @@ class $$ProductoresTableTableManager extends RootTableManager<
             Value<String> telefono = const Value.absent(),
             required String comunidad,
             Value<String> estadoSync = const Value.absent(),
+            Value<String?> remoteId = const Value.absent(),
+            Value<SyncStatus> syncStatus = const Value.absent(),
+            Value<int> updatedAtMs = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<DateTime> fechaCreacion = const Value.absent(),
             Value<DateTime> fechaActualizacion = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -7827,6 +8216,10 @@ class $$ProductoresTableTableManager extends RootTableManager<
             telefono: telefono,
             comunidad: comunidad,
             estadoSync: estadoSync,
+            remoteId: remoteId,
+            syncStatus: syncStatus,
+            updatedAtMs: updatedAtMs,
+            isDeleted: isDeleted,
             fechaCreacion: fechaCreacion,
             fechaActualizacion: fechaActualizacion,
             rowid: rowid,
@@ -7919,6 +8312,10 @@ typedef $$EntregasLecheTableCreateCompanionBuilder = EntregasLecheCompanion
   Value<String> estadoOperativo,
   Value<String> observaciones,
   Value<String> estadoSync,
+  Value<String?> remoteId,
+  Value<SyncStatus> syncStatus,
+  Value<int> updatedAtMs,
+  Value<bool> isDeleted,
   Value<DateTime> fechaCreacion,
   Value<DateTime> fechaActualizacion,
   Value<int> rowid,
@@ -7936,6 +8333,10 @@ typedef $$EntregasLecheTableUpdateCompanionBuilder = EntregasLecheCompanion
   Value<String> estadoOperativo,
   Value<String> observaciones,
   Value<String> estadoSync,
+  Value<String?> remoteId,
+  Value<SyncStatus> syncStatus,
+  Value<int> updatedAtMs,
+  Value<bool> isDeleted,
   Value<DateTime> fechaCreacion,
   Value<DateTime> fechaActualizacion,
   Value<int> rowid,
@@ -8063,6 +8464,20 @@ class $$EntregasLecheTableFilterComposer
 
   ColumnFilters<String> get estadoSync => $composableBuilder(
       column: $table.estadoSync, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+      column: $table.remoteId, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+          column: $table.syncStatus,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get fechaCreacion => $composableBuilder(
       column: $table.fechaCreacion, builder: (column) => ColumnFilters(column));
@@ -8214,6 +8629,18 @@ class $$EntregasLecheTableOrderingComposer
   ColumnOrderings<String> get estadoSync => $composableBuilder(
       column: $table.estadoSync, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+      column: $table.remoteId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+      column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get fechaCreacion => $composableBuilder(
       column: $table.fechaCreacion,
       builder: (column) => ColumnOrderings(column));
@@ -8315,6 +8742,19 @@ class $$EntregasLecheTableAnnotationComposer
 
   GeneratedColumn<String> get estadoSync => $composableBuilder(
       column: $table.estadoSync, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+          column: $table.syncStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
 
   GeneratedColumn<DateTime> get fechaCreacion => $composableBuilder(
       column: $table.fechaCreacion, builder: (column) => column);
@@ -8466,6 +8906,10 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             Value<String> estadoOperativo = const Value.absent(),
             Value<String> observaciones = const Value.absent(),
             Value<String> estadoSync = const Value.absent(),
+            Value<String?> remoteId = const Value.absent(),
+            Value<SyncStatus> syncStatus = const Value.absent(),
+            Value<int> updatedAtMs = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<DateTime> fechaCreacion = const Value.absent(),
             Value<DateTime> fechaActualizacion = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -8482,6 +8926,10 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             estadoOperativo: estadoOperativo,
             observaciones: observaciones,
             estadoSync: estadoSync,
+            remoteId: remoteId,
+            syncStatus: syncStatus,
+            updatedAtMs: updatedAtMs,
+            isDeleted: isDeleted,
             fechaCreacion: fechaCreacion,
             fechaActualizacion: fechaActualizacion,
             rowid: rowid,
@@ -8498,6 +8946,10 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             Value<String> estadoOperativo = const Value.absent(),
             Value<String> observaciones = const Value.absent(),
             Value<String> estadoSync = const Value.absent(),
+            Value<String?> remoteId = const Value.absent(),
+            Value<SyncStatus> syncStatus = const Value.absent(),
+            Value<int> updatedAtMs = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<DateTime> fechaCreacion = const Value.absent(),
             Value<DateTime> fechaActualizacion = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -8514,6 +8966,10 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             estadoOperativo: estadoOperativo,
             observaciones: observaciones,
             estadoSync: estadoSync,
+            remoteId: remoteId,
+            syncStatus: syncStatus,
+            updatedAtMs: updatedAtMs,
+            isDeleted: isDeleted,
             fechaCreacion: fechaCreacion,
             fechaActualizacion: fechaActualizacion,
             rowid: rowid,

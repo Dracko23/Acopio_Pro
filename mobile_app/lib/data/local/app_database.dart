@@ -5,7 +5,10 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../domain/models/sync_status.dart';
 import 'database_seeder.dart';
+
+export '../../domain/models/sync_status.dart';
 
 part 'app_database.g.dart';
 
@@ -131,6 +134,11 @@ class Productores extends Table {
   TextColumn get telefono => text().withDefault(const Constant(''))();
   TextColumn get comunidad => text()();
   TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get remoteId => text().nullable()();
+  IntColumn get syncStatus =>
+      intEnum<SyncStatus>().withDefault(const Constant(1))();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -171,6 +179,11 @@ class EntregasLeche extends Table {
       text().withDefault(const Constant('REGISTRADA'))();
   TextColumn get observaciones => text().withDefault(const Constant(''))();
   TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get remoteId => text().nullable()();
+  IntColumn get syncStatus =>
+      intEnum<SyncStatus>().withDefault(const Constant(1))();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -302,7 +315,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -314,7 +327,11 @@ class AppDatabase extends _$AppDatabase {
           );
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_entregas_sync '
-            'ON entregas_leche (estado_sync);',
+            'ON entregas_leche (estado_sync, sync_status, is_deleted);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_entregas_updated_ms '
+            'ON entregas_leche (updated_at_ms);',
           );
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_entregas_estado_op '
@@ -332,6 +349,22 @@ class AppDatabase extends _$AppDatabase {
             'CREATE INDEX IF NOT EXISTS idx_controles_entrega '
             'ON controles_calidad (entrega_leche_id);',
           );
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(productores, productores.remoteId);
+            await m.addColumn(productores, productores.syncStatus);
+            await m.addColumn(productores, productores.updatedAtMs);
+            await m.addColumn(productores, productores.isDeleted);
+            await m.addColumn(entregasLeche, entregasLeche.remoteId);
+            await m.addColumn(entregasLeche, entregasLeche.syncStatus);
+            await m.addColumn(entregasLeche, entregasLeche.updatedAtMs);
+            await m.addColumn(entregasLeche, entregasLeche.isDeleted);
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_entregas_updated_ms '
+              'ON entregas_leche (updated_at_ms);',
+            );
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
