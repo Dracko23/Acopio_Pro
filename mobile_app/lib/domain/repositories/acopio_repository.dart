@@ -21,6 +21,10 @@ abstract interface class AcopioRepository {
     required String comunidad,
     required String documentoIdentidad,
     String telefono = '',
+    String razaPredominante = 'Holstein',
+    int totalCabezas = 18,
+    int vacasEnOrdeno = 12,
+    String estadoSanitarioHato = 'Sano · Libre de Mastitis',
   });
 
   Future<String> sugerirSiguienteCodigoLote();

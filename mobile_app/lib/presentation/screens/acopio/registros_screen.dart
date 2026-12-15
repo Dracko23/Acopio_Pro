@@ -61,7 +61,24 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Entregas de leche'),
+        toolbarHeight: 64,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Acopio de leche'),
+            SizedBox(height: 2),
+            Text(
+              'Cadena de frío, destino y liquidación Bs.',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w400,
+                color: LactoColors.textoSecundario,
+              ),
+            ),
+          ],
+        ),
         actions: [
           if (widget.importacionRepository != null)
             BlocBuilder<AcopioBloc, AcopioState>(
@@ -73,8 +90,8 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                   onPressed: state.jornadaActiva == null
                       ? null
                       : () => _abrirImportacionCsv(context, state),
-                  icon: const Icon(Icons.upload_file_outlined, size: 18),
-                  label: const Text('Importar planilla CSV'),
+                  icon: const Icon(Icons.upload_file_outlined, size: 17),
+                  label: const Text('Importar CSV'),
                 );
               },
             ),
@@ -228,7 +245,7 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                             },
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 88),
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
                             itemCount: lista.length,
                             separatorBuilder: (_, __) =>
                                 const SizedBox(height: 10),

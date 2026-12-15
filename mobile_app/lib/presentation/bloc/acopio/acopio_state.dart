@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../domain/models/entrega_con_calidad.dart';
 import '../../../domain/models/estado_operativo.dart';
 import '../../../domain/models/estado_sincronizacion.dart';
+import '../../../domain/models/queseria_costos_models.dart';
 
 enum AcopioStatus { inicial, cargando, cargado, guardando, error }
 
@@ -154,6 +155,52 @@ class AcopioState extends Equatable {
 
   int entregasDeProductor(String productorId) =>
       entregas.where((e) => e.productorId == productorId).length;
+
+  double get totalLitrosPlantaIndustrial => entregas.fold(
+        0.0,
+        (sum, e) =>
+            sum +
+            (e.destinoSugerido == DestinoLecheTarija.plantaIndustrial
+                ? e.cantidadLitros
+                : 0.0),
+      );
+
+  double get totalLitrosQueseriaArtesanal => entregas.fold(
+        0.0,
+        (sum, e) =>
+            sum +
+            (e.destinoSugerido == DestinoLecheTarija.queseriaArtesanal
+                ? e.cantidadLitros
+                : 0.0),
+      );
+
+  double get totalValorLiquidacionBs => entregas.fold(
+        0.0,
+        (sum, e) => sum + e.montoEstimadoBs,
+      );
+
+  int get totalVacasEnOrdeno =>
+      productores.fold(0, (sum, p) => sum + p.vacasEnOrdeno);
+
+  int get totalCabezasHato =>
+      productores.fold(0, (sum, p) => sum + p.totalCabezas);
+
+  double litrosUtilesDeProductor(String productorId) => entregas
+      .where((e) => e.productorId == productorId && !e.esRechazada)
+      .fold(0.0, (sum, e) => sum + e.cantidadLitros);
+
+  double saldoPorCobrarProductorBs(String productorId) => entregas
+      .where((e) => e.productorId == productorId && !e.esRechazada)
+      .fold(0.0, (sum, e) => sum + e.montoEstimadoBs);
+
+  double saldoPendienteSyncProductorBs(String productorId) => entregas
+      .where(
+        (e) =>
+            e.productorId == productorId &&
+            !e.esRechazada &&
+            e.estaPendienteSync,
+      )
+      .fold(0.0, (sum, e) => sum + e.montoEstimadoBs);
 
   AcopioState copyWith({
     AcopioStatus? status,

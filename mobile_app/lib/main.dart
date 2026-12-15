@@ -24,6 +24,7 @@ class LactoRutaApp extends StatelessWidget {
     final recallRepo = DataModule.provideRecallRepository(localDatabase);
     final importacionRepo =
         DataModule.provideImportacionRepository(localDatabase);
+    final queseriaRepo = DataModule.provideQueseriaRepository(localDatabase);
 
     return AcopioBlocModule.provide(
       repository: acopioRepo,
@@ -37,6 +38,7 @@ class LactoRutaApp extends StatelessWidget {
               MobileViewportFrame(child: child ?? const SizedBox.shrink()),
           home: AcopioUiModule.createHome(
             importacionRepository: importacionRepo,
+            queseriaRepository: queseriaRepo,
             crearSincronizacionService: () =>
                 DataModule.provideSincronizacionRepository(
               database: localDatabase,

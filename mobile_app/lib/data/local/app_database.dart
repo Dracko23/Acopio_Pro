@@ -368,6 +368,31 @@ class AppDatabase extends _$AppDatabase {
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS hatos_fincas (
+              productor_id TEXT PRIMARY KEY REFERENCES productores(id) ON DELETE CASCADE,
+              raza_predominante TEXT NOT NULL DEFAULT 'Holstein',
+              total_cabezas INTEGER NOT NULL DEFAULT 18,
+              vacas_ordeno INTEGER NOT NULL DEFAULT 12,
+              promedio_litros_vaca REAL NOT NULL DEFAULT 11.5,
+              estado_sanitario TEXT NOT NULL DEFAULT 'Sano · Libre de Mastitis'
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS bitacora_queseria (
+              id TEXT PRIMARY KEY,
+              fecha_utc INTEGER NOT NULL,
+              producto_nombre TEXT NOT NULL,
+              litros_usados REAL NOT NULL,
+              cantidad_obtenida REAL NOT NULL,
+              unidad TEXT NOT NULL,
+              ingreso_bruto_bs REAL NOT NULL,
+              costo_insumos_bs REAL NOT NULL,
+              ganancia_neta_bs REAL NOT NULL,
+              ganancia_extra_bs REAL NOT NULL,
+              estado_sync TEXT NOT NULL DEFAULT 'PENDIENTE'
+            );
+          ''');
           await DatabaseSeeder.seedIfNeeded(this);
         },
       );

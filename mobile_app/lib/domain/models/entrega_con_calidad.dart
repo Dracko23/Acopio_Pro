@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 
 import 'estado_operativo.dart';
 import 'estado_sincronizacion.dart';
+import 'queseria_costos_models.dart';
+import '../usecases/queseria/calculador_queseria_costos_usecase.dart';
 
 class CentroAcopioModel extends Equatable {
   const CentroAcopioModel({
@@ -104,6 +106,11 @@ class ProductorModel extends Equatable {
     required this.comunidad,
     required this.rutaNombre,
     this.estadoSync = EstadoSincronizacion.pendiente,
+    this.razaPredominante = 'Holstein',
+    this.totalCabezas = 18,
+    this.vacasEnOrdeno = 12,
+    this.promedioLitrosVaca = 11.5,
+    this.estadoSanitarioHato = 'Sano · Libre de Mastitis',
   });
 
   final String id;
@@ -115,6 +122,15 @@ class ProductorModel extends Equatable {
   final String comunidad;
   final String rutaNombre;
   final EstadoSincronizacion estadoSync;
+  final String razaPredominante;
+  final int totalCabezas;
+  final int vacasEnOrdeno;
+  final double promedioLitrosVaca;
+  final String estadoSanitarioHato;
+
+  bool get tieneAlertaSanitaria =>
+      estadoSanitarioHato.toLowerCase().contains('alerta') ||
+      estadoSanitarioHato.toLowerCase().contains('cmt');
 
   @override
   List<Object?> get props => [
@@ -127,6 +143,11 @@ class ProductorModel extends Equatable {
         comunidad,
         rutaNombre,
         estadoSync,
+        razaPredominante,
+        totalCabezas,
+        vacasEnOrdeno,
+        promedioLitrosVaca,
+        estadoSanitarioHato,
       ];
 }
 
@@ -215,6 +236,7 @@ class EntregaConCalidad extends Equatable {
     required this.recolectorNombre,
     required this.controlCalidad,
     this.controlesCalidad = const [],
+    this.razaHato = 'Holstein',
   });
 
   final String id;
@@ -239,12 +261,29 @@ class EntregaConCalidad extends Equatable {
   final String recolectorNombre;
   final ControlCalidadModel controlCalidad;
   final List<ControlCalidadModel> controlesCalidad;
+  final String razaHato;
 
   bool get esRechazada => estadoOperativo == EstadoOperativoEntrega.rechazada;
   bool get esAceptada => estadoOperativo == EstadoOperativoEntrega.aceptada;
   bool get esObservada => estadoOperativo == EstadoOperativoEntrega.observada;
   bool get estaPendienteSync =>
       estadoSync != EstadoSincronizacion.sincronizado;
+
+  /// Enrutamiento inteligente según cadena de frío y prueba de alcohol 72°.
+  DestinoLecheTarija get destinoSugerido {
+    if (esRechazada) return DestinoLecheTarija.rechazada;
+    return CalculadorQueseriaCostosUseCase.determinarDestino(
+      temperaturaCelsius: controlCalidad.temperaturaCelsius,
+      pruebaAlcoholAprobada: controlCalidad.pruebaAlcoholAprobada,
+    );
+  }
+
+  /// Monto estimado en Bolivianos (Bs.) según tarifa negociada de Tarija.
+  double get montoEstimadoBs =>
+      CalculadorQueseriaCostosUseCase.calcularMontoLiquidacionBs(
+        litros: cantidadLitros,
+        destino: destinoSugerido,
+      );
 
   @override
   List<Object?> get props => [
@@ -270,5 +309,6 @@ class EntregaConCalidad extends Equatable {
         recolectorNombre,
         controlCalidad,
         controlesCalidad,
+        razaHato,
       ];
 }

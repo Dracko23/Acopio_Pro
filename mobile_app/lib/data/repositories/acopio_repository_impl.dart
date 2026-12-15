@@ -61,6 +61,25 @@ class AcopioRepositoryImpl implements AcopioRepository {
         .toList();
   }
 
+  Future<Map<String, ({String raza, int cabezas, int ordeno, double prom, String salud})>>
+      _cargarMapaHatos() async {
+    try {
+      final rows = await _db.customSelect('SELECT * FROM hatos_fincas').get();
+      return {
+        for (final r in rows)
+          r.read<String>('productor_id'): (
+            raza: r.read<String>('raza_predominante'),
+            cabezas: r.read<int>('total_cabezas'),
+            ordeno: r.read<int>('vacas_ordeno'),
+            prom: r.read<double>('promedio_litros_vaca'),
+            salud: r.read<String>('estado_sanitario'),
+          ),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
   @override
   Future<List<ProductorModel>> getProductores() async {
     final rows = await (_db.select(_db.productores)
@@ -68,15 +87,20 @@ class AcopioRepositoryImpl implements AcopioRepository {
           ..orderBy([(t) => OrderingTerm.asc(t.nombreCompleto)]))
         .get();
     final rutas = await _db.select(_db.rutasAcopio).get();
+    final hatos = await _cargarMapaHatos();
     final rutaMap = {for (final r in rutas) r.id: r};
 
-    return rows
-        .map(
-          (p) => p.toDomain(
-            rutaNombre: rutaMap[p.rutaAcopioId]?.nombreRuta ?? 'Ruta',
-          ),
-        )
-        .toList();
+    return rows.map((p) {
+      final hato = hatos[p.id];
+      return p.toDomain(
+        rutaNombre: rutaMap[p.rutaAcopioId]?.nombreRuta ?? 'Ruta',
+        razaPredominante: hato?.raza ?? 'Holstein',
+        totalCabezas: hato?.cabezas ?? 18,
+        vacasEnOrdeno: hato?.ordeno ?? 12,
+        promedioLitrosVaca: hato?.prom ?? 11.5,
+        estadoSanitarioHato: hato?.salud ?? 'Sano · Libre de Mastitis',
+      );
+    }).toList();
   }
 
   @override
@@ -87,7 +111,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
     return rows.map((r) => r.toDomain()).toList();
   }
 
-  /// RF01: Registra un productor localmente en SQLite con `estadoSync = PENDIENTE`.
+  /// RF01: Registra un productor y su ficha de hato en SQLite con `estadoSync = PENDIENTE`.
   @override
   Future<ProductorModel> crearProductorLocal({
     required String rutaAcopioId,
@@ -95,35 +119,57 @@ class AcopioRepositoryImpl implements AcopioRepository {
     required String comunidad,
     required String documentoIdentidad,
     String telefono = '',
+    String razaPredominante = 'Holstein',
+    int totalCabezas = 18,
+    int vacasEnOrdeno = 12,
+    String estadoSanitarioHato = 'Sano · Libre de Mastitis',
   }) async {
     final existentes = await _db.select(_db.productores).get();
     final correlativo = (existentes.length + 1).toString().padLeft(3, '0');
     final id = _uuid.v4();
     final codigo = 'PROD-LR-$correlativo';
     final now = DateTime.now().toUtc();
+    final cabezasSeguras =
+        totalCabezas < vacasEnOrdeno ? vacasEnOrdeno : totalCabezas;
 
     final rutas = await _db.select(_db.rutasAcopio).get();
     final ruta = rutas.where((r) => r.id == rutaAcopioId).firstOrNull;
 
-    await _db.into(_db.productores).insert(
-          ProductoresCompanion.insert(
-            id: id,
-            rutaAcopioId: rutaAcopioId,
-            codigoProductor: codigo,
-            nombreCompleto: nombreCompleto.trim(),
-            documentoIdentidad: documentoIdentidad.trim().isEmpty
-                ? 'S/D'
-                : documentoIdentidad.trim(),
-            telefono: Value(telefono.trim()),
-            comunidad: comunidad.trim(),
-            estadoSync: Value(EstadoSincronizacion.pendiente.valor),
-            syncStatus: const Value(SyncStatus.pendingInsert),
-            updatedAtMs: Value(now.millisecondsSinceEpoch),
-            isDeleted: const Value(false),
-            fechaCreacion: Value(now),
-            fechaActualizacion: Value(now),
-          ),
-        );
+    await _db.transaction(() async {
+      await _db.into(_db.productores).insert(
+            ProductoresCompanion.insert(
+              id: id,
+              rutaAcopioId: rutaAcopioId,
+              codigoProductor: codigo,
+              nombreCompleto: nombreCompleto.trim(),
+              documentoIdentidad: documentoIdentidad.trim().isEmpty
+                  ? 'S/D'
+                  : documentoIdentidad.trim(),
+              telefono: Value(telefono.trim()),
+              comunidad: comunidad.trim(),
+              estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              syncStatus: const Value(SyncStatus.pendingInsert),
+              updatedAtMs: Value(now.millisecondsSinceEpoch),
+              isDeleted: const Value(false),
+              fechaCreacion: Value(now),
+              fechaActualizacion: Value(now),
+            ),
+          );
+
+      await _db.customInsert(
+        'INSERT OR REPLACE INTO hatos_fincas '
+        '(productor_id, raza_predominante, total_cabezas, vacas_ordeno, promedio_litros_vaca, estado_sanitario) '
+        'VALUES (?, ?, ?, ?, ?, ?)',
+        variables: [
+          Variable.withString(id),
+          Variable.withString(razaPredominante),
+          Variable.withInt(cabezasSeguras),
+          Variable.withInt(vacasEnOrdeno),
+          const Variable<double>(11.5),
+          Variable.withString(estadoSanitarioHato),
+        ],
+      );
+    });
 
     return ProductorModel(
       id: id,
@@ -136,6 +182,11 @@ class AcopioRepositoryImpl implements AcopioRepository {
       comunidad: comunidad.trim(),
       rutaNombre: ruta?.nombreRuta ?? 'Ruta',
       estadoSync: EstadoSincronizacion.pendiente,
+      razaPredominante: razaPredominante,
+      totalCabezas: cabezasSeguras,
+      vacasEnOrdeno: vacasEnOrdeno,
+      promedioLitrosVaca: 11.5,
+      estadoSanitarioHato: estadoSanitarioHato,
     );
   }
 
@@ -176,6 +227,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
     final recolectores = await _db.select(_db.recolectores).get();
     final jornadas = await _db.select(_db.jornadas).get();
     final centros = await _db.select(_db.centrosAcopio).get();
+    final hatos = await _cargarMapaHatos();
 
     final prodMap = {for (final p in productores) p.id: p};
     final rutaMap = {for (final r in rutas) r.id: r};
@@ -212,6 +264,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
           turnoJornada: jornada?.turno ?? 'Madrugada',
           recolectorNombre: rec?.nombreCompleto ?? 'Recolector asignado',
           controlesCalidad: listaControles,
+          razaHato: hatos[prod.id]?.raza ?? 'Holstein',
         ),
       );
     }
