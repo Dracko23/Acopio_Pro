@@ -27,212 +27,43 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
 
   Future<void> _mostrarDialogoNuevoProductor(AcopioState state) async {
     if (state.rutas.isEmpty) return;
+    final bloc = context.read<AcopioBloc>();
 
-    final nombreCtrl = TextEditingController();
-    final comunidadCtrl = TextEditingController();
-    final ciCtrl = TextEditingController();
-    final telCtrl = TextEditingController();
-    final cabezasCtrl = TextEditingController(text: '20');
-    final ordenoCtrl = TextEditingController(text: '14');
-    var rutaId = state.rutas.first.id;
-    var raza = 'Holstein';
-
-    const razas = [
-      'Holstein',
-      'Jersey',
-      'Criollo Tarijeño',
-      'Pardo Suizo',
-      'Holstein / Jersey',
-    ];
-
-    final confirmado = await showModalBottomSheet<bool>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            16,
-            18,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Registrar finca y productor',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Se guarda offline en SQLite con UUID v4 y estado Pendiente.',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 12,
-                    color: LactoColors.textoSecundario,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: nombreCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre completo del productor *',
-                    hintText: 'Ej. Doña Felicidad Márquez',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: comunidadCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Comunidad en Tarija *',
-                    hintText: 'Ej. Sella Méndez, Rancho Norte, Erquis, Padcaya',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: rutaId,
-                  decoration: const InputDecoration(
-                    labelText: 'Ruta de recolección',
-                  ),
-                  items: state.rutas
-                      .map(
-                        (r) => DropdownMenuItem(
-                          value: r.id,
-                          child: Text(
-                            r.nombreRuta,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => rutaId = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: raza,
-                  decoration: const InputDecoration(
-                    labelText: 'Raza predominante del hato',
-                  ),
-                  items: razas
-                      .map(
-                        (r) => DropdownMenuItem(value: r, child: Text(r)),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => raza = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: ordenoCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Vacas en ordeño',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: cabezasCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Total cabezas',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: ciCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'CI (opcional)',
-                          hintText: '5012345 TJ',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: telCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Teléfono',
-                          hintText: '729...',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: const Text('Cancelar'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        child: const Text('Guardar finca'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    if (confirmado == true && mounted) {
-      final vacasOrdeno = int.tryParse(ordenoCtrl.text.trim()) ?? 12;
-      final totalCabezas = int.tryParse(cabezasCtrl.text.trim()) ?? 18;
-      context.read<AcopioBloc>().add(
+      builder: (_) => _NuevoProductorSheet(
+        rutas: state.rutas
+            .map((r) => (id: r.id, nombre: r.nombreRuta))
+            .toList(),
+        onGuardar: ({
+          required String rutaAcopioId,
+          required String nombreCompleto,
+          required String comunidad,
+          required String documentoIdentidad,
+          required String telefono,
+          required String razaPredominante,
+          required int totalCabezas,
+          required int vacasEnOrdeno,
+        }) {
+          bloc.add(
             CrearProductorRapidoEvent(
-              rutaAcopioId: rutaId,
-              nombreCompleto: nombreCtrl.text,
-              comunidad: comunidadCtrl.text,
-              documentoIdentidad: ciCtrl.text,
-              telefono: telCtrl.text,
-              razaPredominante: raza,
+              rutaAcopioId: rutaAcopioId,
+              nombreCompleto: nombreCompleto,
+              comunidad: comunidad,
+              documentoIdentidad: documentoIdentidad,
+              telefono: telefono,
+              razaPredominante: razaPredominante,
               totalCabezas: totalCabezas,
-              vacasEnOrdeno: vacasOrdeno,
+              vacasEnOrdeno: vacasEnOrdeno,
             ),
           );
-    }
-
-    nombreCtrl.dispose();
-    comunidadCtrl.dispose();
-    ciCtrl.dispose();
-    telCtrl.dispose();
-    cabezasCtrl.dispose();
-    ordenoCtrl.dispose();
+        },
+      ),
+    );
   }
 
   @override
@@ -595,6 +426,234 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _NuevoProductorSheet extends StatefulWidget {
+  const _NuevoProductorSheet({
+    required this.rutas,
+    required this.onGuardar,
+  });
+
+  final List<({String id, String nombre})> rutas;
+  final void Function({
+    required String rutaAcopioId,
+    required String nombreCompleto,
+    required String comunidad,
+    required String documentoIdentidad,
+    required String telefono,
+    required String razaPredominante,
+    required int totalCabezas,
+    required int vacasEnOrdeno,
+  }) onGuardar;
+
+  @override
+  State<_NuevoProductorSheet> createState() => _NuevoProductorSheetState();
+}
+
+class _NuevoProductorSheetState extends State<_NuevoProductorSheet> {
+  final _nombreCtrl = TextEditingController();
+  final _comunidadCtrl = TextEditingController();
+  final _ciCtrl = TextEditingController();
+  final _telCtrl = TextEditingController();
+  final _cabezasCtrl = TextEditingController(text: '20');
+  final _ordenoCtrl = TextEditingController(text: '14');
+  late String _rutaId;
+  String _raza = 'Holstein';
+
+  static const _razas = [
+    'Holstein',
+    'Jersey',
+    'Criollo Tarijeño',
+    'Pardo Suizo',
+    'Holstein / Jersey',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _rutaId = widget.rutas.first.id;
+  }
+
+  @override
+  void dispose() {
+    _nombreCtrl.dispose();
+    _comunidadCtrl.dispose();
+    _ciCtrl.dispose();
+    _telCtrl.dispose();
+    _cabezasCtrl.dispose();
+    _ordenoCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        18,
+        16,
+        18,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Registrar finca y productor',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: LactoColors.textoPrincipal,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Se guarda offline en SQLite con UUID v4 y estado Pendiente.',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 12,
+                color: LactoColors.textoSecundario,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _nombreCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Nombre completo del productor *',
+                hintText: 'Ej. Doña Felicidad Márquez',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _comunidadCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Comunidad en Tarija *',
+                hintText: 'Ej. Sella Méndez, Rancho Norte, Erquis, Padcaya',
+              ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: _rutaId,
+              decoration: const InputDecoration(
+                labelText: 'Ruta de recolección',
+              ),
+              items: widget.rutas
+                  .map(
+                    (r) => DropdownMenuItem(
+                      value: r.id,
+                      child: Text(r.nombre, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _rutaId = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: _raza,
+              decoration: const InputDecoration(
+                labelText: 'Raza predominante del hato',
+              ),
+              items: _razas
+                  .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _raza = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _ordenoCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Vacas en ordeño',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _cabezasCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Total cabezas',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _ciCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'CI (opcional)',
+                      hintText: '5012345 TJ',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _telCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Teléfono',
+                      hintText: '729...',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancelar'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () {
+                      final vacasOrdeno =
+                          int.tryParse(_ordenoCtrl.text.trim()) ?? 12;
+                      final totalCabezas =
+                          int.tryParse(_cabezasCtrl.text.trim()) ?? 18;
+                      widget.onGuardar(
+                        rutaAcopioId: _rutaId,
+                        nombreCompleto: _nombreCtrl.text,
+                        comunidad: _comunidadCtrl.text,
+                        documentoIdentidad: _ciCtrl.text,
+                        telefono: _telCtrl.text,
+                        razaPredominante: _raza,
+                        totalCabezas: totalCabezas,
+                        vacasEnOrdeno: vacasOrdeno,
+                      );
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('Guardar finca'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

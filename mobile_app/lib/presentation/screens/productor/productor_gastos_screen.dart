@@ -15,106 +15,26 @@ class ProductorGastosScreen extends StatelessWidget {
     BuildContext context,
     String productorId,
   ) async {
-    final descCtrl = TextEditingController();
-    final montoCtrl = TextEditingController();
-    var categoria = CategoriaGastoGanadero.alimentoBalanceado;
-
-    final ok = await showModalBottomSheet<bool>(
+    final res = await showModalBottomSheet<_GastoFormResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Registrar gasto de la finca',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<CategoriaGastoGanadero>(
-                  isExpanded: true,
-                  initialValue: categoria,
-                  decoration: const InputDecoration(labelText: 'Categoría *'),
-                  items: CategoriaGastoGanadero.values
-                      .map(
-                        (c) => DropdownMenuItem(
-                          value: c,
-                          child: Text(c.etiqueta, overflow: TextOverflow.ellipsis),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => categoria = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  key: const Key('gasto_descripcion_field'),
-                  controller: descCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '¿En qué se gastó? *',
-                    hintText: 'Ej. 3 sacos de alimento balanceado',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  key: const Key('gasto_monto_field'),
-                  controller: montoCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Monto en Bolivianos (Bs) *',
-                    hintText: 'Ej. 480.00',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    key: const Key('btn_guardar_gasto'),
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    child: const Text('Guardar gasto'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => const _GastoModalForm(),
     );
 
-    if (ok == true && context.mounted) {
-      final monto = double.tryParse(montoCtrl.text.replaceAll(',', '.')) ?? 0;
+    if (res != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             RegistrarGastoEvent(
               productorId: productorId,
               fechaUtc: DateTime.now().toUtc(),
-              categoria: categoria,
-              descripcion: descCtrl.text,
-              montoBs: monto,
+              categoria: res.categoria,
+              descripcion: res.descripcion,
+              montoBs: res.montoBs,
             ),
           );
     }
-
-    descCtrl.dispose();
-    montoCtrl.dispose();
   }
 
   @override
@@ -154,7 +74,7 @@ class ProductorGastosScreen extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               const Text(
-                'Diferencia tus gastos reales registrados del resultado estimado del mes.',
+                'Incluye alimentación, forraje, transporte/diésel y sanidad para medir tu margen real.',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12.5,
@@ -162,8 +82,6 @@ class ProductorGastosScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-
-              // Tarjeta de transparencia financiera (Registrado vs Estimado)
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: LactoDecor.card(),
@@ -185,7 +103,7 @@ class ProductorGastosScreen extends StatelessWidget {
                             res.tieneCostoRegistrado
                                 ? 'Bs ${res.costoRealPorLitroRegistradoBs!.toStringAsFixed(2)}'
                                 : 'Requiere ordeños',
-                            LactoColors.verdeOscuro,
+                            LactoColors.azulTinta,
                             key: const Key('gastos_costo_real_litro'),
                           ),
                         ),
@@ -206,8 +124,8 @@ class ProductorGastosScreen extends StatelessWidget {
                             'Resultado neto estimado',
                             'Bs ${res.resultadoNetoEstimadoBs.toStringAsFixed(2)}',
                             res.resultadoNetoEstimadoBs >= 0
-                                ? LactoColors.verdeProductivo
-                                : LactoColors.error,
+                                ? LactoColors.verdeFuncional
+                                : LactoColors.rojoAlerta,
                           ),
                         ),
                       ],
@@ -221,7 +139,7 @@ class ProductorGastosScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(18),
                   decoration: LactoDecor.card(),
                   child: const Text(
-                    'No hay gastos registrados todavía. Anota alimento balanceado, forraje, sanidad o transporte para conocer tu costo real por litro.',
+                    'No hay gastos registrados todavía. Anota balanceado, forraje, sanidad o transporte/combustible para conocer tu costo real por litro.',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 13.5,
@@ -333,6 +251,124 @@ class ProductorGastosScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _GastoFormResult {
+  const _GastoFormResult({
+    required this.categoria,
+    required this.descripcion,
+    required this.montoBs,
+  });
+
+  final CategoriaGastoGanadero categoria;
+  final String descripcion;
+  final double montoBs;
+}
+
+class _GastoModalForm extends StatefulWidget {
+  const _GastoModalForm();
+
+  @override
+  State<_GastoModalForm> createState() => _GastoModalFormState();
+}
+
+class _GastoModalFormState extends State<_GastoModalForm> {
+  final _descCtrl = TextEditingController();
+  final _montoCtrl = TextEditingController();
+  CategoriaGastoGanadero _categoria = CategoriaGastoGanadero.alimentoBalanceado;
+
+  @override
+  void dispose() {
+    _descCtrl.dispose();
+    _montoCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Registrar gasto de la finca',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: LactoColors.textoPrincipal,
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<CategoriaGastoGanadero>(
+              isExpanded: true,
+              initialValue: _categoria,
+              decoration: const InputDecoration(labelText: 'Categoría *'),
+              items: CategoriaGastoGanadero.values
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Text(c.etiqueta, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _categoria = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('gasto_descripcion_field'),
+              controller: _descCtrl,
+              decoration: const InputDecoration(
+                labelText: '¿En qué se gastó? *',
+                hintText: 'Ej. Balanceado, alfalfa, diésel o flete',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('gasto_monto_field'),
+              controller: _montoCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Monto en Bolivianos (Bs) *',
+                hintText: 'Ej. 480.00',
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('btn_guardar_gasto'),
+                onPressed: () {
+                  final monto =
+                      double.tryParse(_montoCtrl.text.replaceAll(',', '.')) ??
+                          0;
+                  Navigator.of(context).pop(
+                    _GastoFormResult(
+                      categoria: _categoria,
+                      descripcion: _descCtrl.text,
+                      montoBs: monto,
+                    ),
+                  );
+                },
+                child: const Text('Guardar gasto'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

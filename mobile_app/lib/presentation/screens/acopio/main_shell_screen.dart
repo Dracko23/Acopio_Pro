@@ -9,11 +9,16 @@ import '../../../domain/repositories/sincronizacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
+import '../../bloc/ecosistema/ecosistema_rural_bloc.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 import '../../widgets/perfil_header_bar.dart';
 import '../acopiador/acopiador_resumen_screen.dart';
 import '../acopiador/acopiador_ruta_screen.dart';
 import '../aprende/aprende_screen.dart';
+import '../ecosistema/asistente_rural_screen.dart';
+import '../ecosistema/comunidad_rural_screen.dart';
+import '../ecosistema/mis_documentos_screen.dart';
+import '../ecosistema/territorio_recursos_screen.dart';
 import '../planta/planta_queseria_screen.dart';
 import '../planta/planta_recepcion_screen.dart';
 import '../productor/productor_gastos_screen.dart';
@@ -52,7 +57,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
     PerfilUsuario.acopiador: 0,
     PerfilUsuario.plantaQueseria: 0,
     PerfilUsuario.aprende: 0,
+    PerfilUsuario.ecosistemaRural: 0,
   };
+
+  void _irAEcosistemaTab(BuildContext context, int tabIndex) {
+    setState(() => _tabPorPerfil[PerfilUsuario.ecosistemaRural] = tabIndex);
+    context
+        .read<GestionGanaderaBloc>()
+        .add(const CambiarPerfilActivoEvent(PerfilUsuario.ecosistemaRural));
+  }
 
   void _seleccionarTab(PerfilUsuario perfil, int idx) {
     setState(() => _tabPorPerfil[perfil] = idx);
@@ -151,10 +164,32 @@ class _MainShellScreenState extends State<MainShellScreen> {
             label: 'Simulador',
           ),
         ],
+      PerfilUsuario.ecosistemaRural => const [
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups_rounded),
+            label: 'Comunidad',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.tips_and_updates_outlined),
+            selectedIcon: Icon(Icons.tips_and_updates_rounded),
+            label: 'Asistente',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.terrain_outlined),
+            selectedIcon: Icon(Icons.terrain_rounded),
+            label: 'Territorio',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.folder_shared_outlined),
+            selectedIcon: Icon(Icons.folder_shared_rounded),
+            label: 'Documentos',
+          ),
+        ],
     };
   }
 
-  Widget _cuerpoPara(PerfilUsuario perfil, int index) {
+  Widget _cuerpoPara(BuildContext context, PerfilUsuario perfil, int index) {
     return switch (perfil) {
       PerfilUsuario.productor => switch (index) {
           1 => const ProductorOrdenoScreen(),
@@ -166,6 +201,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               onIrAHato: () => _seleccionarTab(perfil, 2),
               onIrAGastos: () => _seleccionarTab(perfil, 3),
               onIrAPagos: () => _seleccionarTab(perfil, 4),
+              onIrAEcosistema: (tab) => _irAEcosistemaTab(context, tab),
             ),
         },
       PerfilUsuario.acopiador => switch (index) {
@@ -189,6 +225,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
           _ => const PlantaRecepcionScreen(),
         },
       PerfilUsuario.aprende => AprendeScreen(subTabIndex: index),
+      PerfilUsuario.ecosistemaRural => switch (index) {
+          1 => const AsistenteRuralScreen(),
+          2 => const TerritorioRecursosScreen(),
+          3 => const MisDocumentosScreen(),
+          _ => const ComunidadRuralScreen(),
+        },
     };
   }
 
@@ -228,6 +270,14 @@ class _MainShellScreenState extends State<MainShellScreen> {
           },
         ),
         BlocListener<GestionGanaderaBloc, GestionGanaderaState>(
+          listenWhen: (prev, curr) => prev.modoOperacion != curr.modoOperacion,
+          listener: (context, state) {
+            context
+                .read<EcosistemaRuralBloc>()
+                .add(const CargarEcosistemaRuralEvent());
+          },
+        ),
+        BlocListener<GestionGanaderaBloc, GestionGanaderaState>(
           listenWhen: (prev, curr) =>
               (curr.mensajeExito != null &&
                   curr.mensajeExito != prev.mensajeExito) ||
@@ -262,6 +312,41 @@ class _MainShellScreenState extends State<MainShellScreen> {
             }
           },
         ),
+        BlocListener<EcosistemaRuralBloc, EcosistemaRuralState>(
+          listenWhen: (prev, curr) =>
+              (curr.mensajeExito != null &&
+                  curr.mensajeExito != prev.mensajeExito) ||
+              (curr.mensajeError != null &&
+                  curr.mensajeError != prev.mensajeError),
+          listener: (context, state) {
+            final messenger = ScaffoldMessenger.of(context);
+            if (state.mensajeError != null) {
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(state.mensajeError!),
+                    backgroundColor: LactoColors.error,
+                  ),
+                );
+              context
+                  .read<EcosistemaRuralBloc>()
+                  .add(const LimpiarMensajeEcosistemaEvent());
+            } else if (state.mensajeExito != null) {
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(state.mensajeExito!),
+                    backgroundColor: LactoColors.azulTinta,
+                  ),
+                );
+              context
+                  .read<EcosistemaRuralBloc>()
+                  .add(const LimpiarMensajeEcosistemaEvent());
+            }
+          },
+        ),
       ],
       child: BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
         builder: (context, gState) {
@@ -284,7 +369,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   },
                 ),
                 Expanded(
-                  child: _cuerpoPara(perfil, tabIndex),
+                  child: _cuerpoPara(context, perfil, tabIndex),
                 ),
               ],
             ),

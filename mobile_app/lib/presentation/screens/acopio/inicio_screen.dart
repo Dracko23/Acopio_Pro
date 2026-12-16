@@ -95,7 +95,7 @@ class InicioScreen extends StatelessWidget {
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFD1FAE5),
+                                color: Color(0xFFE7DFCF),
                                 fontFeatures: AppTheme.cifras,
                               ),
                             ),
@@ -108,8 +108,8 @@ class InicioScreen extends StatelessWidget {
                               : Icons.cloud_upload_outlined,
                           size: 18,
                           color: acopioState.totalSinEnviar == 0
-                              ? const Color(0xFF6EE7B7)
-                              : const Color(0xFFFDE68A),
+                              ? LactoColors.verdeSuave
+                              : LactoColors.maiz,
                         ),
                       ],
                     ),
@@ -126,7 +126,7 @@ class InicioScreen extends StatelessWidget {
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12,
-                                  color: Color(0xFFD1FAE5),
+                                  color: Color(0xFFE7DFCF),
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -152,7 +152,7 @@ class InicioScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 11.5,
-                                color: Color(0xFFD1FAE5),
+                                color: Color(0xFFE7DFCF),
                               ),
                             ),
                             Text(
@@ -377,7 +377,7 @@ class InicioScreen extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10.5,
-              color: Color(0xFFA7F3D0),
+              color: LactoColors.maiz,
             ),
           ),
           const SizedBox(height: 2),

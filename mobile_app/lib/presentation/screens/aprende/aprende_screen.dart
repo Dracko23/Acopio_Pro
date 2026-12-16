@@ -313,7 +313,7 @@ class _AprendeScreenState extends State<AprendeScreen> {
             children: [
               const Text(
                 'Resultado mensual estimado',
-                style: TextStyle(fontSize: 12, color: Color(0xFFD1FAE5)),
+                style: TextStyle(fontSize: 12, color: Color(0xFFE7DFCF)),
               ),
               Text(
                 '${res.resultadoMensualEstimadoBs >= 0 ? '+' : ''}Bs ${res.resultadoMensualEstimadoBs.toStringAsFixed(2)} / mes',
@@ -450,7 +450,7 @@ class _AprendeScreenState extends State<AprendeScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 10.5, color: Color(0xFFA7F3D0)),
+          style: const TextStyle(fontSize: 10.5, color: LactoColors.maiz),
         ),
         Text(
           val,

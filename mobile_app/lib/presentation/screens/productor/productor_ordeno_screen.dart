@@ -15,148 +15,28 @@ class ProductorOrdenoScreen extends StatelessWidget {
     BuildContext context,
     String productorId,
   ) async {
-    final litrosCtrl = TextEditingController();
-    final vacasCtrl = TextEditingController(text: '10');
-    final obsCtrl = TextEditingController();
-    var turno = TurnoOrdeno.manana;
-    var destino = DestinoOrdeno.entregaPlanta;
-
-    final ok = await showModalBottomSheet<bool>(
+    final resultado = await showModalBottomSheet<_OrdenoFormResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Registrar ordeño diario',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<TurnoOrdeno>(
-                  segments: const [
-                    ButtonSegment(
-                      value: TurnoOrdeno.manana,
-                      label: Text('Mañana'),
-                      icon: Icon(Icons.wb_sunny_outlined, size: 16),
-                    ),
-                    ButtonSegment(
-                      value: TurnoOrdeno.tarde,
-                      label: Text('Tarde'),
-                      icon: Icon(Icons.nights_stay_outlined, size: 16),
-                    ),
-                  ],
-                  selected: {turno},
-                  onSelectionChanged: (s) => setModalState(() => turno = s.first),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('ordeno_litros_field'),
-                        controller: litrosCtrl,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: 'Litros obtenidos *',
-                          hintText: 'Ej. 78.5',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        key: const Key('ordeno_vacas_field'),
-                        controller: vacasCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Vacas ordeñadas',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<DestinoOrdeno>(
-                  isExpanded: true,
-                  initialValue: destino,
-                  decoration: const InputDecoration(
-                    labelText: '¿A dónde va esta leche?',
-                  ),
-                  items: DestinoOrdeno.values
-                      .map(
-                        (d) => DropdownMenuItem(
-                          value: d,
-                          child: Text(d.etiqueta, overflow: TextOverflow.ellipsis),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => destino = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: obsCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Observaciones (opcional)',
-                    hintText: 'Ej. Vaca nueva en lactancia, clima frío',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    key: const Key('btn_guardar_ordeno'),
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    child: const Text('Guardar ordeño offline'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => const _OrdenoModalForm(),
     );
 
-    if (ok == true && context.mounted) {
-      final litros =
-          double.tryParse(litrosCtrl.text.replaceAll(',', '.')) ?? 0;
-      final vacas = int.tryParse(vacasCtrl.text) ?? 0;
+    if (resultado != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             RegistrarOrdenoEvent(
               productorId: productorId,
               fechaUtc: DateTime.now().toUtc(),
-              turno: turno,
-              litros: litros,
-              vacasEnOrdeno: vacas,
-              destino: destino,
-              observaciones: obsCtrl.text,
+              turno: resultado.turno,
+              litros: resultado.litros,
+              vacasEnOrdeno: resultado.vacas,
+              destino: resultado.destino,
+              observaciones: resultado.observaciones,
             ),
           );
     }
-
-    litrosCtrl.dispose();
-    vacasCtrl.dispose();
-    obsCtrl.dispose();
   }
 
   @override
@@ -255,7 +135,7 @@ class ProductorOrdenoScreen extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: o.turno == TurnoOrdeno.manana
-                                      ? LactoColors.verdeSuave
+                                      ? LactoColors.maizSuave
                                       : LactoColors.terracotaSuave,
                                   borderRadius:
                                       BorderRadius.circular(LactoRadius.pill),
@@ -269,7 +149,7 @@ class ProductorOrdenoScreen extends StatelessWidget {
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                     color: o.turno == TurnoOrdeno.manana
-                                        ? LactoColors.verdeOscuro
+                                        ? LactoColors.azulTinta
                                         : LactoColors.terracota,
                                   ),
                                 ),
@@ -354,7 +234,7 @@ class ProductorOrdenoScreen extends StatelessWidget {
             fontFamily: AppTheme.fontFamily,
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: LactoColors.verdeOscuro,
+            color: LactoColors.azulTinta,
             fontFeatures: AppTheme.cifras,
           ),
         ),
@@ -376,6 +256,171 @@ class ProductorOrdenoScreen extends StatelessWidget {
           fontFamily: AppTheme.fontFamily,
           fontSize: 11.5,
           color: LactoColors.textoPrincipal,
+        ),
+      ),
+    );
+  }
+}
+
+class _OrdenoFormResult {
+  const _OrdenoFormResult({
+    required this.turno,
+    required this.litros,
+    required this.vacas,
+    required this.destino,
+    required this.observaciones,
+  });
+
+  final TurnoOrdeno turno;
+  final double litros;
+  final int vacas;
+  final DestinoOrdeno destino;
+  final String observaciones;
+}
+
+/// Modal StatefulWidget dueño de sus propios `TextEditingController`s:
+/// se liberan en `dispose()` únicamente al desmontarse por completo del Overlay.
+class _OrdenoModalForm extends StatefulWidget {
+  const _OrdenoModalForm();
+
+  @override
+  State<_OrdenoModalForm> createState() => _OrdenoModalFormState();
+}
+
+class _OrdenoModalFormState extends State<_OrdenoModalForm> {
+  final _litrosCtrl = TextEditingController();
+  final _vacasCtrl = TextEditingController(text: '10');
+  final _obsCtrl = TextEditingController();
+  TurnoOrdeno _turno = TurnoOrdeno.manana;
+  DestinoOrdeno _destino = DestinoOrdeno.entregaPlanta;
+
+  @override
+  void dispose() {
+    _litrosCtrl.dispose();
+    _vacasCtrl.dispose();
+    _obsCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Registrar ordeño diario',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: LactoColors.textoPrincipal,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<TurnoOrdeno>(
+              segments: const [
+                ButtonSegment(
+                  value: TurnoOrdeno.manana,
+                  label: Text('Mañana'),
+                  icon: Icon(Icons.wb_sunny_outlined, size: 16),
+                ),
+                ButtonSegment(
+                  value: TurnoOrdeno.tarde,
+                  label: Text('Tarde'),
+                  icon: Icon(Icons.nights_stay_outlined, size: 16),
+                ),
+              ],
+              selected: {_turno},
+              onSelectionChanged: (s) => setState(() => _turno = s.first),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('ordeno_litros_field'),
+                    controller: _litrosCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Litros obtenidos *',
+                      hintText: 'Ej. 78.5',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    key: const Key('ordeno_vacas_field'),
+                    controller: _vacasCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Vacas ordeñadas',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<DestinoOrdeno>(
+              isExpanded: true,
+              initialValue: _destino,
+              decoration: const InputDecoration(
+                labelText: '¿A dónde va esta leche?',
+              ),
+              items: DestinoOrdeno.values
+                  .map(
+                    (d) => DropdownMenuItem(
+                      value: d,
+                      child: Text(d.etiqueta, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _destino = v);
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _obsCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Observaciones (opcional)',
+                hintText: 'Ej. Vaca nueva en lactancia, clima frío',
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('btn_guardar_ordeno'),
+                onPressed: () {
+                  final litros =
+                      double.tryParse(_litrosCtrl.text.replaceAll(',', '.')) ??
+                          0;
+                  final vacas = int.tryParse(_vacasCtrl.text) ?? 0;
+                  Navigator.of(context).pop(
+                    _OrdenoFormResult(
+                      turno: _turno,
+                      litros: litros,
+                      vacas: vacas,
+                      destino: _destino,
+                      observaciones: _obsCtrl.text,
+                    ),
+                  );
+                },
+                child: const Text('Guardar ordeño offline'),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -45,7 +45,7 @@ class AcopiadorResumenScreen extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 12,
-                      color: Color(0xFFD1FAE5),
+                      color: Color(0xFFE7DFCF),
                     ),
                   ),
                   Text(
@@ -140,7 +140,7 @@ class AcopiadorResumenScreen extends StatelessWidget {
           style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 10.5,
-            color: Color(0xFFA7F3D0),
+            color: LactoColors.maiz,
           ),
         ),
         Text(

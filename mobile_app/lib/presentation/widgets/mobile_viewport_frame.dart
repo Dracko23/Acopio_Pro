@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Envuelve la aplicación en un marco móvil proporcionado (`440px`) cuando se
-/// ejecuta en pantallas anchas de escritorio/Linux, ocupando el 100 % natural
-/// en teléfonos Android (`360x800` / `412x915`).
+/// Envuelve la aplicación con una jerarquía de widgets **inmutable** entre
+/// resoluciones móviles y escritorio para que el `Navigator`/`Overlay` interno
+/// nunca sea desmontado ni reparentado al redimensionar la ventana
+/// (prevención estructural de `_dependents.isEmpty`).
 class MobileViewportFrame extends StatelessWidget {
   const MobileViewportFrame({super.key, required this.child});
 
@@ -16,72 +17,83 @@ class MobileViewportFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    if (size.width <= desktopBreakpoint) {
-      return child;
-    }
+    final isDesktop = size.width > desktopBreakpoint;
 
     return ColoredBox(
-      color: LactoColors.fondoEscritorio,
+      color: isDesktop ? LactoColors.fondoEscritorio : LactoColors.fondo,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+          padding: isDesktop
+              ? const EdgeInsets.symmetric(vertical: 14, horizontal: 16)
+              : EdgeInsets.zero,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: maxMobileWidth),
+            constraints: isDesktop
+                ? const BoxConstraints(maxWidth: maxMobileWidth)
+                : const BoxConstraints.expand(),
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: LactoColors.fondo,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: LactoColors.borde, width: 1.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: LactoColors.verdeOscuro.withValues(alpha: 0.1),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
+              decoration: isDesktop
+                  ? BoxDecoration(
+                      color: LactoColors.fondo,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: LactoColors.borde, width: 1.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              LactoColors.textoPrincipal.withValues(alpha: 0.1),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    )
+                  : const BoxDecoration(color: LactoColors.fondo),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(23),
+                borderRadius: isDesktop
+                    ? BorderRadius.circular(23)
+                    : BorderRadius.zero,
                 child: Column(
                   children: [
-                    Container(
-                      height: 30,
-                      width: double.infinity,
-                      color: LactoColors.verdeOscuro,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.eco_outlined,
-                            size: 13,
-                            color: Color(0xFFA7F3D0),
-                          ),
-                          SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'LactoRuta Tarija · Modo Offline-First',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppTheme.fontFamily,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                    if (isDesktop)
+                      Container(
+                        height: 30,
+                        width: double.infinity,
+                        color: LactoColors.azulTinta,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.landscape_outlined,
+                              size: 14,
+                              color: LactoColors.maiz,
+                            ),
+                            SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'LactoRuta Tarija · Tierra & Territorio',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: AppTheme.fontFamily,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
-                          ),
-                          Text(
-                            'SQLite + Sync',
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 10.5,
-                              color: Color(0xFFA7F3D0),
+                            Text(
+                              'Offline-First',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 10.5,
+                                color: LactoColors.maiz,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                    Expanded(
+                      key: const ValueKey<String>('mobile_viewport_child_slot'),
+                      child: child,
                     ),
-                    Expanded(child: child),
                   ],
                 ),
               ),

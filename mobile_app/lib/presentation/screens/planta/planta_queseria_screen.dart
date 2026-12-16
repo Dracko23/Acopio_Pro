@@ -12,324 +12,45 @@ class PlantaQueseriaScreen extends StatelessWidget {
   const PlantaQueseriaScreen({super.key});
 
   Future<void> _abrirNuevaElaboracion(BuildContext context) async {
-    var producto = TipoDerivadoLacteo.quesoCriollo;
-    final litrosCtrl = TextEditingController(text: '90');
-    final rendCtrl = TextEditingController(
-      text: producto.rendimientoRefLitrosPorUnidad.toStringAsFixed(1),
-    );
-    final obtenidaCtrl = TextEditingController(text: '10.0');
-    final mermasCtrl = TextEditingController(text: '0.3');
-    final costoLecheCtrl = TextEditingController(text: '342');
-    final cuajoCtrl = TextEditingController(text: '15');
-    final salCtrl = TextEditingController(text: '12');
-    final envasesCtrl = TextEditingController(text: '14');
-    final manoObraCtrl = TextEditingController(text: '45');
-    final energiaCtrl = TextEditingController(text: '20');
-    final precioVentaCtrl = TextEditingController(text: '44');
-    final notasCtrl = TextEditingController();
-
-    void recalcularEstimado() {
-      final litros = double.tryParse(litrosCtrl.text.replaceAll(',', '.')) ?? 0;
-      final rend = double.tryParse(rendCtrl.text.replaceAll(',', '.')) ?? 1;
-      if (litros > 0 && rend > 0) {
-        obtenidaCtrl.text = (litros / rend).toStringAsFixed(2);
-      }
-    }
-
-    final ok = await showModalBottomSheet<bool>(
+    final res = await showModalBottomSheet<_ElaboracionFormResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Registrar lote de quesería artesanal',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Los rendimientos (L/unidad) son configurables según tu medición real de taller.',
-                  style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<TipoDerivadoLacteo>(
-                  isExpanded: true,
-                  initialValue: producto,
-                  decoration: const InputDecoration(labelText: 'Derivado lácteo'),
-                  items: TipoDerivadoLacteo.values
-                      .map(
-                        (p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(p.etiqueta),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) {
-                      setModalState(() {
-                        producto = v;
-                        rendCtrl.text =
-                            v.rendimientoRefLitrosPorUnidad.toStringAsFixed(1);
-                        recalcularEstimado();
-                      });
-                    }
-                  },
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('ques_litros_field'),
-                        controller: litrosCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        onChanged: (_) => setModalState(recalcularEstimado),
-                        decoration:
-                            const InputDecoration(labelText: 'Leche usada (L) *'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: rendCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        onChanged: (_) => setModalState(recalcularEstimado),
-                        decoration: InputDecoration(
-                          labelText: 'Rend. ref. (L/${producto.unidad})',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('ques_obtenida_field'),
-                        controller: obtenidaCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: 'Obtenido (${producto.unidad}) *',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        key: const Key('ques_merma_field'),
-                        controller: mermasCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: 'Mermas (${producto.unidad})',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: costoLecheCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration:
-                            const InputDecoration(labelText: 'Costo leche (Bs)'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: cuajoCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Cuajo/cultivos (Bs)',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: salCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Sal/ingred. (Bs)',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: envasesCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration:
-                            const InputDecoration(labelText: 'Envases (Bs)'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: manoObraCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration:
-                            const InputDecoration(labelText: 'Mano obra (Bs)'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: energiaCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration:
-                            const InputDecoration(labelText: 'Gas/energía (Bs)'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  key: const Key('ques_precio_venta_field'),
-                  controller: precioVentaCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: 'Precio de venta (Bs/${producto.unidad}) *',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: notasCtrl,
-                  decoration: const InputDecoration(labelText: 'Notas del lote'),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    key: const Key('btn_guardar_elaboracion'),
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    child: const Text('Guardar lote e inventario'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => const _NuevaElaboracionModal(),
     );
 
-    if (ok == true && context.mounted) {
-      double p(TextEditingController c) =>
-          double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
+    if (res != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             RegistrarElaboracionQueseriaEvent(
-              producto: producto,
-              litrosLecheUsados: p(litrosCtrl),
-              cantidadObtenida: p(obtenidaCtrl),
-              costoLecheBs: p(costoLecheCtrl),
-              costoCuajoCultivosBs: p(cuajoCtrl),
-              costoSalIngredientesBs: p(salCtrl),
-              costoEnvasesBs: p(envasesCtrl),
-              costoManoObraBs: p(manoObraCtrl),
-              costoEnergiaGasBs: p(energiaCtrl),
-              mermasCantidad: p(mermasCtrl),
-              precioVentaUnitarioBs: p(precioVentaCtrl),
-              rendimientoConfigurado: p(rendCtrl),
-              notas: notasCtrl.text,
+              producto: res.producto,
+              litrosLecheUsados: res.litros,
+              cantidadObtenida: res.obtenida,
+              costoLecheBs: res.costoLeche,
+              costoCuajoCultivosBs: res.cuajo,
+              costoSalIngredientesBs: res.sal,
+              costoEnvasesBs: res.envases,
+              costoManoObraBs: res.manoObra,
+              costoEnergiaGasBs: res.energia,
+              mermasCantidad: res.mermas,
+              precioVentaUnitarioBs: res.precioVenta,
+              rendimientoConfigurado: res.rendimiento,
+              notas: res.notas,
             ),
           );
     }
-
-    litrosCtrl.dispose();
-    rendCtrl.dispose();
-    obtenidaCtrl.dispose();
-    mermasCtrl.dispose();
-    costoLecheCtrl.dispose();
-    cuajoCtrl.dispose();
-    salCtrl.dispose();
-    envasesCtrl.dispose();
-    manoObraCtrl.dispose();
-    energiaCtrl.dispose();
-    precioVentaCtrl.dispose();
-    notasCtrl.dispose();
   }
 
   Future<void> _registrarSalidaInventario(
     BuildContext context,
     ElaboracionQueseriaModel elab,
   ) async {
-    final cantCtrl = TextEditingController(text: '1.0');
-    final ok = await showDialog<bool>(
+    final cant = await showDialog<double>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Venta / salida · ${elab.producto.etiqueta}'),
-        content: TextField(
-          controller: cantCtrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText:
-                'Cantidad vendida (${elab.unidad}, disp. ${elab.inventarioDisponible.toStringAsFixed(1)})',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Descontar stock'),
-          ),
-        ],
-      ),
+      builder: (_) => _SalidaInventarioDialog(elab: elab),
     );
-    if (ok == true && context.mounted) {
-      final cant = double.tryParse(cantCtrl.text.replaceAll(',', '.')) ?? 0;
+    if (cant != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             DescontarInventarioQueseriaEvent(
               elaboracionId: elab.id,
@@ -337,7 +58,6 @@ class PlantaQueseriaScreen extends StatelessWidget {
             ),
           );
     }
-    cantCtrl.dispose();
   }
 
   @override
@@ -383,7 +103,8 @@ class PlantaQueseriaScreen extends StatelessWidget {
                   decoration: LactoDecor.card(),
                   child: const Text(
                     'Aún no hay lotes de quesería registrados. Toca «Nuevo lote» para calcular costo unitario y margen real.',
-                    style: TextStyle(fontSize: 13.5, color: LactoColors.grisNeutro),
+                    style:
+                        TextStyle(fontSize: 13.5, color: LactoColors.grisNeutro),
                   ),
                 )
               else
@@ -461,8 +182,8 @@ class PlantaQueseriaScreen extends StatelessWidget {
                   'Margen est.',
                   'Bs ${e.margenEstimadoBs.toStringAsFixed(2)}',
                   color: e.margenEstimadoBs >= 0
-                      ? LactoColors.verdeProductivo
-                      : LactoColors.error,
+                      ? LactoColors.verdeFuncional
+                      : LactoColors.rojoAlerta,
                 ),
               ),
             ],
@@ -483,7 +204,8 @@ class PlantaQueseriaScreen extends StatelessWidget {
     );
   }
 
-  Widget _dato(String label, String val, {Color color = LactoColors.textoPrincipal}) {
+  Widget _dato(String label, String val,
+      {Color color = LactoColors.textoPrincipal}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -499,6 +221,370 @@ class PlantaQueseriaScreen extends StatelessWidget {
             color: color,
             fontFeatures: AppTheme.cifras,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ElaboracionFormResult {
+  const _ElaboracionFormResult({
+    required this.producto,
+    required this.litros,
+    required this.rendimiento,
+    required this.obtenida,
+    required this.mermas,
+    required this.costoLeche,
+    required this.cuajo,
+    required this.sal,
+    required this.envases,
+    required this.manoObra,
+    required this.energia,
+    required this.precioVenta,
+    required this.notas,
+  });
+
+  final TipoDerivadoLacteo producto;
+  final double litros;
+  final double rendimiento;
+  final double obtenida;
+  final double mermas;
+  final double costoLeche;
+  final double cuajo;
+  final double sal;
+  final double envases;
+  final double manoObra;
+  final double energia;
+  final double precioVenta;
+  final String notas;
+}
+
+class _NuevaElaboracionModal extends StatefulWidget {
+  const _NuevaElaboracionModal();
+
+  @override
+  State<_NuevaElaboracionModal> createState() => _NuevaElaboracionModalState();
+}
+
+class _NuevaElaboracionModalState extends State<_NuevaElaboracionModal> {
+  TipoDerivadoLacteo _producto = TipoDerivadoLacteo.quesoCriollo;
+  final _litrosCtrl = TextEditingController(text: '90');
+  late final TextEditingController _rendCtrl;
+  final _obtenidaCtrl = TextEditingController(text: '10.0');
+  final _mermasCtrl = TextEditingController(text: '0.3');
+  final _costoLecheCtrl = TextEditingController(text: '342');
+  final _cuajoCtrl = TextEditingController(text: '15');
+  final _salCtrl = TextEditingController(text: '12');
+  final _envasesCtrl = TextEditingController(text: '14');
+  final _manoObraCtrl = TextEditingController(text: '45');
+  final _energiaCtrl = TextEditingController(text: '20');
+  final _precioVentaCtrl = TextEditingController(text: '44');
+  final _notasCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _rendCtrl = TextEditingController(
+      text: _producto.rendimientoRefLitrosPorUnidad.toStringAsFixed(1),
+    );
+  }
+
+  @override
+  void dispose() {
+    _litrosCtrl.dispose();
+    _rendCtrl.dispose();
+    _obtenidaCtrl.dispose();
+    _mermasCtrl.dispose();
+    _costoLecheCtrl.dispose();
+    _cuajoCtrl.dispose();
+    _salCtrl.dispose();
+    _envasesCtrl.dispose();
+    _manoObraCtrl.dispose();
+    _energiaCtrl.dispose();
+    _precioVentaCtrl.dispose();
+    _notasCtrl.dispose();
+    super.dispose();
+  }
+
+  void _recalcular() {
+    final litros = double.tryParse(_litrosCtrl.text.replaceAll(',', '.')) ?? 0;
+    final rend = double.tryParse(_rendCtrl.text.replaceAll(',', '.')) ?? 1;
+    if (litros > 0 && rend > 0) {
+      _obtenidaCtrl.text = (litros / rend).toStringAsFixed(2);
+    }
+  }
+
+  double _p(TextEditingController c) =>
+      double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Registrar lote de quesería artesanal',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Los rendimientos (L/unidad) son configurables según tu medición real de taller.',
+              style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<TipoDerivadoLacteo>(
+              isExpanded: true,
+              initialValue: _producto,
+              decoration: const InputDecoration(labelText: 'Derivado lácteo'),
+              items: TipoDerivadoLacteo.values
+                  .map(
+                    (p) => DropdownMenuItem(value: p, child: Text(p.etiqueta)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  setState(() {
+                    _producto = v;
+                    _rendCtrl.text =
+                        v.rendimientoRefLitrosPorUnidad.toStringAsFixed(1);
+                    _recalcular();
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('ques_litros_field'),
+                    controller: _litrosCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(_recalcular),
+                    decoration:
+                        const InputDecoration(labelText: 'Leche usada (L) *'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _rendCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(_recalcular),
+                    decoration: InputDecoration(
+                      labelText: 'Rend. ref. (L/${_producto.unidad})',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('ques_obtenida_field'),
+                    controller: _obtenidaCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: 'Obtenido (${_producto.unidad}) *',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    key: const Key('ques_merma_field'),
+                    controller: _mermasCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: 'Mermas (${_producto.unidad})',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _costoLecheCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'Costo leche (Bs)'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _cuajoCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Cuajo/cultivos (Bs)',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _salCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'Sal/ingred. (Bs)'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _envasesCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'Envases (Bs)'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _manoObraCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'Mano obra (Bs)'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _energiaCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'Gas/energía (Bs)'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('ques_precio_venta_field'),
+              controller: _precioVentaCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Precio de venta (Bs/${_producto.unidad}) *',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _notasCtrl,
+              decoration: const InputDecoration(labelText: 'Notas del lote'),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('btn_guardar_elaboracion'),
+                onPressed: () {
+                  Navigator.of(context).pop(
+                    _ElaboracionFormResult(
+                      producto: _producto,
+                      litros: _p(_litrosCtrl),
+                      rendimiento: _p(_rendCtrl),
+                      obtenida: _p(_obtenidaCtrl),
+                      mermas: _p(_mermasCtrl),
+                      costoLeche: _p(_costoLecheCtrl),
+                      cuajo: _p(_cuajoCtrl),
+                      sal: _p(_salCtrl),
+                      envases: _p(_envasesCtrl),
+                      manoObra: _p(_manoObraCtrl),
+                      energia: _p(_energiaCtrl),
+                      precioVenta: _p(_precioVentaCtrl),
+                      notas: _notasCtrl.text,
+                    ),
+                  );
+                },
+                child: const Text('Guardar lote e inventario'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SalidaInventarioDialog extends StatefulWidget {
+  const _SalidaInventarioDialog({required this.elab});
+  final ElaboracionQueseriaModel elab;
+
+  @override
+  State<_SalidaInventarioDialog> createState() =>
+      _SalidaInventarioDialogState();
+}
+
+class _SalidaInventarioDialogState extends State<_SalidaInventarioDialog> {
+  final _cantCtrl = TextEditingController(text: '1.0');
+
+  @override
+  void dispose() {
+    _cantCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Venta / salida · ${widget.elab.producto.etiqueta}'),
+      content: TextField(
+        controller: _cantCtrl,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText:
+              'Cantidad vendida (${widget.elab.unidad}, disp. ${widget.elab.inventarioDisponible.toStringAsFixed(1)})',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final cant =
+                double.tryParse(_cantCtrl.text.replaceAll(',', '.')) ?? 0;
+            Navigator.of(context).pop(cant);
+          },
+          child: const Text('Descontar stock'),
         ),
       ],
     );

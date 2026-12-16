@@ -25,6 +25,7 @@ class PerfilHeaderBar extends StatelessWidget {
         PerfilUsuario.acopiador => Icons.local_shipping_outlined,
         PerfilUsuario.plantaQueseria => Icons.storefront_outlined,
         PerfilUsuario.aprende => Icons.menu_book_outlined,
+        PerfilUsuario.ecosistemaRural => Icons.groups_outlined,
       };
 
   void _abrirSelectorPerfil(BuildContext context) {
@@ -65,7 +66,7 @@ class PerfilHeaderBar extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Material(
                     color: p == perfilActivo
-                        ? LactoColors.verdeSuave
+                        ? LactoColors.azulTintaSuave
                         : LactoColors.superficie,
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
@@ -81,7 +82,7 @@ class PerfilHeaderBar extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: p == perfilActivo
-                                ? LactoColors.verdeOscuro
+                                ? LactoColors.azulTinta
                                 : LactoColors.borde,
                             width: p == perfilActivo ? 1.5 : 1,
                           ),
@@ -93,7 +94,7 @@ class PerfilHeaderBar extends StatelessWidget {
                               height: 40,
                               decoration: BoxDecoration(
                                 color: p == perfilActivo
-                                    ? LactoColors.verdeOscuro
+                                    ? LactoColors.azulTinta
                                     : LactoColors.neutroSuave,
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -102,7 +103,7 @@ class PerfilHeaderBar extends StatelessWidget {
                                 size: 20,
                                 color: p == perfilActivo
                                     ? Colors.white
-                                    : LactoColors.verdeOscuro,
+                                    : LactoColors.azulTinta,
                               ),
                             ),
                             const SizedBox(width: 12),

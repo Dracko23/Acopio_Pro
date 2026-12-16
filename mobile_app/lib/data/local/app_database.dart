@@ -538,6 +538,109 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_pagos_liq ON movimientos_pago (liquidacion_id);',
           );
+          // Tablas V4: Comunidad Rural, Territorio/Clima, Cumplimiento Normativo y Asistente
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS comunidad_publicaciones (
+              id TEXT PRIMARY KEY,
+              titulo TEXT NOT NULL,
+              municipio TEXT NOT NULL,
+              comunidad TEXT NOT NULL,
+              categoria TEXT NOT NULL,
+              tipo_explotacion TEXT NOT NULL,
+              especie TEXT NOT NULL,
+              raza TEXT NOT NULL,
+              temporada TEXT NOT NULL,
+              problema TEXT NOT NULL,
+              solucion_propuesta TEXT NOT NULL,
+              resultado_observado TEXT NOT NULL,
+              autor_alias TEXT NOT NULL,
+              procedencia TEXT NOT NULL,
+              votos_utiles INTEGER NOT NULL DEFAULT 0,
+              es_favorito INTEGER NOT NULL DEFAULT 0,
+              reportada_moderacion INTEGER NOT NULL DEFAULT 0,
+              motivo_reporte TEXT NOT NULL DEFAULT '',
+              es_oculta_por_moderacion INTEGER NOT NULL DEFAULT 0,
+              fecha_utc INTEGER NOT NULL,
+              foto_referencia TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS comunidad_respuestas (
+              id TEXT PRIMARY KEY,
+              publicacion_id TEXT NOT NULL REFERENCES comunidad_publicaciones(id) ON DELETE CASCADE,
+              autor_alias TEXT NOT NULL,
+              procedencia TEXT NOT NULL,
+              contenido TEXT NOT NULL,
+              fecha_utc INTEGER NOT NULL,
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS recursos_predio (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              municipio TEXT NOT NULL,
+              comunidad TEXT NOT NULL,
+              area_productiva_ha REAL NOT NULL,
+              fuente_agua TEXT NOT NULL,
+              estado_agua TEXT NOT NULL,
+              dias_reserva_forraje INTEGER NOT NULL,
+              cultivos_forraje TEXT NOT NULL,
+              reservas_alimento_kg REAL NOT NULL,
+              costo_diesel_transporte_bs_mes REAL NOT NULL,
+              fecha_utc INTEGER NOT NULL,
+              notas TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS incidencias_climaticas (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              municipio TEXT NOT NULL,
+              tipo TEXT NOT NULL,
+              origen TEXT NOT NULL,
+              descripcion TEXT NOT NULL,
+              perdida_estimada_bs REAL NOT NULL DEFAULT 0,
+              fecha_evento_utc INTEGER NOT NULL,
+              vigente INTEGER NOT NULL DEFAULT 1,
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS documentos_cumplimiento (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              tipo_documento TEXT NOT NULL,
+              codigo_referencia TEXT NOT NULL,
+              autoridad TEXT NOT NULL,
+              estado_declarado TEXT NOT NULL,
+              fecha_emision_utc INTEGER NOT NULL,
+              fecha_vencimiento_utc INTEGER,
+              observaciones TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS preferencias_asistente (
+              id TEXT PRIMARY KEY,
+              consentimiento_analitica INTEGER NOT NULL DEFAULT 0,
+              actualizado_ms INTEGER NOT NULL
+            );
+          ''');
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_comunidad_cat_mun ON comunidad_publicaciones (categoria, municipio);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_comunidad_resp_pub ON comunidad_respuestas (publicacion_id);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_recursos_prod ON recursos_predio (productor_id, fecha_utc);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_docs_prod ON documentos_cumplimiento (productor_id);',
+          );
           await DatabaseSeeder.seedIfNeeded(this);
         },
       );

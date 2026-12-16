@@ -1,11 +1,13 @@
 import '../../data/local/app_database.dart';
 import '../../data/repositories/acopio_repository_impl.dart';
+import '../../data/repositories/ecosistema_rural_repository_impl.dart';
 import '../../data/repositories/gestion_ganadera_repository_impl.dart';
 import '../../data/repositories/queseria_repository_impl.dart';
 import '../../data/repositories/recall_repository_impl.dart';
 import '../../data/services/importacion_planilla_service.dart';
 import '../../data/services/sincronizacion_stream_service.dart';
 import '../../domain/repositories/acopio_repository.dart';
+import '../../domain/repositories/ecosistema_rural_repository.dart';
 import '../../domain/repositories/gestion_ganadera_repository.dart';
 import '../../domain/repositories/importacion_repository.dart';
 import '../../domain/repositories/queseria_repository.dart';
@@ -18,6 +20,9 @@ class DataModule {
   DataModule._();
 
   static AppDatabase createDatabase() => AppDatabase();
+
+  static Future<void> closeDatabase(Object database) =>
+      (database as AppDatabase).close();
 
   static AcopioRepository provideAcopioRepository(Object database) =>
       AcopioRepositoryImpl(database: database as AppDatabase);
@@ -32,6 +37,11 @@ class DataModule {
     Object database,
   ) =>
       GestionGanaderaRepositoryImpl(database: database as AppDatabase);
+
+  static EcosistemaRuralRepository provideEcosistemaRuralRepository(
+    Object database,
+  ) =>
+      EcosistemaRuralRepositoryImpl(database: database as AppDatabase);
 
   static ImportacionRepository provideImportacionRepository(Object database) =>
       ImportacionPlanillaService(database: database as AppDatabase);

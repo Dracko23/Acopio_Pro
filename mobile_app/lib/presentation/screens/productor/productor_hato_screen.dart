@@ -11,295 +11,66 @@ import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 class ProductorHatoScreen extends StatelessWidget {
   const ProductorHatoScreen({super.key});
 
-  static const _razas = ['Holstein', 'Jersey', 'Criollo', 'Pardo Suizo'];
-
   Future<void> _abrirNuevoAnimal(
     BuildContext context,
     String productorId,
   ) async {
-    final codigoCtrl = TextEditingController();
-    final nombreCtrl = TextEditingController();
-    final edadMesesCtrl = TextEditingController(text: '36');
-    final prodCtrl = TextEditingController();
-    final partosCtrl = TextEditingController(text: '1');
-    final notasCtrl = TextEditingController();
-    var raza = _razas.first;
-    var estado = EstadoProductivoAnimal.enOrdeno;
-
-    final ok = await showModalBottomSheet<bool>(
+    final res = await showModalBottomSheet<_AnimalFormResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Registrar animal en el hato',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('animal_codigo_field'),
-                        controller: codigoCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Código / Arete *',
-                          hintText: 'Ej. TJ-05',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        key: const Key('animal_nombre_field'),
-                        controller: nombreCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre *',
-                          hintText: 'Ej. Lucero',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: raza,
-                  decoration: const InputDecoration(labelText: 'Raza'),
-                  items: _razas
-                      .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => raza = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<EstadoProductivoAnimal>(
-                  isExpanded: true,
-                  initialValue: estado,
-                  decoration:
-                      const InputDecoration(labelText: 'Estado productivo'),
-                  items: EstadoProductivoAnimal.values
-                      .map(
-                        (e) => DropdownMenuItem(
-                          value: e,
-                          child: Text(e.etiqueta),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => estado = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: edadMesesCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Edad aprox. (meses)',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: partosCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Partos',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: prodCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Litros/día individual (opcional)',
-                    hintText: 'Puedes dejarlo vacío',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: notasCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Notas (opcional)',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    key: const Key('btn_guardar_animal'),
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    child: const Text('Guardar animal'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => const _AnimalModalForm(),
     );
 
-    if (ok == true && context.mounted) {
-      final meses = int.tryParse(edadMesesCtrl.text) ?? 24;
-      final prodInd = prodCtrl.text.trim().isEmpty
-          ? null
-          : double.tryParse(prodCtrl.text.replaceAll(',', '.'));
+    if (res != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             RegistrarAnimalEvent(
               productorId: productorId,
-              codigoIdentificacion: codigoCtrl.text,
-              nombre: nombreCtrl.text,
-              raza: raza,
+              codigoIdentificacion: res.codigo,
+              nombre: res.nombre,
+              raza: res.raza,
               fechaNacimientoUtc: DateTime.now()
                   .toUtc()
-                  .subtract(Duration(days: meses * 30)),
-              estadoProductivo: estado,
-              produccionIndividualLitros: prodInd,
-              totalPartos: int.tryParse(partosCtrl.text) ?? 0,
-              notas: notasCtrl.text,
+                  .subtract(Duration(days: res.edadMeses * 30)),
+              estadoProductivo: res.estado,
+              produccionIndividualLitros: res.produccionIndividual,
+              totalPartos: res.partos,
+              notas: res.notas,
             ),
           );
     }
-
-    codigoCtrl.dispose();
-    nombreCtrl.dispose();
-    edadMesesCtrl.dispose();
-    prodCtrl.dispose();
-    partosCtrl.dispose();
-    notasCtrl.dispose();
   }
 
   Future<void> _abrirNuevoEventoSanitario(
     BuildContext context,
     AnimalHatoModel animal,
   ) async {
-    final descCtrl = TextEditingController();
-    final diasProxCtrl = TextEditingController(text: '30');
-    var tipo = TipoEventoSanitario.vacunacion;
-
-    final ok = await showModalBottomSheet<bool>(
+    final res = await showModalBottomSheet<_EventoFormResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Evento sanitario · ${animal.nombre} (${animal.codigoIdentificacion})',
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<TipoEventoSanitario>(
-                  isExpanded: true,
-                  initialValue: tipo,
-                  decoration: const InputDecoration(labelText: 'Tipo de evento'),
-                  items: TipoEventoSanitario.values
-                      .map(
-                        (t) => DropdownMenuItem(
-                          value: t,
-                          child: Text(t.etiqueta),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => tipo = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: descCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Detalle (vacuna, CMT, parto o tratamiento) *',
-                    hintText: 'Ej. Prueba CMT negativa en los 4 cuartos',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: diasProxCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Recordar próximo control en (días, opcional)',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    child: const Text('Guardar evento sanitario'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => _EventoSanitarioModalForm(animal: animal),
     );
 
-    if (ok == true && context.mounted) {
-      final diasProx = int.tryParse(diasProxCtrl.text);
+    if (res != null && context.mounted) {
       final ahora = DateTime.now().toUtc();
       context.read<GestionGanaderaBloc>().add(
             RegistrarEventoSanitarioEvent(
               animalId: animal.id,
               productorId: animal.productorId,
-              tipo: tipo,
+              tipo: res.tipo,
               fechaUtc: ahora,
-              proximoEventoUtc: (diasProx != null && diasProx > 0)
-                  ? ahora.add(Duration(days: diasProx))
+              proximoEventoUtc: res.diasProximo != null && res.diasProximo! > 0
+                  ? ahora.add(Duration(days: res.diasProximo!))
                   : null,
-              descripcion: descCtrl.text,
+              descripcion: res.descripcion,
             ),
           );
     }
-
-    descCtrl.dispose();
-    diasProxCtrl.dispose();
   }
 
   @override
@@ -440,7 +211,7 @@ class ProductorHatoScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: esOrdeno
                       ? LactoColors.verdeSuave
-                      : LactoColors.terracotaSuave,
+                      : LactoColors.maizSuave,
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
@@ -450,8 +221,8 @@ class ProductorHatoScreen extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: esOrdeno
-                        ? LactoColors.verdeProductivo
-                        : LactoColors.terracota,
+                        ? LactoColors.verdeFuncional
+                        : LactoColors.maizTexto,
                   ),
                 ),
               ),
@@ -465,7 +236,7 @@ class ProductorHatoScreen extends StatelessWidget {
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: LactoColors.verdeOscuro,
+                color: LactoColors.azulTinta,
                 fontFeatures: AppTheme.cifras,
               ),
             ),
@@ -517,11 +288,316 @@ class ProductorHatoScreen extends StatelessWidget {
             fontFamily: AppTheme.fontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: LactoColors.verdeOscuro,
+            color: LactoColors.azulTinta,
             fontFeatures: AppTheme.cifras,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _AnimalFormResult {
+  const _AnimalFormResult({
+    required this.codigo,
+    required this.nombre,
+    required this.raza,
+    required this.estado,
+    required this.edadMeses,
+    required this.partos,
+    this.produccionIndividual,
+    required this.notas,
+  });
+
+  final String codigo;
+  final String nombre;
+  final String raza;
+  final EstadoProductivoAnimal estado;
+  final int edadMeses;
+  final int partos;
+  final double? produccionIndividual;
+  final String notas;
+}
+
+class _AnimalModalForm extends StatefulWidget {
+  const _AnimalModalForm();
+
+  @override
+  State<_AnimalModalForm> createState() => _AnimalModalFormState();
+}
+
+class _AnimalModalFormState extends State<_AnimalModalForm> {
+  static const _razas = ['Holstein', 'Jersey', 'Criollo', 'Pardo Suizo'];
+
+  final _codigoCtrl = TextEditingController();
+  final _nombreCtrl = TextEditingController();
+  final _edadMesesCtrl = TextEditingController(text: '36');
+  final _prodCtrl = TextEditingController();
+  final _partosCtrl = TextEditingController(text: '1');
+  final _notasCtrl = TextEditingController();
+  String _raza = _razas.first;
+  EstadoProductivoAnimal _estado = EstadoProductivoAnimal.enOrdeno;
+
+  @override
+  void dispose() {
+    _codigoCtrl.dispose();
+    _nombreCtrl.dispose();
+    _edadMesesCtrl.dispose();
+    _prodCtrl.dispose();
+    _partosCtrl.dispose();
+    _notasCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Registrar animal en el hato',
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: LactoColors.textoPrincipal,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('animal_codigo_field'),
+                    controller: _codigoCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Código / Arete *',
+                      hintText: 'Ej. TJ-05',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    key: const Key('animal_nombre_field'),
+                    controller: _nombreCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre *',
+                      hintText: 'Ej. Lucero',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: _raza,
+              decoration: const InputDecoration(labelText: 'Raza'),
+              items: _razas
+                  .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _raza = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<EstadoProductivoAnimal>(
+              isExpanded: true,
+              initialValue: _estado,
+              decoration: const InputDecoration(labelText: 'Estado productivo'),
+              items: EstadoProductivoAnimal.values
+                  .map(
+                    (e) => DropdownMenuItem(value: e, child: Text(e.etiqueta)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _estado = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _edadMesesCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration:
+                        const InputDecoration(labelText: 'Edad aprox. (meses)'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _partosCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Partos'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _prodCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Litros/día individual (opcional)',
+                hintText: 'Puedes dejarlo vacío',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _notasCtrl,
+              decoration: const InputDecoration(labelText: 'Notas (opcional)'),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('btn_guardar_animal'),
+                onPressed: () {
+                  final prodInd = _prodCtrl.text.trim().isEmpty
+                      ? null
+                      : double.tryParse(_prodCtrl.text.replaceAll(',', '.'));
+                  Navigator.of(context).pop(
+                    _AnimalFormResult(
+                      codigo: _codigoCtrl.text,
+                      nombre: _nombreCtrl.text,
+                      raza: _raza,
+                      estado: _estado,
+                      edadMeses: int.tryParse(_edadMesesCtrl.text) ?? 24,
+                      partos: int.tryParse(_partosCtrl.text) ?? 0,
+                      produccionIndividual: prodInd,
+                      notas: _notasCtrl.text,
+                    ),
+                  );
+                },
+                child: const Text('Guardar animal'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EventoFormResult {
+  const _EventoFormResult({
+    required this.tipo,
+    required this.descripcion,
+    this.diasProximo,
+  });
+
+  final TipoEventoSanitario tipo;
+  final String descripcion;
+  final int? diasProximo;
+}
+
+class _EventoSanitarioModalForm extends StatefulWidget {
+  const _EventoSanitarioModalForm({required this.animal});
+
+  final AnimalHatoModel animal;
+
+  @override
+  State<_EventoSanitarioModalForm> createState() =>
+      _EventoSanitarioModalFormState();
+}
+
+class _EventoSanitarioModalFormState extends State<_EventoSanitarioModalForm> {
+  final _descCtrl = TextEditingController();
+  final _diasProxCtrl = TextEditingController(text: '30');
+  TipoEventoSanitario _tipo = TipoEventoSanitario.vacunacion;
+
+  @override
+  void dispose() {
+    _descCtrl.dispose();
+    _diasProxCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Evento sanitario · ${widget.animal.nombre} (${widget.animal.codigoIdentificacion})',
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: LactoColors.textoPrincipal,
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<TipoEventoSanitario>(
+              isExpanded: true,
+              initialValue: _tipo,
+              decoration: const InputDecoration(labelText: 'Tipo de evento'),
+              items: TipoEventoSanitario.values
+                  .map(
+                    (t) => DropdownMenuItem(value: t, child: Text(t.etiqueta)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _tipo = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _descCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Detalle (vacuna, CMT, parto o tratamiento) *',
+                hintText: 'Ej. Prueba CMT negativa en los 4 cuartos',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _diasProxCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Recordar próximo control en (días, opcional)',
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(context).pop(
+                    _EventoFormResult(
+                      tipo: _tipo,
+                      descripcion: _descCtrl.text,
+                      diasProximo: int.tryParse(_diasProxCtrl.text),
+                    ),
+                  );
+                },
+                child: const Text('Guardar evento sanitario'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

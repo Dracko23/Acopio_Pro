@@ -95,6 +95,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('simulador_resultado_mensual')), findsOneWidget);
 
+    // -------------------------------------------------------------------------
+    // ESPACIO V4: COMUNIDAD Y TERRITORIO (Comunidad, Asistente, Territorio, Docs)
+    // -------------------------------------------------------------------------
+    await tester.tap(find.byKey(const Key('perfil_selector_btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('perfil_option_ecosistema_rural')));
+    await tester.pumpAndSettle();
+    expect(find.text('Comunidad Rural de Tarija'), findsOneWidget);
+
+    await tester.tap(find.text('Asistente'));
+    await tester.pumpAndSettle();
+    expect(find.text('Asistente Rural Inteligente'), findsOneWidget);
+    expect(find.byKey(const Key('switch_consentimiento_analitica')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('switch_consentimiento_analitica')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Territorio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Territorio, Agua y Forraje'), findsOneWidget);
+
+    await tester.tap(find.text('Documentos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mis Documentos y Normativa'), findsOneWidget);
+
     // Cambio a Modo Operativo Real desde la cabecera
     await tester.tap(find.byKey(const Key('modo_operacion_btn')));
     await tester.pumpAndSettle();

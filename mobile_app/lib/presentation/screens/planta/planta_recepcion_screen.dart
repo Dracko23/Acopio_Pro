@@ -15,172 +15,49 @@ class PlantaRecepcionScreen extends StatelessWidget {
     BuildContext context,
     CatalogoCompradorModel comp,
   ) async {
-    final tarifaCtrl =
-        TextEditingController(text: comp.tarifaReferenciaBs.toStringAsFixed(2));
-    final criteriosCtrl =
-        TextEditingController(text: comp.criteriosCalidad.join('\n'));
-
-    final ok = await showModalBottomSheet<bool>(
+    final res = await showModalBottomSheet<_TarifaResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Configurar comprador · ${comp.nombre}',
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Solo aplica a entregas futuras; las liquidaciones anteriores conservan su precio pactado.',
-                style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: tarifaCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Precio de referencia vigente (Bs/L)',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: criteriosCtrl,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Criterios de recepción (uno por línea)',
-                ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text('Guardar configuración'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => _EditarTarifaModal(comp: comp),
     );
 
-    if (ok == true && context.mounted) {
-      final nuevaTarifa =
-          double.tryParse(tarifaCtrl.text.replaceAll(',', '.')) ?? 0;
-      final criterios = criteriosCtrl.text
-          .split('\n')
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
+    if (res != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             ActualizarTarifaCompradorEvent(
               compradorId: comp.id,
-              nuevaTarifaBs: nuevaTarifa,
-              criteriosCalidad: criterios,
+              nuevaTarifaBs: res.tarifa,
+              criteriosCalidad: res.criterios,
             ),
           );
     }
-
-    tarifaCtrl.dispose();
-    criteriosCtrl.dispose();
   }
 
   Future<void> _registrarDesembolso(
     BuildContext context,
     LiquidacionEntregaModel liq,
   ) async {
-    final montoCtrl =
-        TextEditingController(text: liq.saldoPendienteBs.toStringAsFixed(2));
-    final refCtrl = TextEditingController();
-
-    final ok = await showModalBottomSheet<bool>(
+    final res = await showModalBottomSheet<_DesembolsoResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Registrar pago a ${liq.productorNombre}',
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: montoCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText:
-                    'Monto a pagar (máx. Bs ${liq.saldoPendienteBs.toStringAsFixed(2)})',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: refCtrl,
-              decoration: const InputDecoration(
-                labelText: 'N.° de comprobante / transferencia *',
-                hintText: 'Ej. TRF-PLANTA-102',
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Emitir pago con respaldo'),
-              ),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _DesembolsoModal(liq: liq),
     );
 
-    if (ok == true && context.mounted) {
-      final monto = double.tryParse(montoCtrl.text.replaceAll(',', '.')) ?? 0;
+    if (res != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             RegistrarMovimientoPagoEvent(
               liquidacionId: liq.id,
-              montoBs: monto,
+              montoBs: res.monto,
               metodoPago: 'Liquidación de planta',
-              referenciaComprobante: refCtrl.text,
+              referenciaComprobante: res.referencia,
             ),
           );
     }
-
-    montoCtrl.dispose();
-    refCtrl.dispose();
   }
 
   @override
@@ -247,7 +124,7 @@ class PlantaRecepcionScreen extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.verdeOscuro,
+                      color: LactoColors.azulTinta,
                     ),
                   ),
                 ],
@@ -318,7 +195,8 @@ class PlantaRecepcionScreen extends StatelessWidget {
                 decoration: LactoDecor.card(),
                 child: const Text(
                   'No existen liquidaciones pendientes por cancelar.',
-                  style: TextStyle(fontSize: 13, color: LactoColors.grisNeutro),
+                  style:
+                      TextStyle(fontSize: 13, color: LactoColors.grisNeutro),
                 ),
               )
             else
@@ -382,7 +260,8 @@ class PlantaRecepcionScreen extends StatelessWidget {
                             const SizedBox(width: 8),
                           Expanded(
                             child: FilledButton(
-                              onPressed: () => _registrarDesembolso(context, liq),
+                              onPressed: () =>
+                                  _registrarDesembolso(context, liq),
                               child: const Text('Registrar abono'),
                             ),
                           ),
@@ -394,6 +273,202 @@ class PlantaRecepcionScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _TarifaResult {
+  const _TarifaResult(this.tarifa, this.criterios);
+  final double tarifa;
+  final List<String> criterios;
+}
+
+class _EditarTarifaModal extends StatefulWidget {
+  const _EditarTarifaModal({required this.comp});
+  final CatalogoCompradorModel comp;
+
+  @override
+  State<_EditarTarifaModal> createState() => _EditarTarifaModalState();
+}
+
+class _EditarTarifaModalState extends State<_EditarTarifaModal> {
+  late final TextEditingController _tarifaCtrl;
+  late final TextEditingController _criteriosCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _tarifaCtrl = TextEditingController(
+      text: widget.comp.tarifaReferenciaBs.toStringAsFixed(2),
+    );
+    _criteriosCtrl = TextEditingController(
+      text: widget.comp.criteriosCalidad.join('\n'),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tarifaCtrl.dispose();
+    _criteriosCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Configurar comprador · ${widget.comp.nombre}',
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Solo aplica a entregas futuras; las liquidaciones anteriores conservan su precio pactado.',
+              style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _tarifaCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Precio de referencia vigente (Bs/L)',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _criteriosCtrl,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Criterios de recepción (uno por línea)',
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  final nuevaTarifa =
+                      double.tryParse(_tarifaCtrl.text.replaceAll(',', '.')) ??
+                          0;
+                  final criterios = _criteriosCtrl.text
+                      .split('\n')
+                      .map((e) => e.trim())
+                      .where((e) => e.isNotEmpty)
+                      .toList();
+                  Navigator.of(context).pop(_TarifaResult(nuevaTarifa, criterios));
+                },
+                child: const Text('Guardar configuración'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DesembolsoResult {
+  const _DesembolsoResult(this.monto, this.referencia);
+  final double monto;
+  final String referencia;
+}
+
+class _DesembolsoModal extends StatefulWidget {
+  const _DesembolsoModal({required this.liq});
+  final LiquidacionEntregaModel liq;
+
+  @override
+  State<_DesembolsoModal> createState() => _DesembolsoModalState();
+}
+
+class _DesembolsoModalState extends State<_DesembolsoModal> {
+  late final TextEditingController _montoCtrl;
+  final _refCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _montoCtrl = TextEditingController(
+      text: widget.liq.saldoPendienteBs.toStringAsFixed(2),
+    );
+  }
+
+  @override
+  void dispose() {
+    _montoCtrl.dispose();
+    _refCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Registrar pago a ${widget.liq.productorNombre}',
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 16.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _montoCtrl,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText:
+                  'Monto a pagar (máx. Bs ${widget.liq.saldoPendienteBs.toStringAsFixed(2)})',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _refCtrl,
+            decoration: const InputDecoration(
+              labelText: 'N.° de comprobante / transferencia *',
+              hintText: 'Ej. TRF-PLANTA-102',
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                final monto =
+                    double.tryParse(_montoCtrl.text.replaceAll(',', '.')) ?? 0;
+                Navigator.of(context)
+                    .pop(_DesembolsoResult(monto, _refCtrl.text));
+              },
+              child: const Text('Emitir pago con respaldo'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -328,7 +328,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11.5,
-                            color: Color(0xFFD1FAE5),
+                            color: Color(0xFFE7DFCF),
                           ),
                         ),
                         Text(
@@ -353,7 +353,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 11.5,
-                          color: Color(0xFFD1FAE5),
+                          color: Color(0xFFE7DFCF),
                         ),
                       ),
                       Text(
@@ -400,7 +400,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
                   color: calculo.gananciaExtraVsCrudaBs >= 0
-                      ? const Color(0xFF15803D)
+                      ? LactoColors.verdeFuncional
                       : LactoColors.cobre,
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -758,7 +758,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
           style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 10.5,
-            color: Color(0xFFA7F3D0),
+            color: LactoColors.maiz,
           ),
         ),
         const SizedBox(height: 2),

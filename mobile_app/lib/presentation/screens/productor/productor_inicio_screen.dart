@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/usecases/asistente/asistente_rural_usecase.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_state.dart';
+import '../../bloc/ecosistema/ecosistema_rural_bloc.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
 /// Perfil 1 (Tab 1): Inicio del Productor Ganadero en lenguaje claro y cotidiano.
@@ -15,12 +17,14 @@ class ProductorInicioScreen extends StatelessWidget {
     required this.onIrAHato,
     required this.onIrAGastos,
     required this.onIrAPagos,
+    this.onIrAEcosistema,
   });
 
   final VoidCallback onIrAOrdeno;
   final VoidCallback onIrAHato;
   final VoidCallback onIrAGastos;
   final VoidCallback onIrAPagos;
+  final ValueChanged<int>? onIrAEcosistema;
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +32,25 @@ class ProductorInicioScreen extends StatelessWidget {
       builder: (context, gState) {
         return BlocBuilder<AcopioBloc, AcopioState>(
           builder: (context, aState) {
-            final resumen = gState.resumenProductor;
-            final actividades = gState.proximasActividadesSanitarias;
-            final prodActual = aState.productores
-                .where((p) => p.id == gState.productorActivoId)
-                .firstOrNull;
+            return BlocBuilder<EcosistemaRuralBloc, EcosistemaRuralState>(
+              builder: (context, ecoState) {
+                final resumen = gState.resumenProductor;
+                final actividades = gState.proximasActividadesSanitarias;
+                final prodActual = aState.productores
+                    .where((p) => p.id == gState.productorActivoId)
+                    .firstOrNull;
+                final recomendaciones =
+                    AsistenteRuralUseCase.generarRecomendaciones(
+                  resumen: resumen,
+                  entregas: aState.entregas,
+                  elaboraciones: gState.elaboraciones,
+                  recursoActual: ecoState.recursoActual,
+                  documentos: ecoState.documentos,
+                  publicacionesComunidad: ecoState.publicaciones,
+                  municipioActivo: ecoState.recursoActual?.municipio ?? 'San Lorenzo',
+                  consentimientoAnalitica: ecoState.consentimientoAnalitica,
+                );
+                final alertaPrincipal = recomendaciones.firstOrNull;
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -117,7 +135,7 @@ class ProductorInicioScreen extends StatelessWidget {
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFFD1FAE5),
+                          color: Color(0xFFE7DFCF),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -331,7 +349,125 @@ class ProductorInicioScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+
+                // Alerta prioritaria del Asistente Rural + accesos directos V4
+                if (alertaPrincipal != null) ...[
+                  InkWell(
+                    key: const Key('prod_inicio_alerta_asistente'),
+                    borderRadius: BorderRadius.circular(LactoRadius.card),
+                    onTap: () => onIrAEcosistema?.call(1),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: LactoDecor.banner(
+                        fondo: LactoColors.maizSuave,
+                        acento: LactoColors.maizTexto,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.tips_and_updates_outlined,
+                            size: 18,
+                            color: LactoColors.maizTexto,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  alertaPrincipal.titulo,
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.fontFamily,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: LactoColors.textoPrincipal,
+                                  ),
+                                ),
+                                Text(
+                                  '${alertaPrincipal.nivel.etiqueta} · Toca para ver detalle',
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.fontFamily,
+                                    fontSize: 11,
+                                    color: LactoColors.grisNeutro,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: LactoColors.maizTexto,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                // Accesos directos al Ecosistema Rural V4 (Comunidad, Asistente, Territorio, Documentos)
+                if (onIrAEcosistema != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: LactoDecor.card(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Comunidad, clima y documentos',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: LactoColors.azulTinta,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _accesoV4(
+                                key: const Key('btn_acceso_comunidad'),
+                                icono: Icons.groups_outlined,
+                                etiqueta: 'Comunidad',
+                                onTap: () => onIrAEcosistema!(0),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _accesoV4(
+                                key: const Key('btn_acceso_asistente'),
+                                icono: Icons.tips_and_updates_outlined,
+                                etiqueta: 'Asistente',
+                                onTap: () => onIrAEcosistema!(1),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _accesoV4(
+                                key: const Key('btn_acceso_territorio'),
+                                icono: Icons.terrain_outlined,
+                                etiqueta: 'Sequía',
+                                onTap: () => onIrAEcosistema!(2),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _accesoV4(
+                                key: const Key('btn_acceso_documentos'),
+                                icono: Icons.folder_shared_outlined,
+                                etiqueta: 'Papeles',
+                                onTap: () => onIrAEcosistema!(3),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 // Próximas actividades sanitarias y reproductivas
                 Row(
@@ -430,9 +566,51 @@ class ProductorInicioScreen extends StatelessWidget {
                     ),
               ],
             );
+              },
+            );
           },
         );
       },
+    );
+  }
+
+  Widget _accesoV4({
+    required Key key,
+    required IconData icono,
+    required String etiqueta,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        decoration: BoxDecoration(
+          color: LactoColors.fondo,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: LactoColors.borde),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icono, size: 18, color: LactoColors.azulTinta),
+            const SizedBox(height: 3),
+            Text(
+              etiqueta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: LactoColors.azulTinta,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -449,7 +627,7 @@ class ProductorInicioScreen extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10.5,
-              color: Color(0xFFA7F3D0),
+              color: LactoColors.maiz,
             ),
           ),
           const SizedBox(height: 2),

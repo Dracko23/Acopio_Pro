@@ -23,6 +23,12 @@ enum PerfilUsuario {
     etiquetaCorta: 'Aprende',
     tituloCompleto: 'Aprende y comienza',
     descripcion: '14 guías prácticas, glosario y simulador financiero',
+  ),
+  ecosistemaRural(
+    codigo: 'ecosistema_rural',
+    etiquetaCorta: 'Comunidad',
+    tituloCompleto: 'Comunidad y Territorio',
+    descripcion: 'Saberes rurales, asistente inteligente, sequía y documentos',
   );
 
   const PerfilUsuario({

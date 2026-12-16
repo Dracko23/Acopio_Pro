@@ -83,6 +83,11 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
       await _db.customStatement('DELETE FROM animales_hato WHERE es_demo = 1');
       await _db.customStatement('DELETE FROM elaboraciones_queseria WHERE es_demo = 1');
       await _db.customStatement('DELETE FROM visitas_ruta_acopiador WHERE es_demo = 1');
+      await _db.customStatement('DELETE FROM comunidad_respuestas WHERE es_demo = 1');
+      await _db.customStatement('DELETE FROM comunidad_publicaciones WHERE es_demo = 1');
+      await _db.customStatement('DELETE FROM incidencias_climaticas WHERE es_demo = 1');
+      await _db.customStatement('DELETE FROM recursos_predio WHERE es_demo = 1');
+      await _db.customStatement('DELETE FROM documentos_cumplimiento WHERE es_demo = 1');
     });
     await guardarConfiguracionPerfil(
       perfil: cfg.perfilActivo,
