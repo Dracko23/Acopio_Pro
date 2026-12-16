@@ -393,6 +393,151 @@ class AppDatabase extends _$AppDatabase {
               estado_sync TEXT NOT NULL DEFAULT 'PENDIENTE'
             );
           ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS perfiles_usuario (
+              id TEXT PRIMARY KEY,
+              perfil_activo TEXT NOT NULL DEFAULT 'productor',
+              modo_operacion TEXT NOT NULL DEFAULT 'demo',
+              productor_activo_id TEXT,
+              actualizado_ms INTEGER NOT NULL
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS catalogo_compradores_tarifas (
+              id TEXT PRIMARY KEY,
+              nombre TEXT NOT NULL,
+              tarifa_referencia_bs REAL NOT NULL,
+              criterios_calidad TEXT NOT NULL,
+              nota_validacion TEXT NOT NULL,
+              activo INTEGER NOT NULL DEFAULT 1,
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS animales_hato (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              codigo_identificacion TEXT NOT NULL,
+              nombre TEXT NOT NULL,
+              raza TEXT NOT NULL,
+              fecha_nacimiento_utc INTEGER NOT NULL,
+              estado_productivo TEXT NOT NULL,
+              produccion_individual_litros REAL,
+              total_partos INTEGER NOT NULL DEFAULT 0,
+              notas TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS eventos_sanitarios (
+              id TEXT PRIMARY KEY,
+              animal_id TEXT NOT NULL REFERENCES animales_hato(id) ON DELETE CASCADE,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              tipo TEXT NOT NULL,
+              fecha_utc INTEGER NOT NULL,
+              proximo_evento_utc INTEGER,
+              descripcion TEXT NOT NULL,
+              realizado INTEGER NOT NULL DEFAULT 1,
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS registros_ordeno (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              fecha_utc INTEGER NOT NULL,
+              turno TEXT NOT NULL,
+              litros REAL NOT NULL,
+              vacas_en_ordeno INTEGER NOT NULL,
+              destino TEXT NOT NULL,
+              observaciones TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS gastos_ganaderos (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              fecha_utc INTEGER NOT NULL,
+              categoria TEXT NOT NULL,
+              descripcion TEXT NOT NULL,
+              monto_bs REAL NOT NULL,
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS liquidaciones_entregas (
+              id TEXT PRIMARY KEY,
+              entrega_id TEXT NOT NULL,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              comprador_id TEXT NOT NULL REFERENCES catalogo_compradores_tarifas(id),
+              comprador_nombre TEXT NOT NULL,
+              fecha_entrega_utc INTEGER NOT NULL,
+              litros REAL NOT NULL,
+              precio_pactado_bs REAL NOT NULL,
+              descuentos_bs REAL NOT NULL DEFAULT 0,
+              total_esperado_bs REAL NOT NULL,
+              estado TEXT NOT NULL DEFAULT 'PENDIENTE_LIQUIDACION',
+              comprobante_local TEXT NOT NULL DEFAULT '',
+              observaciones TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS movimientos_pago (
+              id TEXT PRIMARY KEY,
+              liquidacion_id TEXT NOT NULL REFERENCES liquidaciones_entregas(id) ON DELETE CASCADE,
+              fecha_pago_utc INTEGER NOT NULL,
+              monto_bs REAL NOT NULL,
+              metodo_pago TEXT NOT NULL,
+              referencia_comprobante TEXT NOT NULL,
+              registrado_por_perfil TEXT NOT NULL,
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS elaboraciones_queseria (
+              id TEXT PRIMARY KEY,
+              fecha_utc INTEGER NOT NULL,
+              producto TEXT NOT NULL,
+              litros_leche_usados REAL NOT NULL,
+              cantidad_obtenida REAL NOT NULL,
+              unidad TEXT NOT NULL,
+              costo_leche_bs REAL NOT NULL,
+              costo_cuajo_cultivos_bs REAL NOT NULL,
+              costo_sal_ingredientes_bs REAL NOT NULL,
+              costo_envases_bs REAL NOT NULL,
+              costo_mano_obra_bs REAL NOT NULL,
+              costo_energia_gas_bs REAL NOT NULL,
+              mermas_cantidad REAL NOT NULL DEFAULT 0,
+              inventario_disponible REAL NOT NULL,
+              precio_venta_unitario_bs REAL NOT NULL,
+              rendimiento_configurado REAL NOT NULL,
+              notas TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS visitas_ruta_acopiador (
+              id TEXT PRIMARY KEY,
+              productor_id TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+              fecha_llegada_utc INTEGER NOT NULL,
+              notas TEXT NOT NULL DEFAULT '',
+              es_demo INTEGER NOT NULL DEFAULT 0
+            );
+          ''');
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_ordeno_prod_fecha ON registros_ordeno (productor_id, fecha_utc);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_gastos_prod_fecha ON gastos_ganaderos (productor_id, fecha_utc);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_liq_prod_estado ON liquidaciones_entregas (productor_id, estado);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_pagos_liq ON movimientos_pago (liquidacion_id);',
+          );
           await DatabaseSeeder.seedIfNeeded(this);
         },
       );

@@ -1,118 +1,113 @@
 import 'package:flutter/material.dart';
 
-/// Identidad visual «Valle Lechero de Tarija» — Editorial y de Campo (V2).
+/// Paleta AgriTech Rural y Comercial — LactoRuta Tarija V3.
 ///
-/// - Lienzo Crema Pergamino Cálido (`#F7F5F0`)
-/// - Tarjetas Blanco Marfil (`#FFFFFF`) con borde orgánico `1px` (`#E4DFD3`) y `18px`
-/// - Degradado Hero Verde Valle Profundo (`#133E2B` -> `#1E563C`)
-/// - Acento Cobre Quesero / Ámbar (`#B45309` sobre `#FEF3C7`)
-/// - Verde Bosque (`#15803D` sobre `#DCFCE7`) para Planta Industrial / Sincronizado
-/// - Carmesí (`#B91C1C` sobre `#FEE2E2`) para Rechazada / Alerta Mastitis
+/// Diseñada para alta legibilidad bajo luz solar y pantallas Android económicas
+/// (`360x800` / `412x915`), evitando plantillas beige genéricas:
+/// - Fondo claro natural: `#F6F7F4`
+/// - Verde oscuro (navegación y acciones principales): `#163E2E`
+/// - Verde productivo (estados positivos): `#1E7E48`
+/// - Terracota (acentos secundarios y quesería): `#B85D3B`
+/// - Gris neutro (información auxiliar): `#5A6560`
+/// - Rojo (solo alertas críticas): `#B91C1C`
 class LactoColors {
   LactoColors._();
 
-  // Paleta editorial Valle de Tarija
-  static const Color valleOscuro = Color(0xFF133E2B);
-  static const Color valleMedio = Color(0xFF1E563C);
-  static const Color acento = valleOscuro;
-  static const Color acentoTexto = Color(0xFF15803D);
-  static const Color esmeraldaVivo = Color(0xFF15803D);
-  static const Color cobre = Color(0xFFB45309); // Cobre Quesero / Ámbar
-  static const Color cobreSuave = Color(0xFFFEF3C7);
-  static const Color cobalto = Color(0xFF1D4ED8);
-  static const Color cobaltoSuave = Color(0xFFEFF6FF);
+  static const fondo = Color(0xFFF6F7F4);
+  static const fondoEscritorio = Color(0xFFE7ECE8);
+  static const superficie = Color(0xFFFFFFFF);
+  static const borde = Color(0xFFDCE2DD);
 
-  // Neutros cálidos
-  static const Color fondo = Color(0xFFF7F5F0); // Crema Pergamino Cálido
-  static const Color superficie = Color(0xFFFFFFFF); // Blanco Marfil
-  static const Color borde = Color(0xFFE4DFD3); // Borde orgánico fino
-  static const Color textoPrincipal = Color(0xFF1C1917); // Tinta cálida
-  static const Color textoSecundario = Color(0xFF57534E); // Piedra
-  static const Color marcoFondo = Color(0xFFEBE6DC); // Lienzo desktop
-  static const Color neutroSuave = Color(0xFFF0ECE3);
+  // Marca principal AgriTech
+  static const verdeOscuro = Color(0xFF163E2E);
+  static const verdeOscuroMedio = Color(0xFF1E523D);
+  static const verdeProductivo = Color(0xFF1E7E48);
+  static const verdeSuave = Color(0xFFE7F4EC);
 
-  // Estados semánticos
-  static const Color verdeSuave = Color(0xFFDCFCE7);
-  static const Color advertenciaSuave = cobreSuave;
-  static const Color advertencia = cobre;
-  static const Color errorSuave = Color(0xFFFEE2E2);
-  static const Color error = Color(0xFFB91C1C);
+  // Acento secundario / quesería / pendiente
+  static const terracota = Color(0xFFB85D3B);
+  static const terracotaSuave = Color(0xFFFDF0EB);
 
-  // Alias retrocompatibles
-  static const Color verdeProfundo = valleOscuro;
-  static const Color verdePrincipal = valleMedio;
-  static const Color azulInformativo = cobalto;
-  static const Color azulSuave = cobaltoSuave;
-  static const Color turquesaSuave = esmeraldaVivo;
-  static const Color turquesaFondo = verdeSuave;
-}
+  // Tipografía y neutros
+  static const textoPrincipal = Color(0xFF141D19);
+  static const grisNeutro = Color(0xFF5A6560);
+  static const neutroSuave = Color(0xFFEDF1EE);
 
-class LactoShadows {
-  LactoShadows._();
+  // Alertas críticas e info
+  static const error = Color(0xFFB91C1C);
+  static const errorSuave = Color(0xFFFEF2F2);
+  static const cobalto = Color(0xFF1D4ED8);
+  static const cobaltoSuave = Color(0xFFEFF6FF);
 
-  static const List<BoxShadow> card = [
-    BoxShadow(
-      color: Color(0x0A1C1917),
-      blurRadius: 10,
-      offset: Offset(0, 3),
-    ),
-  ];
-
-  static const List<BoxShadow> hero = [
-    BoxShadow(
-      color: Color(0x24133E2B),
-      blurRadius: 20,
-      offset: Offset(0, 8),
-    ),
-  ];
-
-  static const List<BoxShadow> marco = [
-    BoxShadow(
-      color: Color(0x1F1C1917),
-      blurRadius: 38,
-      offset: Offset(0, 16),
-    ),
-  ];
+  // Alias semánticos compatibles con widgets reutilizados
+  static const valleOscuro = verdeOscuro;
+  static const valleMedio = verdeOscuroMedio;
+  static const verdeProfundo = verdeOscuro;
+  static const verdePrincipal = verdeProductivo;
+  static const acento = verdeOscuro;
+  static const acentoTexto = verdeProductivo;
+  static const esmeraldaVivo = verdeProductivo;
+  static const cobre = terracota;
+  static const cobreSuave = terracotaSuave;
+  static const advertencia = terracota;
+  static const advertenciaSuave = terracotaSuave;
+  static const textoSecundario = grisNeutro;
+  static const textoSuave = Color(0xFF74807A);
+  static const info = cobalto;
+  static const infoSuave = cobaltoSuave;
+  static const azulInformativo = cobalto;
+  static const azulSuave = cobaltoSuave;
 }
 
 class LactoRadius {
   LactoRadius._();
 
-  static const double card = 18;
-  static const double control = 13;
+  static const double card = 16;
+  static const double input = 12;
+  static const double button = 12;
   static const double pill = 999;
+}
+
+class LactoShadows {
+  LactoShadows._();
+
+  static const List<BoxShadow> suave = [
+    BoxShadow(
+      color: Color(0x0F141D19),
+      blurRadius: 12,
+      offset: Offset(0, 4),
+    ),
+  ];
+
+  static const List<BoxShadow> card = suave;
 }
 
 class LactoDecor {
   LactoDecor._();
 
-  static BoxDecoration card({Color color = LactoColors.superficie}) =>
+  static BoxDecoration card({Color? color, Color? borderColor}) =>
       BoxDecoration(
-        color: color,
+        color: color ?? LactoColors.superficie,
         borderRadius: BorderRadius.circular(LactoRadius.card),
-        border: Border.all(color: LactoColors.borde),
-        boxShadow: LactoShadows.card,
+        border: Border.all(color: borderColor ?? LactoColors.borde, width: 1),
       );
 
   static BoxDecoration heroValle() => BoxDecoration(
         gradient: const LinearGradient(
-          colors: [LactoColors.valleOscuro, LactoColors.valleMedio],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
+          colors: [LactoColors.verdeOscuro, LactoColors.verdeOscuroMedio],
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: LactoShadows.hero,
+        borderRadius: BorderRadius.circular(18),
       );
 
-  static BoxDecoration banner({
-    required Color fondo,
-    required Color acento,
-  }) =>
+  static BoxDecoration banner({required Color fondo, required Color acento}) =>
       BoxDecoration(
         color: fondo,
         borderRadius: BorderRadius.circular(12),
-        border: Border(
-          left: BorderSide(color: acento, width: 3.5),
+        border: Border.all(
+          color: acento.withValues(alpha: 0.35),
+          width: 1.2,
         ),
       );
 }
@@ -121,108 +116,26 @@ class AppTheme {
   AppTheme._();
 
   static const String fontFamily = 'Roboto';
-
   static const List<FontFeature> cifras = [FontFeature.tabularFigures()];
 
   static ThemeData get lightTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: LactoColors.valleOscuro,
-      primary: LactoColors.valleOscuro,
-      onPrimary: Colors.white,
-      secondary: LactoColors.cobre,
-      onSecondary: Colors.white,
-      tertiary: LactoColors.esmeraldaVivo,
-      onTertiary: Colors.white,
-      surface: LactoColors.fondo,
-      onSurface: LactoColors.textoPrincipal,
-      surfaceContainerHighest: LactoColors.neutroSuave,
-      outline: LactoColors.borde,
-      outlineVariant: LactoColors.borde,
-      error: LactoColors.error,
-      onError: Colors.white,
+    final scheme = ColorScheme.fromSeed(
+      seedColor: LactoColors.verdeOscuro,
       brightness: Brightness.light,
-    );
-
-    const baseTextTheme = TextTheme(
-      headlineSmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: LactoColors.textoPrincipal,
-        letterSpacing: -0.3,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        color: LactoColors.textoPrincipal,
-        letterSpacing: -0.2,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: LactoColors.textoPrincipal,
-      ),
-      titleSmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: LactoColors.textoPrincipal,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 15,
-        color: LactoColors.textoPrincipal,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 13.5,
-        color: LactoColors.textoPrincipal,
-      ),
-      bodySmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 12,
-        color: LactoColors.textoSecundario,
-      ),
-      labelLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 13.5,
-        fontWeight: FontWeight.w600,
-        color: LactoColors.textoPrincipal,
-      ),
-      labelMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: LactoColors.textoSecundario,
-      ),
-    );
-
-    final controlShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(LactoRadius.control),
-    );
-    const buttonText = TextStyle(
-      fontFamily: fontFamily,
-      fontWeight: FontWeight.w600,
-      fontSize: 13.5,
+      primary: LactoColors.verdeOscuro,
+      onPrimary: Colors.white,
+      secondary: LactoColors.terracota,
+      onSecondary: Colors.white,
+      surface: LactoColors.superficie,
+      onSurface: LactoColors.textoPrincipal,
+      error: LactoColors.error,
     );
 
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
-      textTheme: baseTextTheme,
-      colorScheme: colorScheme,
+      colorScheme: scheme,
       scaffoldBackgroundColor: LactoColors.fondo,
-      dividerTheme: const DividerThemeData(
-        color: LactoColors.borde,
-        thickness: 1,
-        space: 1,
-      ),
-      iconTheme: const IconThemeData(
-        color: LactoColors.textoSecundario,
-        size: 20,
-      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: LactoColors.fondo,
         foregroundColor: LactoColors.textoPrincipal,
@@ -230,195 +143,166 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        iconTheme: IconThemeData(color: LactoColors.textoPrincipal, size: 20),
-        actionsIconTheme:
-            IconThemeData(color: LactoColors.textoSecundario, size: 20),
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
-          fontSize: 18,
+          fontSize: 19,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
           color: LactoColors.textoPrincipal,
-          letterSpacing: -0.3,
         ),
       ),
       cardTheme: CardThemeData(
         color: LactoColors.superficie,
         elevation: 0,
         margin: EdgeInsets.zero,
-        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LactoRadius.card),
           side: const BorderSide(color: LactoColors.borde),
         ),
       ),
+      dividerTheme: const DividerThemeData(
+        color: LactoColors.borde,
+        thickness: 1,
+        space: 1,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: LactoColors.superficie,
-        isDense: true,
-        hintStyle: const TextStyle(
-          fontFamily: fontFamily,
-          fontSize: 13,
-          color: LactoColors.textoSecundario,
-        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         labelStyle: const TextStyle(
           fontFamily: fontFamily,
           fontSize: 13,
-          color: LactoColors.textoSecundario,
+          color: LactoColors.grisNeutro,
         ),
-        prefixIconColor: LactoColors.textoSecundario,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        hintStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 13.5,
+          color: LactoColors.textoSuave,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(LactoRadius.control),
+          borderRadius: BorderRadius.circular(LactoRadius.input),
           borderSide: const BorderSide(color: LactoColors.borde),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(LactoRadius.control),
+          borderRadius: BorderRadius.circular(LactoRadius.input),
           borderSide: const BorderSide(color: LactoColors.borde),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(LactoRadius.control),
-          borderSide:
-              const BorderSide(color: LactoColors.valleOscuro, width: 1.5),
+          borderRadius: BorderRadius.circular(LactoRadius.input),
+          borderSide: const BorderSide(
+            color: LactoColors.verdeOscuro,
+            width: 1.8,
+          ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(LactoRadius.control),
+          borderRadius: BorderRadius.circular(LactoRadius.input),
           borderSide: const BorderSide(color: LactoColors.error),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: LactoColors.valleOscuro,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          shape: controlShape,
-          textStyle: buttonText,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: LactoColors.valleOscuro,
+          backgroundColor: LactoColors.verdeOscuro,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: LactoColors.neutroSuave,
-          disabledForegroundColor: LactoColors.textoSecundario,
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          shape: controlShape,
-          textStyle: buttonText,
+          elevation: 0,
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LactoRadius.button),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: LactoColors.valleOscuro,
-          side: const BorderSide(color: LactoColors.borde),
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          shape: controlShape,
-          textStyle: buttonText,
+          foregroundColor: LactoColors.verdeOscuro,
+          backgroundColor: LactoColors.superficie,
+          minimumSize: const Size(0, 48),
+          side: const BorderSide(color: LactoColors.borde, width: 1.2),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LactoRadius.button),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: LactoColors.valleOscuro,
-          textStyle: buttonText.copyWith(fontSize: 13),
+          foregroundColor: LactoColors.verdeOscuro,
+          minimumSize: const Size(0, 48),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: LactoColors.valleOscuro,
+        backgroundColor: LactoColors.verdeOscuro,
         foregroundColor: Colors.white,
         elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
         ),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: LactoColors.superficie,
-        selectedColor: LactoColors.verdeSuave,
-        side: const BorderSide(color: LactoColors.borde),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        labelStyle: const TextStyle(
-          fontFamily: fontFamily,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: LactoColors.textoPrincipal,
-        ),
-      ),
-      sliderTheme: SliderThemeData(
-        activeTrackColor: LactoColors.valleOscuro,
-        inactiveTrackColor: LactoColors.borde,
-        thumbColor: LactoColors.cobre,
-        overlayColor: LactoColors.cobre.withValues(alpha: 0.14),
-        valueIndicatorColor: LactoColors.valleOscuro,
-      ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: LactoColors.valleOscuro,
-        linearTrackColor: LactoColors.neutroSuave,
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 68,
         backgroundColor: LactoColors.superficie,
         surfaceTintColor: Colors.transparent,
         indicatorColor: LactoColors.verdeSuave,
         elevation: 0,
-        height: 66,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected
-                ? LactoColors.valleOscuro
-                : LactoColors.textoSecundario,
-            size: 21,
-          );
-        }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontFamily: fontFamily,
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected
-                ? LactoColors.valleOscuro
-                : LactoColors.textoSecundario,
+            color:
+                selected ? LactoColors.verdeOscuro : LactoColors.grisNeutro,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color:
+                selected ? LactoColors.verdeOscuro : LactoColors.grisNeutro,
           );
         }),
       ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: LactoColors.valleOscuro,
-        contentTextStyle: const TextStyle(
-          fontFamily: fontFamily,
-          fontSize: 13,
-          color: Colors.white,
-        ),
-        behavior: SnackBarBehavior.floating,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      dialogTheme: DialogThemeData(
+      chipTheme: ChipThemeData(
         backgroundColor: LactoColors.superficie,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        selectedColor: LactoColors.verdeSuave,
+        side: const BorderSide(color: LactoColors.borde),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: LactoColors.borde),
+          borderRadius: BorderRadius.circular(LactoRadius.pill),
         ),
-        titleTextStyle: const TextStyle(
+        labelStyle: const TextStyle(
           fontFamily: fontFamily,
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
           color: LactoColors.textoPrincipal,
         ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: LactoColors.verdeOscuro,
         contentTextStyle: const TextStyle(
           fontFamily: fontFamily,
           fontSize: 13.5,
-          color: LactoColors.textoPrincipal,
+          color: Colors.white,
         ),
-      ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: LactoColors.superficie,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }

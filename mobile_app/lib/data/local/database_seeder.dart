@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
+import 'v3_demo_seeder.dart';
 
 /// Datos de DEMOSTRACIÓN precargados para LactoRuta Tarija (Etapa 1 / Actividad 5).
 ///
@@ -52,6 +53,7 @@ class DatabaseSeeder {
       await _seedTarjetas(db);
     }
     await _seedHatosSiVacio(db);
+    await V3DemoSeeder.seedSiVacio(db);
   }
 
   static Future<void> _seedHatosSiVacio(AppDatabase db) async {

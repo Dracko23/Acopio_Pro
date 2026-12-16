@@ -18,7 +18,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     else
     {
         var postgresConn = builder.Configuration.GetConnectionString("PostgreSql")
-            ?? throw new InvalidOperationException("Falta ConnectionStrings:PostgreSql en appsettings.json.");
+            ?? throw new InvalidOperationException("Falta ConnectionStrings:PostgreSql en appsettings.json o variable de entorno.");
+        var envPass = Environment.GetEnvironmentVariable("LACTORUTA_PG_PASSWORD");
+        if (!string.IsNullOrWhiteSpace(envPass) &&
+            !postgresConn.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+        {
+            postgresConn = $"{postgresConn.TrimEnd(';')};Password={envPass}";
+        }
         options.UseNpgsql(postgresConn);
     }
 });

@@ -4,6 +4,7 @@ import 'core/di/acopio_bloc_module.dart';
 import 'core/di/acopio_ui_module.dart';
 import 'core/di/active_recall_module.dart';
 import 'core/di/data_module.dart';
+import 'core/di/gestion_ganadera_module.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/widgets/mobile_viewport_frame.dart';
 
@@ -25,24 +26,29 @@ class LactoRutaApp extends StatelessWidget {
     final importacionRepo =
         DataModule.provideImportacionRepository(localDatabase);
     final queseriaRepo = DataModule.provideQueseriaRepository(localDatabase);
+    final gestionRepo =
+        DataModule.provideGestionGanaderaRepository(localDatabase);
 
     return AcopioBlocModule.provide(
       repository: acopioRepo,
-      child: ActiveRecallModule.provide(
-        repository: recallRepo,
-        child: MaterialApp(
-          title: 'LactoRuta Tarija',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          builder: (context, child) =>
-              MobileViewportFrame(child: child ?? const SizedBox.shrink()),
-          home: AcopioUiModule.createHome(
-            importacionRepository: importacionRepo,
-            queseriaRepository: queseriaRepo,
-            crearSincronizacionService: () =>
-                DataModule.provideSincronizacionRepository(
-              database: localDatabase,
-              acopioRepository: acopioRepo,
+      child: GestionGanaderaModule.provide(
+        repository: gestionRepo,
+        child: ActiveRecallModule.provide(
+          repository: recallRepo,
+          child: MaterialApp(
+            title: 'LactoRuta Tarija',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            builder: (context, child) =>
+                MobileViewportFrame(child: child ?? const SizedBox.shrink()),
+            home: AcopioUiModule.createHome(
+              importacionRepository: importacionRepo,
+              queseriaRepository: queseriaRepo,
+              crearSincronizacionService: () =>
+                  DataModule.provideSincronizacionRepository(
+                database: localDatabase,
+                acopioRepository: acopioRepo,
+              ),
             ),
           ),
         ),
