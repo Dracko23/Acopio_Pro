@@ -14,18 +14,20 @@ class EntregaCard extends StatelessWidget {
     super.key,
     required this.entrega,
     required this.onTap,
+    this.onGenerarBoleta,
   });
 
   final EntregaConCalidad entrega;
   final VoidCallback onTap;
+  final VoidCallback? onGenerarBoleta;
 
   @override
   Widget build(BuildContext context) {
     final ctl = entrega.controlCalidad;
     final destino = entrega.destinoSugerido;
     final montoBs = entrega.montoEstimadoBs;
-    final fecha = DateFormat('dd/MM · HH:mm')
-        .format(entrega.fechaHoraEntrega.toLocal());
+    final fecha =
+        DateFormat('dd/MM · HH:mm').format(entrega.fechaHoraEntrega.toLocal());
 
     final (Color destinoBg, Color destinoFg, IconData destinoIcon) =
         switch (destino) {
@@ -223,6 +225,17 @@ class EntregaCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (onGenerarBoleta != null) ...[
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: onGenerarBoleta,
+                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 17),
+                      label: const Text('Boleta PDF'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

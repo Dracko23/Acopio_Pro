@@ -33,12 +33,13 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     if (row == null) {
       return const ConfiguracionPerfilModel(
         perfilActivo: PerfilUsuario.productor,
-        modoOperacion: ModoOperacion.demo,
+        modoOperacion: ModoOperacion.real,
       );
     }
     return ConfiguracionPerfilModel(
       perfilActivo: PerfilUsuario.fromCodigo(row.read<String>('perfil_activo')),
-      modoOperacion: ModoOperacion.fromCodigo(row.read<String>('modo_operacion')),
+      modoOperacion:
+          ModoOperacion.fromCodigo(row.read<String>('modo_operacion')),
       productorActivoId: row.readNullable<String>('productor_activo_id'),
     );
   }
@@ -75,19 +76,31 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
   Future<void> activarModoRealLimpio() async {
     final cfg = await getConfiguracionPerfil();
     await _db.transaction(() async {
-      await _db.customStatement('DELETE FROM movimientos_pago WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM liquidaciones_entregas WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM gastos_ganaderos WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM registros_ordeno WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM eventos_sanitarios WHERE es_demo = 1');
+      await _db
+          .customStatement('DELETE FROM movimientos_pago WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM liquidaciones_entregas WHERE es_demo = 1');
+      await _db
+          .customStatement('DELETE FROM gastos_ganaderos WHERE es_demo = 1');
+      await _db
+          .customStatement('DELETE FROM registros_ordeno WHERE es_demo = 1');
+      await _db
+          .customStatement('DELETE FROM eventos_sanitarios WHERE es_demo = 1');
       await _db.customStatement('DELETE FROM animales_hato WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM elaboraciones_queseria WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM visitas_ruta_acopiador WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM comunidad_respuestas WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM comunidad_publicaciones WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM incidencias_climaticas WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM recursos_predio WHERE es_demo = 1');
-      await _db.customStatement('DELETE FROM documentos_cumplimiento WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM elaboraciones_queseria WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM visitas_ruta_acopiador WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM comunidad_respuestas WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM comunidad_publicaciones WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM incidencias_climaticas WHERE es_demo = 1');
+      await _db
+          .customStatement('DELETE FROM recursos_predio WHERE es_demo = 1');
+      await _db.customStatement(
+          'DELETE FROM documentos_cumplimiento WHERE es_demo = 1');
     });
     await guardarConfiguracionPerfil(
       perfil: cfg.perfilActivo,
@@ -142,7 +155,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     required List<String> criteriosCalidad,
   }) async {
     if (nuevaTarifaBs <= 0) {
-      throw const DomainValidationException('La tarifa del comprador debe ser mayor a Bs 0.');
+      throw const DomainValidationException(
+          'La tarifa del comprador debe ser mayor a Bs 0.');
     }
     // Solo afecta el catálogo futuro; las liquidaciones existentes conservan su precio_pactado_bs.
     await _db.customUpdate(
@@ -167,7 +181,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final rows = await _db
         .customSelect(
           query,
-          variables: productorId == null ? [] : [Variable.withString(productorId)],
+          variables:
+              productorId == null ? [] : [Variable.withString(productorId)],
         )
         .get();
     return rows
@@ -248,7 +263,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final rows = await _db
         .customSelect(
           query,
-          variables: productorId == null ? [] : [Variable.withString(productorId)],
+          variables:
+              productorId == null ? [] : [Variable.withString(productorId)],
         )
         .get();
     return rows
@@ -342,7 +358,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final rows = await _db
         .customSelect(
           query,
-          variables: productorId == null ? [] : [Variable.withString(productorId)],
+          variables:
+              productorId == null ? [] : [Variable.withString(productorId)],
         )
         .get();
     return rows
@@ -382,7 +399,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     bool realizado = true,
   }) async {
     if (descripcion.trim().isEmpty) {
-      throw const DomainValidationException('Ingresa una descripción para el evento sanitario.');
+      throw const DomainValidationException(
+          'Ingresa una descripción para el evento sanitario.');
     }
     final id = _uuid.v4();
     await _db.customInsert(
@@ -408,10 +426,9 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
         variables: [Variable.withString(animalId)],
       );
     }
-    final ani = await _db
-        .customSelect('SELECT nombre FROM animales_hato WHERE id = ?',
-            variables: [Variable.withString(animalId)])
-        .getSingleOrNull();
+    final ani = await _db.customSelect(
+        'SELECT nombre FROM animales_hato WHERE id = ?',
+        variables: [Variable.withString(animalId)]).getSingleOrNull();
     return EventoSanitarioModel(
       id: id,
       animalId: animalId,
@@ -433,7 +450,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final rows = await _db
         .customSelect(
           query,
-          variables: productorId == null ? [] : [Variable.withString(productorId)],
+          variables:
+              productorId == null ? [] : [Variable.withString(productorId)],
         )
         .get();
     return rows
@@ -516,12 +534,14 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final rows = await _db
         .customSelect(
           query,
-          variables: productorId == null ? [] : [Variable.withString(productorId)],
+          variables:
+              productorId == null ? [] : [Variable.withString(productorId)],
         )
         .get();
 
     final movRows = await _db
-        .customSelect('SELECT * FROM movimientos_pago ORDER BY fecha_pago_utc DESC')
+        .customSelect(
+            'SELECT * FROM movimientos_pago ORDER BY fecha_pago_utc DESC')
         .get();
 
     final movPorLiq = <String, List<MovimientoPagoModel>>{};
@@ -585,10 +605,12 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     String observaciones = '',
   }) async {
     if (litros <= 0 || precioPactadoBs <= 0) {
-      throw const DomainValidationException('Litros y precio pactado deben ser mayores a 0.');
+      throw const DomainValidationException(
+          'Litros y precio pactado deben ser mayores a 0.');
     }
     if (descuentosBs < 0) {
-      throw const DomainValidationException('Los descuentos no pueden ser negativos.');
+      throw const DomainValidationException(
+          'Los descuentos no pueden ser negativos.');
     }
     if (estadoInicial == EstadoLiquidacion.pagado) {
       throw const DomainValidationException(
@@ -601,17 +623,15 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
       (c) => c.id == compradorId,
       orElse: () => compradores.first,
     );
-    final prodRow = await _db
-        .customSelect('SELECT nombre_completo FROM productores WHERE id = ?',
-            variables: [Variable.withString(productorId)])
-        .getSingleOrNull();
+    final prodRow = await _db.customSelect(
+        'SELECT nombre_completo FROM productores WHERE id = ?',
+        variables: [Variable.withString(productorId)]).getSingleOrNull();
 
     final id = _uuid.v4();
     final total =
         ((litros * precioPactadoBs) - descuentosBs).clamp(0.0, double.infinity);
     final totalRedondeado = double.parse(total.toStringAsFixed(2));
-    final comprobante =
-        'COMP-${id.substring(0, 6).toUpperCase()}';
+    final comprobante = 'COMP-${id.substring(0, 6).toUpperCase()}';
 
     await _db.customInsert(
       'INSERT INTO liquidaciones_entregas '
@@ -663,7 +683,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final todas = await getLiquidaciones();
     final actual = todas.firstWhere(
       (l) => l.id == liquidacionId,
-      orElse: () => throw const DomainValidationException('Liquidación no encontrada.'),
+      orElse: () =>
+          throw const DomainValidationException('Liquidación no encontrada.'),
     );
     GestionGanaderaUseCases.validarCambioEstadoLiquidacion(
       actual: actual,
@@ -694,7 +715,8 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final todas = await getLiquidaciones();
     final actual = todas.firstWhere(
       (l) => l.id == liquidacionId,
-      orElse: () => throw const DomainValidationException('Liquidación no encontrada.'),
+      orElse: () =>
+          throw const DomainValidationException('Liquidación no encontrada.'),
     );
 
     GestionGanaderaUseCases.validarMovimientoPago(
@@ -751,12 +773,10 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     final now = DateTime.now();
     final inicioHoyUtc =
         DateTime(now.year, now.month, now.day).toUtc().millisecondsSinceEpoch;
-    final rows = await _db
-        .customSelect(
-          'SELECT * FROM visitas_ruta_acopiador WHERE fecha_llegada_utc >= ? ORDER BY fecha_llegada_utc DESC',
-          variables: [Variable.withInt(inicioHoyUtc)],
-        )
-        .get();
+    final rows = await _db.customSelect(
+      'SELECT * FROM visitas_ruta_acopiador WHERE fecha_llegada_utc >= ? ORDER BY fecha_llegada_utc DESC',
+      variables: [Variable.withInt(inicioHoyUtc)],
+    ).get();
     return rows
         .map(
           (r) => VisitaRutaAcopiadorModel(
@@ -914,20 +934,22 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     required double cantidadVendida,
   }) async {
     if (cantidadVendida <= 0) {
-      throw const DomainValidationException('Ingresa una cantidad vendida mayor a 0.');
+      throw const DomainValidationException(
+          'Ingresa una cantidad vendida mayor a 0.');
     }
     final lista = await getElaboracionesQueseria();
     final actual = lista.firstWhere(
       (e) => e.id == elaboracionId,
-      orElse: () => throw const DomainValidationException('Lote de quesería no encontrado.'),
+      orElse: () => throw const DomainValidationException(
+          'Lote de quesería no encontrado.'),
     );
     if (cantidadVendida > actual.inventarioDisponible + 0.01) {
       throw const DomainValidationException(
         'La salida supera el inventario disponible de este lote.',
       );
     }
-    final nuevoStock =
-        (actual.inventarioDisponible - cantidadVendida).clamp(0.0, double.infinity);
+    final nuevoStock = (actual.inventarioDisponible - cantidadVendida)
+        .clamp(0.0, double.infinity);
     await _db.customUpdate(
       'UPDATE elaboraciones_queseria SET inventario_disponible = ? WHERE id = ?',
       variables: [

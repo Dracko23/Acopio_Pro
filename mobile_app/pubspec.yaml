@@ -21,6 +21,11 @@ dependencies:
   intl: ^0.20.2
   http: ^1.2.2
   shared_preferences: ^2.3.5
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  xml: ^7.2.0
+  url_launcher: ^6.3.3
+  connectivity_plus: ^6.1.4
 
 dev_dependencies:
   flutter_test:
@@ -34,3 +39,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf

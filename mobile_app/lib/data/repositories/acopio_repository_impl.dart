@@ -61,8 +61,16 @@ class AcopioRepositoryImpl implements AcopioRepository {
         .toList();
   }
 
-  Future<Map<String, ({String raza, int cabezas, int ordeno, double prom, String salud})>>
-      _cargarMapaHatos() async {
+  Future<
+      Map<
+          String,
+          ({
+            String raza,
+            int cabezas,
+            int ordeno,
+            double prom,
+            String salud
+          })>> _cargarMapaHatos() async {
     try {
       final rows = await _db.customSelect('SELECT * FROM hatos_fincas').get();
       return {
@@ -109,6 +117,100 @@ class AcopioRepositoryImpl implements AcopioRepository {
           ..orderBy([(t) => OrderingTerm.asc(t.nombreCompleto)]))
         .get();
     return rows.map((r) => r.toDomain()).toList();
+  }
+
+  @override
+  Future<String> inicializarPrimeraFinca({
+    required String nombreFinca,
+    required String municipio,
+  }) async {
+    final existing =
+        await (_db.select(_db.productores)..limit(1)).getSingleOrNull();
+    if (existing != null) return existing.id;
+
+    final now = DateTime.now().toUtc();
+    final centerId = _uuid.v4();
+    final routeId = _uuid.v4();
+    final collectorId = _uuid.v4();
+    final shiftId = _uuid.v4();
+    final producerId = _uuid.v4();
+
+    await _db.transaction(() async {
+      await _db.into(_db.centrosAcopio).insert(
+            CentrosAcopioCompanion.insert(
+              id: centerId,
+              nombreCentro: 'Centro local',
+              ubicacion: '$municipio, Tarija',
+              capacidadLitros: 0,
+              temperaturaObjetivoC: const Value(4),
+              estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              fechaCreacion: Value(now),
+              fechaActualizacion: Value(now),
+            ),
+          );
+      await _db.into(_db.rutasAcopio).insert(
+            RutasAcopioCompanion.insert(
+              id: routeId,
+              centroAcopioId: centerId,
+              nombreRuta: 'Ruta local',
+              zonaCobertura: municipio,
+              diaRecoleccion: 'Por configurar',
+              estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              fechaCreacion: Value(now),
+              fechaActualizacion: Value(now),
+            ),
+          );
+      await _db.into(_db.recolectores).insert(
+            RecolectoresCompanion.insert(
+              id: collectorId,
+              nombreCompleto: nombreFinca.trim(),
+              documentoIdentidad: 'S/D-$collectorId',
+              codigoVehiculoRuta: 'Por asignar',
+              rol: const Value('Responsable local'),
+              estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              fechaCreacion: Value(now),
+              fechaActualizacion: Value(now),
+            ),
+          );
+      await _db.into(_db.jornadas).insert(
+            JornadasCompanion.insert(
+              id: shiftId,
+              rutaAcopioId: routeId,
+              centroAcopioId: centerId,
+              recolectorId: collectorId,
+              fechaJornada: now,
+              turno: const Value('Mañana'),
+              observaciones: const Value('Jornada local inicial'),
+              estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              fechaCreacion: Value(now),
+              fechaActualizacion: Value(now),
+            ),
+          );
+      await _db.into(_db.productores).insert(
+            ProductoresCompanion.insert(
+              id: producerId,
+              rutaAcopioId: routeId,
+              codigoProductor: 'FINCA-LR-001',
+              nombreCompleto: nombreFinca.trim(),
+              documentoIdentidad: 'S/D',
+              telefono: const Value(''),
+              comunidad: municipio,
+              estadoSync: Value(EstadoSincronizacion.pendiente.valor),
+              syncStatus: const Value(SyncStatus.pendingInsert),
+              updatedAtMs: Value(now.millisecondsSinceEpoch),
+              isDeleted: const Value(false),
+              fechaCreacion: Value(now),
+              fechaActualizacion: Value(now),
+            ),
+          );
+      await _db.customInsert(
+        'INSERT INTO hatos_fincas '
+        '(productor_id, raza_predominante, total_cabezas, vacas_ordeno, promedio_litros_vaca, estado_sanitario) '
+        "VALUES (?, 'Sin registrar', 0, 0, 0, 'Sin datos')",
+        variables: [Variable.withString(producerId)],
+      );
+    });
+    return producerId;
   }
 
   /// RF01: Registra un productor y su ficha de hato en SQLite con `estadoSync = PENDIENTE`.
@@ -237,9 +339,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
 
     final ctlListaMap = <String, List<ControlCalidadModel>>{};
     for (final c in controles) {
-      ctlListaMap
-          .putIfAbsent(c.entregaLecheId, () => [])
-          .add(c.toDomain());
+      ctlListaMap.putIfAbsent(c.entregaLecheId, () => []).add(c.toDomain());
     }
 
     final resultado = <EntregaConCalidad>[];
@@ -249,8 +349,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
       final ruta = jornada != null
           ? rutaMap[jornada.rutaAcopioId]
           : (prod != null ? rutaMap[prod.rutaAcopioId] : null);
-      final centro =
-          jornada != null ? centroMap[jornada.centroAcopioId] : null;
+      final centro = jornada != null ? centroMap[jornada.centroAcopioId] : null;
       final rec = recMap[e.recolectorId];
       final listaControles = ctlListaMap[e.id] ?? const [];
       if (prod == null || listaControles.isEmpty) continue;
@@ -485,8 +584,7 @@ class AcopioRepositoryImpl implements AcopioRepository {
     }
 
     final now = DateTime.now().toUtc();
-    await (_db.update(_db.entregasLeche)
-          ..where((t) => t.id.equals(entregaId)))
+    await (_db.update(_db.entregasLeche)..where((t) => t.id.equals(entregaId)))
         .write(
       EntregasLecheCompanion(
         isDeleted: const Value(true),

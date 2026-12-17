@@ -23,7 +23,8 @@ class CentrosAcopio extends Table {
   RealColumn get capacidadLitros => real()();
   RealColumn get temperaturaObjetivoC =>
       real().withDefault(const Constant(4.0))();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -48,7 +49,8 @@ class RutasAcopio extends Table {
   TextColumn get zonaCobertura => text()();
   TextColumn get diaRecoleccion => text()();
   BoolColumn get activa => boolean().withDefault(const Constant(true))();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -69,7 +71,8 @@ class Recolectores extends Table {
   TextColumn get codigoVehiculoRuta => text()();
   TextColumn get rol => text().withDefault(const Constant('Recolector'))();
   BoolColumn get activo => boolean().withDefault(const Constant(true))();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -107,7 +110,8 @@ class Jornadas extends Table {
   TextColumn get estadoJornada =>
       text().withDefault(const Constant('ABIERTA'))();
   TextColumn get observaciones => text().withDefault(const Constant(''))();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -133,7 +137,8 @@ class Productores extends Table {
   TextColumn get documentoIdentidad => text()();
   TextColumn get telefono => text().withDefault(const Constant(''))();
   TextColumn get comunidad => text()();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   TextColumn get remoteId => text().nullable()();
   IntColumn get syncStatus =>
       intEnum<SyncStatus>().withDefault(const Constant(1))();
@@ -178,7 +183,8 @@ class EntregasLeche extends Table {
   TextColumn get estadoOperativo =>
       text().withDefault(const Constant('REGISTRADA'))();
   TextColumn get observaciones => text().withDefault(const Constant(''))();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   TextColumn get remoteId => text().nullable()();
   IntColumn get syncStatus =>
       intEnum<SyncStatus>().withDefault(const Constant(1))();
@@ -211,7 +217,8 @@ class ControlesCalidad extends Table {
   TextColumn get motivoRechazo => text().nullable()();
   TextColumn get observaciones => text().withDefault(const Constant(''))();
   DateTimeColumn get fechaEvaluacion => dateTime()();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -244,7 +251,8 @@ class DetallesRecepcionPlanta extends Table {
   TextColumn get numeroTanqueDestino => text()();
   TextColumn get estadoRecepcion =>
       text().withDefault(const Constant('Recibido'))();
-  TextColumn get estadoSync => text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get estadoSync =>
+      text().withDefault(const Constant('PENDIENTE'))();
   DateTimeColumn get fechaCreacion =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get fechaActualizacion =>
@@ -310,9 +318,14 @@ class HistorialVerificacionCalidad extends Table {
   HistorialVerificacionCalidad,
 ])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase({bool seedDemoData = false})
+      : _seedDemoData = seedDemoData,
+        super(_openConnection());
 
-  AppDatabase.forTesting(super.executor);
+  AppDatabase.forTesting(super.executor, {bool seedDemoData = true})
+      : _seedDemoData = seedDemoData;
+
+  final bool _seedDemoData;
 
   @override
   int get schemaVersion => 2;
@@ -629,6 +642,13 @@ class AppDatabase extends _$AppDatabase {
               actualizado_ms INTEGER NOT NULL
             );
           ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS noticias_agro_cache (
+              id TEXT PRIMARY KEY NOT NULL,
+              payload TEXT NOT NULL,
+              actualizado_ms INTEGER NOT NULL
+            );
+          ''');
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_comunidad_cat_mun ON comunidad_publicaciones (categoria, municipio);',
           );
@@ -641,7 +661,7 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_docs_prod ON documentos_cumplimiento (productor_id);',
           );
-          await DatabaseSeeder.seedIfNeeded(this);
+          if (_seedDemoData) await DatabaseSeeder.seedIfNeeded(this);
         },
       );
 }

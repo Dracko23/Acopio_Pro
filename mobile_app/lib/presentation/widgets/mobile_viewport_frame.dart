@@ -11,8 +11,9 @@ class MobileViewportFrame extends StatelessWidget {
 
   final Widget child;
 
-  static const double desktopBreakpoint = 520;
+  static const double desktopBreakpoint = 900;
   static const double maxMobileWidth = 440;
+  static const double maxDesktopWidth = 1480;
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +29,8 @@ class MobileViewportFrame extends StatelessWidget {
               : EdgeInsets.zero,
           child: ConstrainedBox(
             constraints: isDesktop
-                ? const BoxConstraints(maxWidth: maxMobileWidth)
-                : const BoxConstraints.expand(),
+                ? const BoxConstraints(maxWidth: maxDesktopWidth)
+                : const BoxConstraints(maxWidth: maxMobileWidth),
             child: DecoratedBox(
               decoration: isDesktop
                   ? BoxDecoration(
@@ -47,9 +48,8 @@ class MobileViewportFrame extends StatelessWidget {
                     )
                   : const BoxDecoration(color: LactoColors.fondo),
               child: ClipRRect(
-                borderRadius: isDesktop
-                    ? BorderRadius.circular(23)
-                    : BorderRadius.zero,
+                borderRadius:
+                    isDesktop ? BorderRadius.circular(23) : BorderRadius.zero,
                 child: Column(
                   children: [
                     if (isDesktop)

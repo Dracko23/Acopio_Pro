@@ -11,15 +11,22 @@ class AcopiadorResumenScreen extends StatelessWidget {
   const AcopiadorResumenScreen({
     super.key,
     required this.onIrASincronizar,
+    required this.onIrAEntregas,
   });
 
   final VoidCallback onIrASincronizar;
+  final VoidCallback onIrAEntregas;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AcopioBloc, AcopioState>(
       builder: (context, aState) {
         final gState = context.watch<GestionGanaderaBloc>().state;
+        final paradasTotales = aState.productores.length;
+        final paradasVisitadas = gState.visitasRutaHoy.length;
+        final cobertura = paradasTotales == 0
+            ? 0.0
+            : (paradasVisitadas / paradasTotales).clamp(0.0, 1.0).toDouble();
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -81,10 +88,107 @@ class AcopiadorResumenScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Avance de ruta',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 11,
+                            color: Color(0xFFE7DFCF),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$paradasVisitadas/$paradasTotales paradas',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          fontFeatures: AppTheme.cifras,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(LactoRadius.pill),
+                    child: LinearProgressIndicator(
+                      value: cobertura,
+                      minHeight: 6,
+                      backgroundColor: Colors.white.withValues(alpha: 0.18),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        LactoColors.maiz,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
+            if (aState.totalRechazadas > 0) ...[
+              Material(
+                color: LactoColors.rojoSuave,
+                borderRadius: BorderRadius.circular(LactoRadius.card),
+                child: InkWell(
+                  onTap: onIrAEntregas,
+                  borderRadius: BorderRadius.circular(LactoRadius.card),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.report_gmailerrorred_outlined,
+                            color: LactoColors.rojoAlerta,
+                          ),
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${aState.totalRechazadas} entrega(s) rechazadas',
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.fontFamily,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: LactoColors.textoPrincipal,
+                                ),
+                              ),
+                              Text(
+                                '${aState.totalLitrosRechazados.toStringAsFixed(1)} L · Revisa el detalle de calidad',
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.fontFamily,
+                                  fontSize: 11.5,
+                                  color: LactoColors.grisNeutro,
+                                  fontFeatures: AppTheme.cifras,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: LactoColors.rojoAlerta,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Container(
               padding: const EdgeInsets.all(14),
               decoration: LactoDecor.card(),

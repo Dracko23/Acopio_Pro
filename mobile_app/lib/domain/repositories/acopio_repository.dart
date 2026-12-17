@@ -15,6 +15,11 @@ abstract interface class AcopioRepository {
 
   Future<List<RecolectorModel>> getRecolectores();
 
+  Future<String> inicializarPrimeraFinca({
+    required String nombreFinca,
+    required String municipio,
+  });
+
   Future<ProductorModel> crearProductorLocal({
     required String rutaAcopioId,
     required String nombreCompleto,

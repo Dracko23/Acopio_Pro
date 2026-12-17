@@ -410,7 +410,11 @@ class ElaboracionQueseriaModel {
 
   double get ingresoEstimadoBs => cantidadVendible * precioVentaUnitarioBs;
 
+  double get margenUnitarioBs => precioVentaUnitarioBs - costoUnitarioBs;
+
   double get margenEstimadoBs => ingresoEstimadoBs - costoTotalBs;
+
+  double get resultadoLoteBs => margenEstimadoBs;
 }
 
 class VisitaRutaAcopiadorModel {

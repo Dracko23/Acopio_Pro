@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/models/entrega_con_calidad.dart';
 import '../../../domain/repositories/importacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
@@ -17,10 +18,12 @@ class RegistrosScreen extends StatefulWidget {
     super.key,
     required this.onNuevaEntrega,
     this.importacionRepository,
+    this.onGenerarBoleta,
   });
 
   final VoidCallback onNuevaEntrega;
   final ImportacionRepository? importacionRepository;
+  final ValueChanged<EntregaConCalidad>? onGenerarBoleta;
 
   @override
   State<RegistrosScreen> createState() => _RegistrosScreenState();
@@ -253,6 +256,9 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                               final entrega = lista[index];
                               return EntregaCard(
                                 entrega: entrega,
+                                onGenerarBoleta: widget.onGenerarBoleta == null
+                                    ? null
+                                    : () => widget.onGenerarBoleta!(entrega),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) => EntregaDetailScreen(

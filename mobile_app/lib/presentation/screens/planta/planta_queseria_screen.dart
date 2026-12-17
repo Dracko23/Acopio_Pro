@@ -4,12 +4,20 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ganaderia_models.dart';
+import '../../../data/services/comprobante_pdf_service.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
 /// Perfil 3 (Tab 2): Taller de Quesería Artesanal (Queso criollo, Queso fresco,
 /// Yogurt y Dulce de leche) con insumos reales, mermas, inventario y costo unitario.
 class PlantaQueseriaScreen extends StatelessWidget {
-  const PlantaQueseriaScreen({super.key});
+  const PlantaQueseriaScreen({
+    super.key,
+    this.nombreFinca = 'Finca local',
+    this.comprobanteService,
+  });
+
+  final String nombreFinca;
+  final ComprobantePdfService? comprobanteService;
 
   Future<void> _abrirNuevaElaboracion(BuildContext context) async {
     final res = await showModalBottomSheet<_ElaboracionFormResult>(
@@ -103,8 +111,8 @@ class PlantaQueseriaScreen extends StatelessWidget {
                   decoration: LactoDecor.card(),
                   child: const Text(
                     'Aún no hay lotes de quesería registrados. Toca «Nuevo lote» para calcular costo unitario y margen real.',
-                    style:
-                        TextStyle(fontSize: 13.5, color: LactoColors.grisNeutro),
+                    style: TextStyle(
+                        fontSize: 13.5, color: LactoColors.grisNeutro),
                   ),
                 )
               else
@@ -163,31 +171,72 @@ class PlantaQueseriaScreen extends StatelessWidget {
             ),
           ),
           const Divider(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _dato(
-                  'Rendimiento real',
-                  '${e.rendimientoRealLitrosPorUnidad.toStringAsFixed(2)} L/${e.unidad}',
-                ),
-              ),
-              Expanded(
-                child: _dato(
-                  'Costo unitario',
-                  'Bs ${e.costoUnitarioBs.toStringAsFixed(2)}/${e.unidad}',
-                ),
-              ),
-              Expanded(
-                child: _dato(
-                  'Margen est.',
-                  'Bs ${e.margenEstimadoBs.toStringAsFixed(2)}',
-                  color: e.margenEstimadoBs >= 0
-                      ? LactoColors.verdeFuncional
-                      : LactoColors.rojoAlerta,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: _dato(
+                      'Rendimiento real',
+                      '${e.rendimientoRealLitrosPorUnidad.toStringAsFixed(2)} L/${e.unidad}',
+                    ),
+                  ),
+                  SizedBox(
+                    width: width,
+                    child: _dato(
+                      'Costo unitario',
+                      'Bs ${e.costoUnitarioBs.toStringAsFixed(2)}/${e.unidad}',
+                    ),
+                  ),
+                  SizedBox(
+                    width: width,
+                    child: _dato(
+                      'Venta / unidad',
+                      'Bs ${e.precioVentaUnitarioBs.toStringAsFixed(2)}/${e.unidad}',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 12, runSpacing: 10, children: [
+            SizedBox(
+              width: 142,
+              child: _dato(
+                'Margen por unidad',
+                'Bs ${e.margenUnitarioBs.toStringAsFixed(2)}/${e.unidad}',
+                color: e.margenUnitarioBs >= 0
+                    ? LactoColors.verdeFuncional
+                    : LactoColors.rojoAlerta,
+              ),
+            ),
+            SizedBox(
+              width: 142,
+              child: _dato(
+                'Resultado del lote',
+                'Bs ${e.resultadoLoteBs.toStringAsFixed(2)}',
+                color: e.resultadoLoteBs >= 0
+                    ? LactoColors.verdeFuncional
+                    : LactoColors.rojoAlerta,
+              ),
+            ),
+          ]),
+          if (comprobanteService != null) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _abrirBoleta(context, e),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: const Text('Generar Boleta PDF'),
+              ),
+            ),
+          ],
           if (e.inventarioDisponible > 0) ...[
             const SizedBox(height: 10),
             SizedBox(
@@ -200,6 +249,58 @@ class PlantaQueseriaScreen extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Future<void> _abrirBoleta(
+    BuildContext context,
+    ElaboracionQueseriaModel lote,
+  ) async {
+    final service = comprobanteService;
+    if (service == null) return;
+    final bytes = await service.generarBoletaQueseria(
+      lote,
+      nombreFinca: nombreFinca,
+    );
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Boleta de lote lista',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await service.imprimir(bytes,
+                        nombreArchivo: 'lote_${lote.id}.pdf');
+                    if (sheetContext.mounted) Navigator.pop(sheetContext);
+                  },
+                  icon: const Icon(Icons.print_outlined),
+                  label: const Text('Imprimir'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    await service.guardarOCompartir(bytes,
+                        nombreArchivo: 'lote_${lote.id}.pdf');
+                    if (sheetContext.mounted) Navigator.pop(sheetContext);
+                  },
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: const Text('Guardar / compartir'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
       ),
     );
   }
@@ -345,6 +446,8 @@ class _NuevaElaboracionModalState extends State<_NuevaElaboracionModal> {
               style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
             ),
             const SizedBox(height: 12),
+            const _FormSectionTitle('1', 'Leche y rendimiento'),
+            const SizedBox(height: 8),
             DropdownButtonFormField<TipoDerivadoLacteo>(
               isExpanded: true,
               initialValue: _producto,
@@ -422,6 +525,8 @@ class _NuevaElaboracionModalState extends State<_NuevaElaboracionModal> {
               ],
             ),
             const SizedBox(height: 10),
+            const _FormSectionTitle('2', 'Costos y precio de venta'),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -589,4 +694,24 @@ class _SalidaInventarioDialogState extends State<_SalidaInventarioDialog> {
       ],
     );
   }
+}
+
+class _FormSectionTitle extends StatelessWidget {
+  const _FormSectionTitle(this.number, this.title);
+  final String number;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        CircleAvatar(
+          radius: 13,
+          backgroundColor: const Color(0xFFEAF1EC),
+          child: Text(number,
+              style: const TextStyle(
+                  color: Color(0xFF17324A), fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(width: 9),
+        Text(title,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+      ]);
 }

@@ -2,48 +2,46 @@ import 'package:flutter/material.dart';
 
 /// Nueva Identidad Visual V4: «TIERRA & TERRITORIO» — LactoRuta Tarija.
 ///
-/// Inspirada en la tierra del valle, los caminos rurales y los mercados
-/// tarijeños. Elimina el verde como color dominante:
-/// - Hueso (`#F3EFE6`): fondo cálido y limpio bajo luz solar.
-/// - Azul tinta (`#243442`): navegación, estructura y tipografía principal.
-/// - Terracota (`#C36A45`): acciones importantes y llamados a la acción.
-/// - Maíz (`#E5BC68`): avisos, destacados y alertas de atención.
-/// - Piedra (`#78827C`): información secundaria y bordes.
-/// - Rojo alerta (`#B93D35`): alertas críticas y rechazos.
-/// - Verde funcional (`#2E7D4F`): reservado exclusivamente para estados
+/// Paleta editorial de LactoRuta Tarija:
+/// - Lienzo (`#F6F8F6`) y tarjetas blancas con bordes discretos.
+/// - Azul profundo (`#17324A`) para navegación y resúmenes.
+/// - Terracota (`#C66A43`) para acciones principales.
+/// - Oro (`#D9A441`) para avisos de atención.
+/// - Rojo (`#B42318`) para alertas críticas.
+/// - Verde (`#287A55`) reservado para estados
 ///   completados/positivos (Sincronizado, Pagado, Aceptado).
 class LactoColors {
   LactoColors._();
 
   // Paleta oficial Tierra & Territorio
-  static const hueso = Color(0xFFF3EFE6);
-  static const azulTinta = Color(0xFF243442);
-  static const azulTintaClaro = Color(0xFF33495C);
-  static const azulTintaSuave = Color(0xFFE7ECEF);
-  static const terracota = Color(0xFFC36A45);
+  static const hueso = Color(0xFFF6F8F6);
+  static const azulTinta = Color(0xFF17324A);
+  static const azulTintaClaro = Color(0xFF284B64);
+  static const azulTintaSuave = Color(0xFFEAF0F3);
+  static const terracota = Color(0xFFC66A43);
   static const terracotaSuave = Color(0xFFFAEEE8);
-  static const maiz = Color(0xFFE5BC68);
-  static const maizSuave = Color(0xFFFDF5E2);
-  static const maizTexto = Color(0xFF8A5D12);
-  static const piedra = Color(0xFF78827C);
-  static const rojoAlerta = Color(0xFFB93D35);
-  static const rojoSuave = Color(0xFFFCECEA);
+  static const maiz = Color(0xFFD9A441);
+  static const maizSuave = Color(0xFFFFF5DF);
+  static const maizTexto = Color(0xFF8A641F);
+  static const piedra = Color(0xFF5A6B75);
+  static const rojoAlerta = Color(0xFFB42318);
+  static const rojoSuave = Color(0xFFFDECEB);
 
   // Superficies
   static const fondo = hueso;
-  static const fondoEscritorio = Color(0xFFE5DFD2);
+  static const fondoEscritorio = Color(0xFFF0F3F0);
   static const superficie = Color(0xFFFFFFFF);
-  static const borde = Color(0xFFDDD6C7);
-  static const neutroSuave = Color(0xFFECE7DC);
+  static const borde = Color(0xFFE3E8E4);
+  static const neutroSuave = Color(0xFFF0F3F0);
 
   // Tipografía
-  static const textoPrincipal = Color(0xFF1D2933);
-  static const grisNeutro = Color(0xFF5D6762);
+  static const textoPrincipal = Color(0xFF25333B);
+  static const grisNeutro = Color(0xFF5A6B75);
   static const textoSuave = piedra;
 
   // Verde estrictamente funcional (solo estado positivo completado)
-  static const verdeFuncional = Color(0xFF2E7D4F);
-  static const verdeSuave = Color(0xFFE9F4EE);
+  static const verdeFuncional = Color(0xFF287A55);
+  static const verdeSuave = Color(0xFFE8F4ED);
 
   // Info / enlaces técnicos
   static const cobalto = Color(0xFF2A5B84);

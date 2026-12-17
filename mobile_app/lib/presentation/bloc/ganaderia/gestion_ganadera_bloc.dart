@@ -299,7 +299,7 @@ class GestionGanaderaState extends Equatable {
   const GestionGanaderaState({
     this.cargando = false,
     this.perfilActivo = PerfilUsuario.productor,
-    this.modoOperacion = ModoOperacion.demo,
+    this.modoOperacion = ModoOperacion.real,
     this.productorActivoId,
     this.compradores = const [],
     this.ordenos = const [],
@@ -338,17 +338,16 @@ class GestionGanaderaState extends Equatable {
           ? ordenos
           : ordenos.where((o) => o.productorId == productorActivoId).toList();
 
-  List<AnimalHatoModel> get animalesProductorActivo =>
-      productorActivoId == null
-          ? animales
-          : animales.where((a) => a.productorId == productorActivoId).toList();
+  List<AnimalHatoModel> get animalesProductorActivo => productorActivoId == null
+      ? animales
+      : animales.where((a) => a.productorId == productorActivoId).toList();
 
-  List<EventoSanitarioModel> get eventosProductorActivo =>
-      productorActivoId == null
-          ? eventosSanitarios
-          : eventosSanitarios
-              .where((e) => e.productorId == productorActivoId)
-              .toList();
+  List<EventoSanitarioModel> get eventosProductorActivo => productorActivoId ==
+          null
+      ? eventosSanitarios
+      : eventosSanitarios
+          .where((e) => e.productorId == productorActivoId)
+          .toList();
 
   List<GastoGanaderoModel> get gastosProductorActivo =>
       productorActivoId == null
@@ -377,7 +376,8 @@ class GestionGanaderaState extends Equatable {
           (e) =>
               !e.realizado ||
               (e.proximoEventoUtc != null &&
-                  e.proximoEventoUtc!.isAfter(ahora.subtract(const Duration(days: 1)))),
+                  e.proximoEventoUtc!
+                      .isAfter(ahora.subtract(const Duration(days: 1)))),
         )
         .take(5)
         .toList();
@@ -416,8 +416,10 @@ class GestionGanaderaState extends Equatable {
       liquidaciones: liquidaciones ?? this.liquidaciones,
       visitasRutaHoy: visitasRutaHoy ?? this.visitasRutaHoy,
       elaboraciones: elaboraciones ?? this.elaboraciones,
-      mensajeExito: limpiarMensajes ? null : (mensajeExito ?? this.mensajeExito),
-      mensajeError: limpiarMensajes ? null : (mensajeError ?? this.mensajeError),
+      mensajeExito:
+          limpiarMensajes ? null : (mensajeExito ?? this.mensajeExito),
+      mensajeError:
+          limpiarMensajes ? null : (mensajeError ?? this.mensajeError),
     );
   }
 
@@ -563,7 +565,8 @@ class GestionGanaderaBloc
       modo: state.modoOperacion,
       productorActivoId: event.productorId,
     );
-    emit(state.copyWith(productorActivoId: event.productorId, limpiarMensajes: true));
+    emit(state.copyWith(
+        productorActivoId: event.productorId, limpiarMensajes: true));
   }
 
   Future<void> _onActivarModoReal(

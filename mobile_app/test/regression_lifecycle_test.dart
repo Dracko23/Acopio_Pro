@@ -1,49 +1,63 @@
-import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lactoruta_tarija/data/local/app_database.dart';
-import 'package:lactoruta_tarija/main.dart';
+import 'package:lactoruta_tarija/data/repositories/acopio_repository_impl.dart';
+
+import 'widget/test_app_factory.dart';
+
+Future<AppDatabase> _configuredDatabase() async {
+  final db = emptyTestDatabase();
+  final producerId =
+      await AcopioRepositoryImpl(database: db).inicializarPrimeraFinca(
+    nombreFinca: 'Finca de pruebas',
+    municipio: 'San Lorenzo',
+  );
+  SharedPreferences.setMockInitialValues({
+    ...testSharedPreferences,
+    'lactoruta.setup.productor.v1': producerId,
+  });
+  return db;
+}
 
 void main() {
-  testWidgets('Repro A: Desktop 1280x720 -> resize across 520px', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1.0;
+  testWidgets('Resize móvil y panel ancho sin errores de ciclo de vida',
+      (tester) async {
+    setTestViewport(tester, const Size(360, 800));
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final db = await _configuredDatabase();
     addTearDown(db.close);
 
-    await tester.pumpWidget(LactoRutaApp(database: db));
+    await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
-
-    // Simular cambio de tamaño de ventana en Linux desktop (400 -> 1280 -> 400 -> 1024)
-    tester.view.physicalSize = const Size(1280, 720);
+    expect(tester.takeException(), isNull, reason: 'móvil 360x800');
+    tester.view.physicalSize = const Size(1440, 900);
     await tester.pumpAndSettle();
-    tester.view.physicalSize = const Size(400, 800);
+    expect(tester.takeException(), isNull, reason: 'escritorio 1440x900');
+    tester.view.physicalSize = const Size(360, 800);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'móvil tras resize');
     tester.view.physicalSize = const Size(1024, 768);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'escritorio 1024x768');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Repro B: Desktop 1280x720 switching profiles, tabs, modals & snackbars',
+  testWidgets('Navegación unificada conserva estado al cambiar de módulo',
       (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewport(tester, const Size(1280, 800));
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final db = await _configuredDatabase();
     addTearDown(db.close);
 
-    await tester.pumpWidget(LactoRutaApp(database: db));
+    await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
 
-    // 1. Navegar pestañas Perfil 1 + abrir y guardar modal en Ordeño (dispara SnackBar)
-    await tester.tap(find.text('Ordeño'));
+    await tester.tap(find.text('Mi Finca').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fab_nuevo_ordeno')));
     await tester.pumpAndSettle();
@@ -51,115 +65,44 @@ void main() {
     await tester.tap(find.byKey(const Key('btn_guardar_ordeno')));
     await tester.pumpAndSettle();
 
-    // Cambiar de pestaña con SnackBar activo!
-    await tester.tap(find.text('Hato'));
+    await tester.tap(find.text('Acopio').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gastos'));
+    await tester.tap(find.text('Entregas').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pagos'));
-    await tester.pumpAndSettle();
+    expect(find.text('Importar CSV'), findsOneWidget);
 
-    // 2. Cambiar a Acopiador y abrir modal de recepción rápida
-    await tester.tap(find.byKey(const Key('perfil_selector_btn')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('perfil_option_acopiador')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Entregas'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Resumen'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sincronizar'));
-    await tester.pumpAndSettle();
-
-    // 3. Cambiar a Planta / Quesería y abrir modal Nuevo lote
-    await tester.tap(find.byKey(const Key('perfil_selector_btn')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('perfil_option_planta_queseria')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quesería'));
+    await tester.tap(find.text('Quesería').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fab_nueva_elaboracion')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('btn_guardar_elaboracion')));
     await tester.pumpAndSettle();
 
-    // 4. Cambiar a Aprende -> volver a Productor -> cambiar a Modo Real -> volver a Modo DEMO
-    await tester.tap(find.byKey(const Key('perfil_selector_btn')));
+    await tester.tap(find.text('Más').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('perfil_option_aprende')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Glosario'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Simulador'));
-    await tester.pumpAndSettle();
-
-    // 5. Cambiar a Comunidad y Territorio (V4), publicar aporte con modal y navegar 4 pestañas
-    await tester.tap(find.byKey(const Key('perfil_selector_btn')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('perfil_option_ecosistema_rural')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('btn_nueva_publicacion_comunidad')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('com_titulo_field')),
-      'Conservación de agua en atajado',
-    );
-    await tester.enterText(
-      find.byKey(const Key('com_problema_field')),
-      'Evaporación rápida en primavera',
-    );
-    await tester.enterText(
-      find.byKey(const Key('com_solucion_field')),
-      'Sombra perimetral y limpieza de sedimentos',
-    );
-    await tester.ensureVisible(find.byKey(const Key('btn_confirmar_publicacion')));
-    await tester.tap(find.byKey(const Key('btn_confirmar_publicacion')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Asistente'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Territorio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Documentos'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('modo_operacion_btn')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('btn_activar_modo_real')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('perfil_selector_btn')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('perfil_option_productor')));
-    await tester.pumpAndSettle();
+    expect(find.text('Capacitación'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Repro C: Reconstrucción de LactoRutaApp (simula hot reload / parent rebuild)',
+  testWidgets('Reconstrucción de la raíz no desmonta proveedores activos',
       (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewport(tester, const Size(1440, 900));
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final db = await _configuredDatabase();
     addTearDown(db.close);
 
-    await tester.pumpWidget(LactoRutaApp(database: db));
+    await tester.pumpWidget(testLactoRutaApp(db));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mi Finca').last);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ordeño'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hato'));
-    await tester.pumpAndSettle();
-
-    // Parent rebuild
-    await tester.pumpWidget(LactoRutaApp(database: db));
-    await tester.pumpAndSettle();
-
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
