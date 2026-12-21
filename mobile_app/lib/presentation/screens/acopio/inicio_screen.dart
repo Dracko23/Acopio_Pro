@@ -32,19 +32,19 @@ class InicioScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('LactoRuta Tarija'),
-            SizedBox(height: 2),
+            const Text('LactoRuta Tarija'),
+            const SizedBox(height: 2),
             Text(
               'Valle Central · San Lorenzo · Cercado · Padcaya',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w400,
-                color: LactoColors.textoSecundario,
+                color: context.tono(LactoColors.textoSecundario),
               ),
             ),
           ],
@@ -83,7 +83,9 @@ class InicioScreen extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.14),
+                              color: context
+                                  .tono(Colors.white)
+                                  .withValues(alpha: 0.14),
                               borderRadius:
                                   BorderRadius.circular(LactoRadius.pill),
                             ),
@@ -95,7 +97,7 @@ class InicioScreen extends StatelessWidget {
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFD1FAE5),
+                                color: LactoColors.textoSobreOscuroSuave,
                                 fontFeatures: AppTheme.cifras,
                               ),
                             ),
@@ -108,8 +110,8 @@ class InicioScreen extends StatelessWidget {
                               : Icons.cloud_upload_outlined,
                           size: 18,
                           color: acopioState.totalSinEnviar == 0
-                              ? const Color(0xFF6EE7B7)
-                              : const Color(0xFFFDE68A),
+                              ? context.tono(LactoColors.verdeSuave)
+                              : LactoColors.maiz,
                         ),
                       ],
                     ),
@@ -126,7 +128,7 @@ class InicioScreen extends StatelessWidget {
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12,
-                                  color: Color(0xFFD1FAE5),
+                                  color: LactoColors.textoSobreOscuroSuave,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -152,7 +154,7 @@ class InicioScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 11.5,
-                                color: Color(0xFFD1FAE5),
+                                color: LactoColors.textoSobreOscuroSuave,
                               ),
                             ),
                             Text(
@@ -190,7 +192,9 @@ class InicioScreen extends StatelessWidget {
                           Container(
                             width: 1,
                             height: 26,
-                            color: Colors.white.withValues(alpha: 0.2),
+                            color: context
+                                .tono(Colors.white)
+                                .withValues(alpha: 0.2),
                           ),
                           Expanded(
                             child: _heroMiniStat(
@@ -201,7 +205,9 @@ class InicioScreen extends StatelessWidget {
                           Container(
                             width: 1,
                             height: 26,
-                            color: Colors.white.withValues(alpha: 0.2),
+                            color: context
+                                .tono(Colors.white)
+                                .withValues(alpha: 0.2),
                           ),
                           Expanded(
                             child: _heroMiniStat(
@@ -222,21 +228,23 @@ class InicioScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _accionRapida(
+                      context,
                       key: const Key('inicio_nueva_entrega_btn'),
                       icono: Icons.add_circle_outline_rounded,
                       titulo: 'Registrar entrega',
                       subtitulo: 'Acopio y frío',
-                      color: LactoColors.valleOscuro,
+                      color: context.tono(LactoColors.valleOscuro),
                       onTap: onNuevaEntrega,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _accionRapida(
+                      context,
                       icono: Icons.soup_kitchen_outlined,
                       titulo: 'Quesería y Costos',
                       subtitulo: 'Queso · Bs/L',
-                      color: LactoColors.cobre,
+                      color: context.tono(LactoColors.cobre),
                       onTap: onIrAQueseria,
                     ),
                   ),
@@ -247,20 +255,22 @@ class InicioScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _accionRapida(
+                      context,
                       icono: Icons.upload_file_outlined,
                       titulo: 'Planilla CSV',
                       subtitulo: 'Carga Isolate',
-                      color: LactoColors.acentoTexto,
+                      color: context.tono(LactoColors.acentoTexto),
                       onTap: onVerEntregas,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _accionRapida(
+                      context,
                       icono: Icons.sync_rounded,
                       titulo: 'Sincronizar 3 Nodos',
                       subtitulo: '${acopioState.totalSinEnviar} pendientes',
-                      color: LactoColors.cobalto,
+                      color: context.tono(LactoColors.cobalto),
                       onTap: onIrASincronizar,
                     ),
                   ),
@@ -276,7 +286,7 @@ class InicioScreen extends StatelessWidget {
                       titulo: 'Fincas activas',
                       valor: '${acopioState.productores.length}',
                       icono: Icons.agriculture_outlined,
-                      color: LactoColors.valleOscuro,
+                      color: context.tono(LactoColors.valleOscuro),
                       subtitulo:
                           '${acopioState.totalVacasEnOrdeno}/${acopioState.totalCabezasHato} en ordeño',
                     ),
@@ -288,8 +298,8 @@ class InicioScreen extends StatelessWidget {
                       valor: '${acopioState.totalRechazadas}',
                       icono: Icons.cancel_outlined,
                       color: acopioState.totalRechazadas > 0
-                          ? LactoColors.error
-                          : LactoColors.acentoTexto,
+                          ? context.tono(LactoColors.error)
+                          : context.tono(LactoColors.acentoTexto),
                       subtitulo:
                           '${acopioState.totalLitrosRechazados.toStringAsFixed(1)} L fuera norma',
                     ),
@@ -301,14 +311,14 @@ class InicioScreen extends StatelessWidget {
               // Entregas recientes
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Acopio reciente del valle',
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                   ),
@@ -322,15 +332,15 @@ class InicioScreen extends StatelessWidget {
               if (recientes.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: LactoDecor.card(),
-                  child: const Column(
+                  decoration: LactoDecor.card(context),
+                  child: Column(
                     children: [
                       Icon(
                         Icons.inbox_outlined,
                         size: 32,
-                        color: LactoColors.textoSecundario,
+                        color: context.tono(LactoColors.textoSecundario),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         'Sin entregas registradas en esta jornada.',
                         textAlign: TextAlign.center,
@@ -338,7 +348,7 @@ class InicioScreen extends StatelessWidget {
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: LactoColors.textoPrincipal,
+                          color: context.tono(LactoColors.textoPrincipal),
                         ),
                       ),
                     ],
@@ -377,7 +387,7 @@ class InicioScreen extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10.5,
-              color: Color(0xFFA7F3D0),
+              color: LactoColors.maiz,
             ),
           ),
           const SizedBox(height: 2),
@@ -396,7 +406,8 @@ class InicioScreen extends StatelessWidget {
     );
   }
 
-  Widget _accionRapida({
+  Widget _accionRapida(
+    BuildContext context, {
     Key? key,
     required IconData icono,
     required String titulo,
@@ -405,7 +416,7 @@ class InicioScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Container(
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(LactoRadius.card),

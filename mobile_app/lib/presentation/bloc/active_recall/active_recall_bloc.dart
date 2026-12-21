@@ -129,7 +129,7 @@ class ActiveRecallBloc extends Bloc<ActiveRecallEvent, ActiveRecallState> {
       ));
     } catch (_) {
       emit(state.copyWith(
-        errorMessage: 'No se pudo guardar el resultado del ejercicio en SQLite.',
+        errorMessage: 'No se pudo guardar el resultado del ejercicio.',
       ));
     }
   }

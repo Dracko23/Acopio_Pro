@@ -50,3 +50,29 @@ class ObtenerEntregasUseCase {
   Future<List<EntregaConCalidad>> soloEntregas() =>
       _repository.getEntregasConCalidad();
 }
+
+class CrearJornadaUseCase {
+  const CrearJornadaUseCase(this._repository);
+
+  final AcopioRepository _repository;
+
+  Future<void> call({
+    required String rutaAcopioId,
+    required String recolectorId,
+    required DateTime fechaJornada,
+    required String turno,
+  }) {
+    if (rutaAcopioId.trim().isEmpty || recolectorId.trim().isEmpty) {
+      throw ArgumentError('Selecciona la ruta y la persona responsable.');
+    }
+    if (turno.trim().isEmpty) {
+      throw ArgumentError('Selecciona el turno de la jornada.');
+    }
+    return _repository.crearJornada(
+      rutaAcopioId: rutaAcopioId,
+      recolectorId: recolectorId,
+      fechaJornada: fechaJornada,
+      turno: turno,
+    );
+  }
+}

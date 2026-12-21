@@ -46,12 +46,32 @@ class CambiarFiltroFechaEvent extends AcopioEvent {
   List<Object?> get props => [filtroFecha];
 }
 
+class CrearJornadaEvent extends AcopioEvent {
+  const CrearJornadaEvent({
+    required this.rutaAcopioId,
+    required this.recolectorId,
+    required this.fechaJornada,
+    required this.turno,
+  });
+
+  final String rutaAcopioId;
+  final String recolectorId;
+  final DateTime fechaJornada;
+  final String turno;
+
+  @override
+  List<Object?> get props => [rutaAcopioId, recolectorId, fechaJornada, turno];
+}
+
 class CrearEntregaEvent extends AcopioEvent {
   const CrearEntregaEvent({
     required this.jornadaId,
     required this.productorId,
     required this.recolectorId,
     required this.codigoLoteTrazabilidad,
+    this.origenOrdenoId,
+    this.declaracionId,
+    this.litrosRechazados = 0,
     required this.cantidadLitros,
     required this.tipoEnvase,
     required this.estadoOperativo,
@@ -67,6 +87,9 @@ class CrearEntregaEvent extends AcopioEvent {
   final String productorId;
   final String recolectorId;
   final String codigoLoteTrazabilidad;
+  final String? origenOrdenoId;
+  final String? declaracionId;
+  final double litrosRechazados;
   final double cantidadLitros;
   final String tipoEnvase;
   final EstadoOperativoEntrega estadoOperativo;
@@ -83,6 +106,9 @@ class CrearEntregaEvent extends AcopioEvent {
         productorId,
         recolectorId,
         codigoLoteTrazabilidad,
+        origenOrdenoId,
+        declaracionId,
+        litrosRechazados,
         cantidadLitros,
         tipoEnvase,
         estadoOperativo,
@@ -197,10 +223,10 @@ class CrearProductorRapidoEvent extends AcopioEvent {
     required this.comunidad,
     required this.documentoIdentidad,
     this.telefono = '',
-    this.razaPredominante = 'Holstein',
-    this.totalCabezas = 18,
-    this.vacasEnOrdeno = 12,
-    this.estadoSanitarioHato = 'Sano · Libre de Mastitis',
+    this.razaPredominante = 'Sin registrar',
+    this.totalCabezas = 0,
+    this.vacasEnOrdeno = 0,
+    this.estadoSanitarioHato = 'Sin evaluación registrada',
   });
 
   final String rutaAcopioId;

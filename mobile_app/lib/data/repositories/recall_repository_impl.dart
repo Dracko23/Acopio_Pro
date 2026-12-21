@@ -15,6 +15,50 @@ class RecallRepositoryImpl implements RecallRepository {
 
   @override
   Future<List<TarjetaRecallModel>> getTarjetas() async {
+    if (await (_db.select(_db.tarjetasVerificacionCalidad)..limit(1))
+            .getSingleOrNull() ==
+        null) {
+      await _db.transaction(() async {
+        for (final t in const [
+          (
+            'lr09-1',
+            'Acopio',
+            'Llegan 25 L y se rechazan 2 L. ¿Cuántos litros se pagan?',
+            'Resta los litros rechazados.',
+            '23 L',
+            '25 − 2 = 23 litros aceptados.'
+          ),
+          (
+            'lr09-2',
+            'Cobros',
+            'Te deben Bs 115 y pagan Bs 50. ¿Cuánto queda por cobrar?',
+            'Descuenta el abono.',
+            'Bs 65',
+            '115 − 50 = 65 bolivianos pendientes.'
+          ),
+          (
+            'lr09-3',
+            'Ordeño',
+            'Ordeñaste 30 L y entregaste 25 L. ¿Cuánto queda en la finca?',
+            'Resta lo entregado.',
+            '5 L',
+            '30 − 25 = 5 litros disponibles.'
+          )
+        ]) {
+          await _db.customStatement(
+              'INSERT OR IGNORE INTO tarjetas_verificacion_calidad (id,categoria,pregunta,pista,respuesta_oficial,explicacion_campo,fuente,es_ejemplo_demostracion) VALUES(?,?,?,?,?,?,?,0)',
+              [
+                t.$1,
+                t.$2,
+                t.$3,
+                t.$4,
+                t.$5,
+                t.$6,
+                'Ejercicio de práctica · LactoRuta'
+              ]);
+        }
+      });
+    }
     final rows = await (_db.select(_db.tarjetasVerificacionCalidad)
           ..orderBy([
             (t) => OrderingTerm.asc(t.nivelDominio),

@@ -118,7 +118,7 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: LactoColors.azulSuave,
+                  color: context.tono(LactoColors.azulSuave),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
@@ -126,70 +126,85 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
                   children: [
                     Text(
                       widget.entrega.codigoLoteTrazabilidad,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.azulInformativo,
+                        color: context.tono(LactoColors.azulInformativo),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${widget.entrega.productorNombre} · ${widget.entrega.cantidadLitros.toStringAsFixed(1)} L',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('ctl_temp_field'),
-                      controller: _tempCtrl,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      onChanged: (_) => setState(_actualizarSugerencia),
-                      decoration: const InputDecoration(
-                        labelText: 'Temperatura',
-                        suffixText: '°C',
-                      ),
-                      validator: (v) => LactoValidators.validateTemperatura(
-                        _parseNumber(v ?? ''),
-                      ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final apilar = constraints.maxWidth < 390 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.15;
+                  final campoTemp = TextFormField(
+                    key: const Key('ctl_temp_field'),
+                    controller: _tempCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(_actualizarSugerencia),
+                    decoration: const InputDecoration(
+                      labelText: 'Temperatura (°C)',
+                      suffixText: '°C',
+                      errorMaxLines: 4,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('ctl_dens_field'),
-                      controller: _densidadCtrl,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      onChanged: (_) => setState(_actualizarSugerencia),
-                      decoration: const InputDecoration(
-                        labelText: 'Densidad',
-                        suffixText: 'g/mL',
-                      ),
-                      validator: (v) => LactoValidators.validateDensidad(
-                        _parseNumber(v ?? ''),
-                      ),
+                    validator: (v) => LactoValidators.validateTemperatura(
+                      _parseNumber(v ?? ''),
                     ),
-                  ),
-                ],
+                  );
+                  final campoDensidad = TextFormField(
+                    key: const Key('ctl_dens_field'),
+                    controller: _densidadCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(_actualizarSugerencia),
+                    decoration: const InputDecoration(
+                      labelText: 'Densidad (g/mL)',
+                      suffixText: 'g/mL',
+                      errorMaxLines: 4,
+                    ),
+                    validator: (v) => LactoValidators.validateDensidad(
+                      _parseNumber(v ?? ''),
+                    ),
+                  );
+                  if (apilar) {
+                    return Column(
+                      children: [
+                        campoTemp,
+                        const SizedBox(height: 12),
+                        campoDensidad,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: campoTemp),
+                      const SizedBox(width: 12),
+                      Expanded(child: campoDensidad),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 10),
               SwitchListTile(
                 key: const Key('ctl_alcohol_switch'),
                 contentPadding: EdgeInsets.zero,
                 value: _alcoholAprobado,
-                activeThumbColor: LactoColors.verdePrincipal,
+                activeThumbColor: context.tono(LactoColors.verdePrincipal),
                 title: const Text('Prueba de alcohol aprobada'),
                 onChanged: (v) => setState(() {
                   _alcoholAprobado = v;
@@ -198,9 +213,11 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<EstadoOperativoEntrega>(
+                isExpanded: true,
                 initialValue: _estado,
                 decoration: const InputDecoration(
-                  labelText: 'Nuevo estado operativo de la entrega',
+                  labelText: 'Calidad operativa *',
+                  errorMaxLines: 3,
                 ),
                 items: EstadoOperativoEntrega.values
                     .map((e) =>

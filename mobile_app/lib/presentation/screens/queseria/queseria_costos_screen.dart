@@ -44,7 +44,8 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
   double _sanidadSalesDiaBs = 5.5;
   double _manoObraServiciosDiaBs = 9.0;
   double _litrosVacaDia = 11.5;
-  double _precioPlantaBs = CalculadorQueseriaCostosUseCase.tarifaNegociadaPlantaBs;
+  double _precioPlantaBs =
+      CalculadorQueseriaCostosUseCase.tarifaNegociadaPlantaBs;
 
   static const _razas = [
     'Holstein',
@@ -105,19 +106,19 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Quesería y Costos'),
-            SizedBox(height: 2),
+            const Text('Quesería y Costos'),
+            const SizedBox(height: 2),
             Text(
               'Valor agregado artesanal y punto de equilibrio (Bs/L)',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w400,
-                color: LactoColors.textoSecundario,
+                color: context.tono(LactoColors.textoSecundario),
               ),
             ),
           ],
@@ -132,11 +133,12 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                 key: const Key('queseria_mode_selector'),
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: LactoColors.valleOscuro,
-                  selectedForegroundColor: Colors.white,
-                  backgroundColor: LactoColors.superficie,
-                  foregroundColor: LactoColors.textoPrincipal,
-                  side: const BorderSide(color: LactoColors.borde),
+                  selectedBackgroundColor:
+                      context.tono(LactoColors.valleOscuro),
+                  selectedForegroundColor: context.tono(Colors.white),
+                  backgroundColor: context.tono(LactoColors.superficie),
+                  foregroundColor: context.tono(LactoColors.textoPrincipal),
+                  side: BorderSide(color: context.tono(LactoColors.borde)),
                 ),
                 segments: const [
                   ButtonSegment<int>(
@@ -189,26 +191,26 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
         // Tarjeta de entrada de parámetros
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: LactoDecor.card(),
+          decoration: LactoDecor.card(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Calculadora de rendimiento quesero',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Evalúa al instante si conviene transformar leche a queso criollo/chaqueño o yogurt frente a vender leche cruda.',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12,
-                  color: LactoColors.textoSecundario,
+                  color: context.tono(LactoColors.textoSecundario),
                 ),
               ),
               const SizedBox(height: 12),
@@ -328,7 +330,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11.5,
-                            color: Color(0xFFD1FAE5),
+                            color: LactoColors.textoSobreOscuroSuave,
                           ),
                         ),
                         Text(
@@ -353,7 +355,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 11.5,
-                          color: Color(0xFFD1FAE5),
+                          color: LactoColors.textoSobreOscuroSuave,
                         ),
                       ),
                       Text(
@@ -400,8 +402,8 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
                   color: calculo.gananciaExtraVsCrudaBs >= 0
-                      ? const Color(0xFF15803D)
-                      : LactoColors.cobre,
+                      ? context.tono(LactoColors.verdeFuncional)
+                      : context.tono(LactoColors.cobre),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -425,9 +427,8 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
           width: double.infinity,
           child: FilledButton.icon(
             key: const Key('btn_guardar_lote_queseria'),
-            onPressed: _guardando || litros <= 0
-                ? null
-                : () => _guardarLote(calculo),
+            onPressed:
+                _guardando || litros <= 0 ? null : () => _guardarLote(calculo),
             icon: _guardando
                 ? const SizedBox(
                     width: 16,
@@ -438,18 +439,19 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                     ),
                   )
                 : const Icon(Icons.save_outlined, size: 18),
-            label: const Text('Guardar lote de transformación en bitácora local'),
+            label:
+                const Text('Guardar lote de transformación en bitácora local'),
           ),
         ),
         if (_bitacora.isNotEmpty) ...[
           const SizedBox(height: 18),
-          const Text(
-            'Bitácora local de quesería (SQLite)',
+          Text(
+            'Registro de quesería',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: LactoColors.textoPrincipal,
+              color: context.tono(LactoColors.textoPrincipal),
             ),
           ),
           const SizedBox(height: 8),
@@ -457,7 +459,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
-              decoration: LactoDecor.card(),
+              decoration: LactoDecor.card(context),
               child: Row(
                 children: [
                   Expanded(
@@ -466,20 +468,20 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                       children: [
                         Text(
                           item.productoNombre,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: LactoColors.textoPrincipal,
+                            color: context.tono(LactoColors.textoPrincipal),
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${item.litrosUsados.toStringAsFixed(1)} L -> ${item.cantidadObtenida.toStringAsFixed(2)} ${item.unidad} · ${DateFormat('dd/MM HH:mm').format(item.fechaUtc.toLocal())}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11.5,
-                            color: LactoColors.textoSecundario,
+                            color: context.tono(LactoColors.textoSecundario),
                             fontFeatures: AppTheme.cifras,
                           ),
                         ),
@@ -492,20 +494,20 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                     children: [
                       Text(
                         'Bs ${item.gananciaNetaBs.toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: LactoColors.acentoTexto,
+                          color: context.tono(LactoColors.acentoTexto),
                           fontFeatures: AppTheme.cifras,
                         ),
                       ),
                       Text(
                         '${item.gananciaExtraVsCrudaBs >= 0 ? '+' : ''}Bs ${item.gananciaExtraVsCrudaBs.toStringAsFixed(0)} vs cruda',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 10.5,
-                          color: LactoColors.cobre,
+                          color: context.tono(LactoColors.cobre),
                           fontFeatures: AppTheme.cifras,
                         ),
                       ),
@@ -530,15 +532,15 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
     );
 
     final Color bgEstado = res.estaEnPerdida
-        ? LactoColors.errorSuave
+        ? context.tono(LactoColors.errorSuave)
         : res.margenAjustado
-            ? LactoColors.cobreSuave
-            : LactoColors.verdeSuave;
+            ? context.tono(LactoColors.cobreSuave)
+            : context.tono(LactoColors.verdeSuave);
     final Color fgEstado = res.estaEnPerdida
-        ? LactoColors.error
+        ? context.tono(LactoColors.error)
         : res.margenAjustado
-            ? LactoColors.cobre
-            : LactoColors.acentoTexto;
+            ? context.tono(LactoColors.cobre)
+            : context.tono(LactoColors.acentoTexto);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,7 +548,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
         // Resumen de punto de equilibrio
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: LactoDecor.card(),
+          decoration: LactoDecor.card(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -556,22 +558,22 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Costo real por litro',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12,
-                            color: LactoColors.textoSecundario,
+                            color: context.tono(LactoColors.textoSecundario),
                           ),
                         ),
                         Text(
                           'Bs ${res.costoPorLitroBs.toStringAsFixed(2)} / L',
                           key: const Key('costos_resultado_bs_l'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
-                            color: LactoColors.textoPrincipal,
+                            color: context.tono(LactoColors.textoPrincipal),
                             fontFeatures: AppTheme.cifras,
                           ),
                         ),
@@ -581,12 +583,12 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text(
+                      Text(
                         'Margen neto',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 12,
-                          color: LactoColors.textoSecundario,
+                          color: context.tono(LactoColors.textoSecundario),
                         ),
                       ),
                       Text(
@@ -607,7 +609,8 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
-                decoration: LactoDecor.banner(fondo: bgEstado, acento: fgEstado),
+                decoration:
+                    LactoDecor.banner(fondo: bgEstado, acento: fgEstado),
                 child: Text(
                   res.estaEnPerdida
                       ? 'Alerta de déficit: la finca pierde Bs ${res.margenNetoPorLitroBs.abs().toStringAsFixed(2)}/L al precio de planta (Bs ${res.precioPlantaBs.toStringAsFixed(2)}/L). Conviene negociar tarifa o derivar a quesería.'
@@ -630,17 +633,17 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
         // Sliders de costos diarios por vaca
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: LactoDecor.card(),
+          decoration: LactoDecor.card(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Gastos diarios por vaca en ordeño (Tarija)',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
               const SizedBox(height: 8),
@@ -718,21 +721,21 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
             ),
             Text(
               '${valor.toStringAsFixed(unidad == 'Bs/L' ? 2 : 1)} $unidad',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.valleOscuro,
+                color: context.tono(LactoColors.valleOscuro),
                 fontFeatures: AppTheme.cifras,
               ),
             ),
@@ -758,7 +761,7 @@ class _QueseriaCostosScreenState extends State<QueseriaCostosScreen> {
           style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 10.5,
-            color: Color(0xFFA7F3D0),
+            color: LactoColors.maiz,
           ),
         ),
         const SizedBox(height: 2),
