@@ -15,6 +15,7 @@ import 'core/di/data_module.dart';
 import 'core/di/ecosistema_rural_module.dart';
 import 'core/di/gestion_ganadera_module.dart';
 import 'core/theme/app_theme.dart';
+import 'presentation/widgets/jornada_v9.dart';
 import 'domain/repositories/acopio_repository.dart';
 import 'domain/repositories/ecosistema_rural_repository.dart';
 import 'domain/repositories/gestion_ganadera_repository.dart';
@@ -120,8 +121,9 @@ class _LactoRutaAppState extends State<LactoRutaApp> {
                   child: BlocProvider(
                       create: (_) =>
                           CuadernoCubit(CuadernoRepository(_localDatabase)),
-                      child: MobileViewportFrame(
-                          child: child ?? const SizedBox.shrink()))),
+                      child: AjustesVista(
+                          child: MobileViewportFrame(
+                              child: child ?? const SizedBox.shrink())))),
               home: AcopioUiModule.createHome(
                 acopioRepository: _acopioRepo,
                 gestionRepository: _gestionRepo,

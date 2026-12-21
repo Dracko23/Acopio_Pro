@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-labelledby="title desc"><title id="title">PostgreSQL · persistencia de la organización</title><desc id="desc">La API autentica al usuario. Los nombres org y finca expresan el alcance de las consultas y no son claves externas.</desc>
+<defs>
+<marker id="a11755E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#11755E" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aAC430B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#AC430B" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a102A43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#102A43" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a3B596F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#3B596F" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aFFFFFF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#FFFFFF" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1040" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="115" rx="0" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="52" y="44" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#8FEDDB">LACTORUTA  /  TARIJA      •      V9     /     SIS-0180</text>
+<text x="52" y="92" text-anchor="start" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#FFFFFF">PostgreSQL · persistencia de la organización</text>
+<text x="1548" y="85" text-anchor="end" font-family="DejaVu Sans" font-size="58" font-weight="700" fill="#FFBB7D">07</text>
+<text x="53" y="161" text-anchor="start" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#3B596F">La API autentica al usuario. Los nombres org y finca expresan el alcance de las consultas y no son claves externas.</text>
+<path d="M 52 970 L 1548 970" fill="none" stroke="#B9CED7" stroke-width="2"/>
+<text x="52" y="1014" text-anchor="start" font-family="DejaVu Sans" font-size="22" font-weight="400" fill="#3B596F">Referencia   ·   JornadaApi.cs  ·  RedCampo.cs  ·  Program.cs  ·  Data/ApplicationDbContext.cs</text>
+<rect x="48" y="331" width="477" height="230" rx="16" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<text x="286.5" y="385.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">jornadas_v62</text>
+<path d="M 63 407 L 510 407" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="286.5" y="457.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">PK (org, finca)</text>
+<text x="286.5" y="491.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">datos   ·   jsonb</text>
+<text x="286.5" y="525.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Revisiones por tipo e id</text>
+<rect x="561" y="331" width="477" height="230" rx="16" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<text x="799.5" y="385.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">fotos_v62</text>
+<path d="M 576 407 L 1023 407" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="799.5" y="457.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">PK (org, finca, clave)</text>
+<text x="799.5" y="491.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">revision   ·   integer</text>
+<text x="799.5" y="525.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">foto   ·   bytea</text>
+<rect x="1074" y="331" width="477" height="230" rx="16" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<text x="1312.5" y="385.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">red_campo_v7</text>
+<path d="M 1089 407 L 1536 407" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="1312.5" y="457.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">PK (org, id)</text>
+<text x="1312.5" y="491.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">numero, autor, padre, tipo</text>
+<text x="1312.5" y="525.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">valor   ·   jsonb</text>
+<rect x="48" y="205" width="1503" height="67" rx="16" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800" y="249" text-anchor="middle" font-family="DejaVu Sans" font-size="30" font-weight="700" fill="#FFFFFF">Cuenta autorizada   ·   Usuario, organización, finca y rol</text>
+<path d="M 286 272 L 286 329" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)" stroke-dasharray="10 9"/>
+<text x="301" y="310" text-anchor="start" font-family="DejaVu Sans" font-size="21" font-weight="700" fill="#11755E">org + finca</text>
+<path d="M 799 272 L 799 329" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)" stroke-dasharray="10 9"/>
+<text x="814" y="310" text-anchor="start" font-family="DejaVu Sans" font-size="21" font-weight="700" fill="#11755E">org + finca</text>
+<path d="M 1312 272 L 1312 329" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)" stroke-dasharray="10 9"/>
+<text x="1327" y="310" text-anchor="start" font-family="DejaVu Sans" font-size="21" font-weight="700" fill="#11755E">org</text>
+<text x="800" y="601" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Una transacción de jornada valida las revisiones. La red comunitaria dispone de su propio cursor por organización.</text>
+<rect x="48" y="641" width="1503" height="300" rx="16" fill="#E8F1F9" stroke="#B9CED7" stroke-width="2"/>
+<text x="800" y="687" text-anchor="middle" font-family="DejaVu Sans" font-size="27" font-weight="700" fill="#102A43">Modelo de EF Core para el protocolo histórico de laboratorio</text>
+<rect x="87" y="723" width="617" height="185" rx="16" fill="#E8F1F9" stroke="#B9CED7" stroke-width="2"/>
+<text x="395.5" y="777.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">productores_sync</text>
+<path d="M 102 799 L 689 799" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="395.5" y="843.8333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">PK Id   ·   uuid</text>
+<text x="395.5" y="877.8333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">CodigoProductor, UpdatedAtMs, IsDeleted</text>
+<rect x="892" y="723" width="617" height="185" rx="16" fill="#E8F1F9" stroke="#B9CED7" stroke-width="2"/>
+<text x="1200.5" y="777.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">entregas_leche_sync</text>
+<path d="M 907 799 L 1494 799" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="1200.5" y="843.8333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">PK Id   ·   uuid</text>
+<text x="1200.5" y="877.8333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">ProductorId, CodigoLote, UpdatedAtMs</text>
+<path d="M 704 818 L 892 818" fill="none" stroke="#AC430B" stroke-width="3" marker-end="url(#aAC430B)" stroke-dasharray="10 9"/>
+<text x="798" y="796" text-anchor="middle" font-family="DejaVu Sans" font-size="21" font-weight="700" fill="#AC430B">sin FK</text>
+</svg>

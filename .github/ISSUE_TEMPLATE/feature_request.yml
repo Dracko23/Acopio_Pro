@@ -1,0 +1,27 @@
+name: Solicitud de funcionalidad
+description: Propón una mejora alineada con el alcance agroindustrial de LactoRuta Tarija.
+title: "[FEAT] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema o necesidad del sector lechero
+      description: Explica qué actor (productor, recolector, acopio, quesería) se beneficia.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Solución propuesta y comportamiento offline
+      description: Indica cómo debería funcionar sin señal 4G y qué datos persiste.
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridad
+    attributes:
+      label: Prioridad sugerida
+      options:
+        - P0 - Crítica
+        - P1 - Importante
+        - P2 - Evolución futura

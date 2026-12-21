@@ -1,15 +1,15 @@
-## Resumen del aporte — LactoRuta Tarija
-- **Integrante (GitHub):** `@tu-usuario`
-- **Rama personal:** `feat/<tu-nombre>-etapa-1`
-- **Etapa:** `Etapa 1 — LactoRuta Tarija (Actividad 5)`
-- **Rama destino:** `develop` *(nunca apuntar directamente a `main`)*
+## Resumen del cambio
+- **Tipo:** `feat` / `fix` / `docs` / `test` / `ci` / `chore`
+- **Versión / etapa:** `LactoRuta Tarija v1.0.0-rc.1`
+- **Rama destino:** `develop` *(solo el release manager abre `develop -> main`)*
 
-## Archivos incluidos en este PR
-- [ ] Solo modifiqué o agregué los archivos delimitados en mi paquete de trabajo.
-- [ ] No incluí archivos temporales, bases de datos `.sqlite`, dependencias descargadas ni credenciales.
+## Cambios principales
+- Describe brevemente qué problema resuelve y qué archivos o módulos se modificaron.
 
-## Verificación antes de solicitar revisión
-- [ ] Mi rama fue creada desde `develop` actualizado (`git pull origin develop`).
-- [ ] Revisé `git status` y `git diff` antes de hacer commit.
-- [ ] No incluí estadísticas, entrevistas ni evidencias inventadas (los supuestos están etiquetados como *"Supuesto por validar mediante entrevista"*).
-- [ ] Asigné como revisor a `@Dracko23`.
+## Checklist de calidad y seguridad
+- [ ] Mi rama parte de `develop` actualizado y usa Conventional Commits.
+- [ ] `flutter analyze` finalizó sin incidencias y `flutter test` pasó en verde.
+- [ ] Si se modificó `backend_net/`, `dotnet build -c Release` finalizó sin errores.
+- [ ] No incluí secretos, `key.properties`, `*.jks`, `*.keystore`, `.env`, `.sqlite`, `*.apk`, `mapping.txt`, `build/`, `bin/`, `obj/` ni datos privados.
+- [ ] No inventé métricas, entrevistas, capturas ni evidencias físicas.
+- [ ] Revisé `git diff --check` y solicité revisión a `@Dracko23`.

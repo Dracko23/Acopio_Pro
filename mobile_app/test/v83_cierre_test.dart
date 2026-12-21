@@ -193,9 +193,12 @@ void main() {
               textScaler: TextScaler.linear(scale),
               viewInsets: const EdgeInsets.only(bottom: 220),
             ),
-            child: AcopioBlocModule.provide(
-              repository: acopio,
-              child: ControlCalidadFormScreen(entrega: primeraEntrega),
+            child: RepositoryProvider.value(
+              value: CapturaCampo(db),
+              child: AcopioBlocModule.provide(
+                repository: acopio,
+                child: ControlCalidadFormScreen(entrega: primeraEntrega),
+              ),
             ),
           ),
         ),

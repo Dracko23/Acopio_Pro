@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/clima_agro_model.dart';
+import 'historico_clima.dart';
 
 class ClimaServiceException implements Exception {
   const ClimaServiceException(this.message);
@@ -53,11 +54,11 @@ class ClimaService {
             'past_days': '1',
             'forecast_days': '7',
             'current':
-                'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation',
+                'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation,apparent_temperature',
             'hourly':
                 'temperature_2m,precipitation_probability,precipitation,soil_temperature_0cm,soil_moisture_0_to_1cm',
             'daily':
-                'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset'
+                'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,shortwave_radiation_sum,uv_index_max,et0_fao_evapotranspiration'
           }))
           .timeout(const Duration(seconds: 12));
       if (r.statusCode != 200) throw const FormatException();
@@ -101,6 +102,77 @@ class ClimaService {
         cache: true
       );
     }
+  }
+
+  static String _claveSerie(double lat, double lon) {
+    if (!lat.isFinite || !lon.isFinite || lat.abs() > 90 || lon.abs() > 180) {
+      throw const ClimaServiceException('Revisa la ubicación elegida.');
+    }
+    return 'clima.era5.v1.${lat.toStringAsFixed(2)}.${lon.toStringAsFixed(2)}';
+  }
+
+  Future<SerieClima?> historicoGuardado(double lat, double lon) async {
+    final clave = _claveSerie(lat, lon);
+    try {
+      final copia = (await _preferencias()).getString(clave);
+      return copia == null ? null : SerieClima.leer(copia);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Una sola consulta iniciada por el usuario. El resumen más reciente queda
+  /// disponible al reabrir la misma zona, incluso después de cambiar de año.
+  Future<SerieClima> historico(double lat, double lon,
+      {required int anios, DateTime? ahora}) async {
+    final clave = _claveSerie(lat, lon);
+    if (anios < 2 || anios > 5) {
+      throw const ClimaServiceException('Elige de 2 a 5 años.');
+    }
+    final consulta = ahora ?? DateTime.now();
+    // Bolivia UTC-4. El archivo de reanálisis llega con varios días de retraso.
+    final hasta =
+        consulta.toUtc().subtract(const Duration(days: 7, hours: 4)).year - 1;
+    final desde = hasta - anios + 1;
+    final url = Uri.https('archive-api.open-meteo.com', '/v1/archive', {
+      'latitude': lat.toStringAsFixed(2),
+      'longitude': lon.toStringAsFixed(2),
+      'models': 'era5',
+      'timezone': 'America/La_Paz',
+      'start_date': '$desde-01-01',
+      'end_date': '$hasta-12-31',
+      'daily':
+          'temperature_2m_mean,temperature_2m_min,temperature_2m_max,precipitation_sum',
+    });
+    final SerieClima serie;
+    try {
+      final r = await _client.get(url).timeout(const Duration(seconds: 30));
+      if (r.statusCode != 200 || r.bodyBytes.length > 1024 * 1024) {
+        throw const FormatException();
+      }
+      serie = await compute(resumirEra5,
+          (json: r.body, desde: desde, hasta: hasta, consulta: consulta));
+    } catch (_) {
+      throw const ClimaServiceException(
+          'No se obtuvo una serie completa. Comprueba la señal e intenta de nuevo.');
+    }
+    try {
+      final prefs = await _preferencias();
+      if (!await prefs.setString(clave, serie.codificar())) {
+        throw const FormatException();
+      }
+      final otras = prefs
+          .getKeys()
+          .where((k) => k.startsWith('clima.era5.v1.') && k != clave)
+          .toList();
+      for (final k in otras.skip(11)) {
+        await prefs.remove(k);
+      }
+    } catch (_) {
+      throw const ClimaServiceException(
+          'No se pudo guardar el historial. Revisa el espacio del teléfono.');
+    }
+    return serie;
   }
 
   static const String fuente = 'Open-Meteo';

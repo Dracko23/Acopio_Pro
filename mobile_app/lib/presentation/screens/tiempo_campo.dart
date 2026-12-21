@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/services/captura_campo.dart';
 import '../../data/services/clima_service.dart';
+import '../../data/services/historico_clima.dart';
 import '../../data/services/territorio.dart';
 import '../widgets/captura_campo.dart';
 
@@ -93,7 +94,16 @@ class _TiempoState extends State<TiempoCampo> {
           TextButton.icon(
               onPressed: actual.isEmpty ? null : () => setState(cargar),
               icon: const Icon(Icons.refresh),
-              label: const Text('Actualizar'))
+              label: const Text('Actualizar')),
+          if (actual.isNotEmpty)
+            TextButton.icon(
+                icon: const Icon(Icons.bar_chart_outlined),
+                label: const Text('Comparar años'),
+                onPressed: () => Navigator.push(
+                    c,
+                    MaterialPageRoute(
+                        builder: (_) => HistoricoCampo(
+                            widget.servicio, actual, sitios[actual]!))))
         ]),
         const Text('Puedes guardar más lugares en Mapa de campo.'),
         TextButton.icon(
@@ -206,12 +216,18 @@ class _TiempoState extends State<TiempoCampo> {
                                               color: LactoColors.maiz,
                                               size: 38)
                                         ]),
+                                        if (a['apparent_temperature'] is num)
+                                          Text(
+                                              "Sensación térmica ${a['apparent_temperature']} °C"),
                                         Text(
                                             "Humedad ${a['relative_humidity_2m'] ?? '—'}% · Lluvia ${a['precipitation'] ?? '—'} mm"),
                                         Text(
                                             "Viento ${a['wind_speed_10m'] ?? '—'} km/h · Ráfagas ${a['wind_gusts_10m'] ?? '—'} km/h")
                                       ])))),
                       const SizedBox(height: 14),
+                      const Text(
+                          'Pronóstico de Open-Meteo · modelos de resolución variable. Los valores pueden cambiar.'),
+                      const SizedBox(height: 8),
                       Text('Lluvia por hora',
                           style: Theme.of(c).textTheme.titleMedium),
                       SingleChildScrollView(
@@ -257,13 +273,23 @@ class _TiempoState extends State<TiempoCampo> {
                               leading: const Icon(Icons.thermostat_outlined),
                               title: Text(
                                   "${t.toString().split('-').reversed.take(2).join('/')} · ${v(dia, 'temperature_2m_min', i)}° a ${v(dia, 'temperature_2m_max', i)}°"),
-                              subtitle: Text(
-                                  "Lluvia ${v(dia, 'precipitation_probability_max', i)}% · ${v(dia, 'precipitation_sum', i)} mm\nSol ${v(dia, 'sunrise', i).split('T').last} – ${v(dia, 'sunset', i).split('T').last}")),
-                      if ((dia['time'] as List)
-                              .first
-                              .toString()
-                              .compareTo(fecha) <
-                          0)
+                              subtitle: Text([
+                                "Lluvia ${v(dia, 'precipitation_probability_max', i)}% · ${v(dia, 'precipitation_sum', i)} mm",
+                                "Sol ${v(dia, 'sunrise', i).split('T').last} – ${v(dia, 'sunset', i).split('T').last}",
+                                if (v(dia, 'uv_index_max', i) != '—')
+                                  "Índice UV máximo ${v(dia, 'uv_index_max', i)}",
+                                if (v(dia, 'shortwave_radiation_sum', i) != '—')
+                                  "Radiación solar ${v(dia, 'shortwave_radiation_sum', i)} MJ/m²",
+                                if (v(dia, 'et0_fao_evapotranspiration', i) !=
+                                    '—')
+                                  "Evapotranspiración estimada ${v(dia, 'et0_fao_evapotranspiration', i)} mm"
+                              ].join('\n'))),
+                      if ((dia['time'] as List).isNotEmpty &&
+                          (dia['time'] as List)
+                                  .first
+                                  .toString()
+                                  .compareTo(fecha) <
+                              0)
                         Text(
                             "Día anterior · estimación del modelo · ${v(dia, 'precipitation_sum', 0)} mm"),
                     ]);
@@ -288,4 +314,245 @@ class _TiempoState extends State<TiempoCampo> {
               }
             })
       ]);
+}
+
+/// Los datos del archivo requieren una acción expresa. Abrir esta pantalla
+/// únicamente busca la última copia de esta ubicación.
+class HistoricoCampo extends StatefulWidget {
+  const HistoricoCampo(this.servicio, this.lugar, this.punto, {super.key});
+  final ClimaService servicio;
+  final String lugar;
+  final Coordenada punto;
+
+  @override
+  State<HistoricoCampo> createState() => _HistoricoCampoState();
+}
+
+class _HistoricoCampoState extends State<HistoricoCampo> {
+  static const meses = [
+    'Ene',
+    'Feb',
+    'Mar',
+    'Abr',
+    'May',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dic'
+  ];
+  SerieClima? serie;
+  bool cargando = true, descargando = false, guardado = true;
+  int cantidad = 2;
+
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.punto;
+    widget.servicio.historicoGuardado(p.lat, p.lon).then((datos) {
+      if (mounted) {
+        setState(() {
+          serie = datos;
+          cantidad = datos?.anios.length ?? 2;
+          cargando = false;
+        });
+      }
+    }).catchError((Object e) {
+      if (mounted) {
+        setState(() {
+          error = 'No se pudo abrir esta ubicación.';
+          cargando = false;
+        });
+      }
+    });
+  }
+
+  Future<void> descargar() async {
+    if (cargando || descargando) return;
+    setState(() {
+      descargando = true;
+      error = null;
+    });
+    try {
+      final p = widget.punto;
+      final datos =
+          await widget.servicio.historico(p.lat, p.lon, anios: cantidad);
+      if (mounted) {
+        setState(() {
+          serie = datos;
+          guardado = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          error = e is ClimaServiceException
+              ? e.message
+              : 'No se pudo consultar esta zona.';
+          guardado = true;
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => descargando = false);
+      }
+    }
+  }
+
+  String numero(double d) => d.toStringAsFixed(1).replaceFirst('.', ',');
+  String fecha(MesClima d, int dia) =>
+      '$dia de ${meses[d.mes - 1].toLowerCase()}';
+  String etiqueta(AnioClima a, int i) {
+    final m = a.meses[i];
+    return '${a.anio} · ${numero(m.lluvia)} mm · ${numero(m.media)} °C';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context), color = tema.colorScheme;
+    final lista = serie?.anios ?? <AnioClima>[];
+    final techo = lista.fold<double>(
+        0, (max, a) => a.lluvioso.lluvia > max ? a.lluvioso.lluvia : max);
+    return Scaffold(
+        appBar: AppBar(title: const Text('Comparar años')),
+        body: SafeArea(
+            child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+                        children: [
+                          Text(widget.lugar,
+                              style: tema.textTheme.headlineSmall),
+                          const SizedBox(height: 6),
+                          const Text(
+                              'Reanálisis ERA5 de ECMWF vía Open-Meteo · celdas de 0,25°. Estimaciones regionales para años completos en horario boliviano.'),
+                          const SizedBox(height: 14),
+                          if (cargando)
+                            const LinearProgressIndicator()
+                          else ...[
+                            Wrap(spacing: 8, runSpacing: 4, children: [
+                              for (int n = 2; n <= 5; n++)
+                                ChoiceChip(
+                                    label: Text('$n años'),
+                                    selected: cantidad == n,
+                                    onSelected: descargando
+                                        ? null
+                                        : (_) => setState(() => cantidad = n))
+                            ]),
+                            const SizedBox(height: 10),
+                            FilledButton.icon(
+                                onPressed: descargando ? null : descargar,
+                                icon: const Icon(Icons.cloud_download_outlined),
+                                label: Text(descargando
+                                    ? 'Descargando…'
+                                    : 'Consultar $cantidad años')),
+                            const Text(
+                                'Al consultar se envía la ubicación aproximada a Open-Meteo. El último resumen de esta zona se guarda en el teléfono.'),
+                            if (descargando) const LinearProgressIndicator(),
+                          ],
+                          if (error != null)
+                            Semantics(
+                                liveRegion: true,
+                                child: Text(error!,
+                                    style: TextStyle(color: color.error))),
+                          if (lista.isNotEmpty) ...[
+                            const Divider(height: 30),
+                            Text('${lista.first.anio} a ${lista.last.anio}',
+                                style: tema.textTheme.titleLarge),
+                            Text(
+                                '${guardado ? "Copia guardada" : "Actualizado"} · ${DateFormat("dd/MM/yyyy HH:mm").format(serie!.consulta.toLocal())}'),
+                            for (final a in lista)
+                              Card(
+                                  child: ExpansionTile(
+                                      tilePadding: const EdgeInsets.symmetric(
+                                          horizontal: 14),
+                                      title: Text(
+                                          '${a.anio} · ${numero(a.lluvia)} mm'),
+                                      subtitle: Text(
+                                          'Media ${numero(a.media)} °C${a.lluvia > 0 ? " · Mayor lluvia en ${meses[a.lluvioso.mes - 1].toLowerCase()}" : ""}'),
+                                      childrenPadding:
+                                          const EdgeInsets.fromLTRB(
+                                              14, 0, 14, 14),
+                                      expandedCrossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(
+                                        'Máxima de ${numero(a.calido.maxima)} °C el ${fecha(a.calido, a.calido.diaCalido)}'),
+                                    Text(
+                                        'Mínima de ${numero(a.frio.minima)} °C el ${fecha(a.frio, a.frio.diaFrio)}')
+                                  ])),
+                            const SizedBox(height: 12),
+                            Text('Lluvia y temperatura por mes',
+                                style: tema.textTheme.titleLarge),
+                            const Text(
+                                'Las barras comparan lluvia acumulada. Cada fila muestra también la temperatura media. Toca un mes para consultar sus extremos.'),
+                            for (int i = 0; i < 12; i++)
+                              ExpansionTile(
+                                  key: ValueKey('${lista.first.anio}-$i'),
+                                  tilePadding: EdgeInsets.zero,
+                                  maintainState: false,
+                                  title: Text(meses[i],
+                                      style: tema.textTheme.titleMedium),
+                                  subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final a in lista) ...[
+                                          Text(etiqueta(a, i)),
+                                          ExcludeSemantics(
+                                              child: LinearProgressIndicator(
+                                                  value: techo > 0
+                                                      ? a.meses[i].lluvia /
+                                                          techo
+                                                      : 0,
+                                                  minHeight: 8,
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  color: a == lista.last
+                                                      ? color.primary
+                                                      : color.secondary,
+                                                  backgroundColor: color
+                                                      .surfaceContainerHighest)),
+                                          const SizedBox(height: 6),
+                                        ]
+                                      ]),
+                                  expandedCrossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    for (final a in lista)
+                                      Text(
+                                          '${a.anio} · ${numero(a.meses[i].minima)} a ${numero(a.meses[i].maxima)} °C')
+                                  ])
+                          ],
+                          const SizedBox(height: 16),
+                          const Text(
+                              'Datos de Open-Meteo bajo CC BY 4.0. Promedios diarios y acumulados mensuales calculados en el teléfono. La lluvia y la temperatura de tu parcela pueden ser distintas.'),
+                          TextButton.icon(
+                              onPressed: () async {
+                                bool ok = false;
+                                try {
+                                  ok = await launchUrl(
+                                      Uri.https('open-meteo.com',
+                                          '/en/docs/historical-weather-api'),
+                                      mode: LaunchMode.externalApplication);
+                                } catch (_) {
+                                  ok = false;
+                                }
+                                if (!ok && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content: Text(
+                                              'Consulta open-meteo.com con conexión.')));
+                                }
+                              },
+                              icon: const Icon(Icons.open_in_new),
+                              label: const Text('Fuente y metodología'))
+                        ])))));
+  }
 }

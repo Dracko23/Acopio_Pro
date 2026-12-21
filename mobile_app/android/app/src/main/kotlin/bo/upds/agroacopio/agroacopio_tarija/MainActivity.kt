@@ -44,9 +44,52 @@ class MainActivity : FlutterActivity() {
     private var method = ""
     private var photo: File? = null
     private var cancel: CancellationSignal? = null
+    private var lector: android.speech.tts.TextToSpeech? = null
+    private var lecturaPendiente: MethodChannel.Result? = null
+    private fun silenciar() {
+        val voz = lector
+        lector = null
+        voz?.stop()
+        voz?.shutdown()
+        lecturaPendiente?.success(false)
+        lecturaPendiente = null
+    }
+
+    private fun leer(texto: String, respuesta: MethodChannel.Result) {
+        silenciar()
+        lecturaPendiente = respuesta
+        try {
+            lector = android.speech.tts.TextToSpeech(applicationContext) { estado ->
+                runOnUiThread {
+                    if (lecturaPendiente !== respuesta) return@runOnUiThread
+                    val voz = lector
+                    val ok = try {
+                        val instalada = voz?.voices?.filter {
+                            it.locale.language == "es" && !it.isNetworkConnectionRequired &&
+                              !it.features.orEmpty().contains(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                        }?.maxByOrNull { if (it.locale.country == "BO") 1 else 0 }
+                        estado == android.speech.tts.TextToSpeech.SUCCESS && voz != null && instalada != null &&
+                            voz.setVoice(instalada) == android.speech.tts.TextToSpeech.SUCCESS &&
+                            voz.speak(texto.take(3500), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "lactoia") == android.speech.tts.TextToSpeech.SUCCESS
+                    } catch (_: Exception) { false }
+                    lecturaPendiente = null
+                    respuesta.success(ok)
+                    if (!ok) silenciar()
+                }
+            }
+        } catch (_: Exception) { silenciar() }
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         instrumentos=Herramientas(this,engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "lactoruta/lectura").setMethodCallHandler { call, result ->
+            when(call.method) {
+                "leer" -> leer(call.arguments as? String ?: "", result)
+                "parar" -> { silenciar(); result.success(true) }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "lactoruta/campo").setMethodCallHandler { call, result ->
             if (waiting != null) {
                 result.error("ocupado","Termina la captura anterior.",null)
@@ -284,8 +327,9 @@ class MainActivity : FlutterActivity() {
         }catch(e:Exception){file.delete();throw e}finally{input.release()}
     }
 
-    override fun onPause(){instrumentos?.pausa();super.onPause()}
+    override fun onPause(){silenciar();instrumentos?.pausa();super.onPause()}
     override fun onDestroy() {
+        silenciar()
         instrumentos?.cerrar();instrumentos=null
         finishCall()
         super.onDestroy()

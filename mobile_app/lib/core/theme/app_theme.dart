@@ -1,31 +1,31 @@
 import 'package:flutter/material.dart';
 
-/// Identidad Visual V8.1: «AZUL PETRÓLEO EJECUTIVO & TERRACOTA» — LactoRuta Tarija.
+/// Identidad Visual V9: «AZUL PETRÓLEO EJECUTIVO & TERRACOTA» — LactoRuta Tarija.
 ///
 /// Modo claro (WCAG AA):
-/// - Fondo general (`#F4F6F9`): gris frío limpio (sin beige ni marfil).
+/// - Fondo general (`#F5F7FA`): gris frío limpio (sin beige ni marfil).
 /// - Tarjetas (`#FFFFFF`): sombra suave y borde `#E2E8F0`.
-/// - Primario (`#0F2942`): Azul Petróleo Ejecutivo (Hero, barra lateral, nav activa).
-/// - Acento CTA (`#D95D39`): Terracota vibrante.
-/// - Éxito (`#16805B`): Esmeralda moderno (solo badges y gráficos).
-/// - Aviso / Clima (`#E09F3E`): Ámbar cálido.
+/// - Primario (`#102A43`): Azul Petróleo Ejecutivo (Hero, barra lateral, nav activa).
+/// - Acento CTA (`#B84418`): Terracota vibrante.
+/// - Éxito (`#11765F`): Esmeralda moderno (solo badges y gráficos).
+/// - Aviso / Clima (`#F97316`): Ámbar cálido.
 ///
 /// Modo oscuro (WCAG AA):
-/// - Fondo: `#0B1220`
-/// - Superficie / tarjetas: `#131E31`
+/// - Fondo: `#0B1320`
+/// - Superficie / tarjetas: `#152238`
 /// - Bordes: `#24324A`
 /// - Texto principal: `#F1F5F9`
 class LactoColors {
   LactoColors._();
 
-  // Paleta principal V8.1 (Modo claro)
-  static const hueso = Color(0xFFF4F6F9);
-  static const azulTinta = Color(0xFF0F2942);
+  // Paleta principal V9 (Modo claro)
+  static const hueso = Color(0xFFF5F7FA);
+  static const azulTinta = Color(0xFF102A43);
   static const azulTintaClaro = Color(0xFF1B3F63);
   static const azulTintaSuave = Color(0xFFE6EEF6);
-  static const terracota = Color(0xFFD95D39);
+  static const terracota = Color(0xFFB84418);
   static const terracotaSuave = Color(0xFFFDEEE9);
-  static const maiz = Color(0xFFE09F3E);
+  static const maiz = Color(0xFFF97316);
   static const maizSuave = Color(0xFFFEF6E7);
   static const maizTexto = Color(0xFF8C5A0D);
   static const piedra = Color(0xFF64748B);
@@ -49,7 +49,7 @@ class LactoColors {
   static const textoSobreOscuroAcento = Color(0xFFFCD34D);
 
   // Éxito / Aprobado (solo badges y gráficos)
-  static const verdeFuncional = Color(0xFF16805B);
+  static const verdeFuncional = Color(0xFF11765F);
   static const verdeSuave = Color(0xFFE6F4EE);
 
   // Info / enlaces técnicos
@@ -57,8 +57,8 @@ class LactoColors {
   static const cobaltoSuave = Color(0xFFEFF6FF);
 
   // Modo oscuro
-  static const oscuroFondo = Color(0xFF0B1220);
-  static const oscuroSuperficie = Color(0xFF131E31);
+  static const oscuroFondo = Color(0xFF0B1320);
+  static const oscuroSuperficie = Color(0xFF152238);
   static const oscuroSuperficieAlt = Color(0xFF1A2840);
   static const oscuroBorde = Color(0xFF24324A);
   static const oscuroTextoPrincipal = Color(0xFFF1F5F9);
@@ -102,12 +102,12 @@ class LactoShadows {
 
   static const List<BoxShadow> suave = [
     BoxShadow(
-      color: Color(0x0F0F2942),
+      color: Color(0x0F102A43),
       blurRadius: 16,
       offset: Offset(0, 6),
     ),
     BoxShadow(
-      color: Color(0x080F2942),
+      color: Color(0x08102A43),
       blurRadius: 3,
       offset: Offset(0, 1),
     ),

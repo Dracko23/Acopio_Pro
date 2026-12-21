@@ -1,0 +1,92 @@
+name: CI — Flutter & .NET
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter_checks:
+    name: Flutter Analyze & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile_app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run tests with coverage
+        run: flutter test --coverage --timeout 30s -r compact
+
+      - name: Print LCOV summary
+        run: |
+          python3 -c "
+          lf = lh = 0
+          with open('coverage/lcov.info') as f:
+              for line in f:
+                  if line.startswith('LF:'): lf += int(line[3:])
+                  elif line.startswith('LH:'): lh += int(line[3:])
+          print(f'LCOV: {lh}/{lf} lines ({(lh/lf*100) if lf else 0:.1f}%)')
+          "
+
+  dotnet_build:
+    name: .NET 9 Release Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore API dependencies
+        run: dotnet restore backend_net/LactoRuta.SyncApi/LactoRuta.SyncApi.csproj
+
+      - name: Build API (Release)
+        run: dotnet build backend_net/LactoRuta.SyncApi/LactoRuta.SyncApi.csproj --configuration Release --no-restore
+
+  repo_hygiene:
+    name: Docs & Hygiene Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no forbidden binaries or secrets are tracked
+        run: |
+          if git ls-files | grep -iE '\.(jks|keystore|p12|sqlite|sqlite3|db|apk|aab|env)$|key\.properties$'; then
+            echo "ERROR: Archivo sensible o binario rastreado en Git."
+            exit 1
+          fi
+          echo "OK: Sin archivos sensibles rastreados."
+
+      - name: Verify required root files exist
+        run: |
+          for f in README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md ROADMAP.md docs/assets/banner_lactoruta.svg; do
+            test -s "$f" || { echo "Falta archivo requerido: $f"; exit 1; }
+          done
+          echo "OK: Documentación base presente."

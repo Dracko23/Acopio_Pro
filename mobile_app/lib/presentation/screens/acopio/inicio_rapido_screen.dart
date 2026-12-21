@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/jornada_v9.dart';
+import '../../widgets/borrador_campo.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/configuracion_inicial_model.dart';
@@ -18,7 +20,27 @@ class InicioRapidoScreen extends StatefulWidget {
   State<InicioRapidoScreen> createState() => _InicioRapidoScreenState();
 }
 
-class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
+class _InicioRapidoScreenState extends State<InicioRapidoScreen>
+    with BorradorCampo<InicioRapidoScreen> {
+  @override
+  void initState() {
+    super.initState();
+    recuperar('inicio:alta', {'nombre': _nombre, 'precio': _precio});
+  }
+
+  @override
+  Map<String, String> extras() => {'lugar': _municipio, 'meta': '$_objetivo'};
+  @override
+  void aplicarExtras(Map<String, String> datos) {
+    if (_municipios.contains(datos['lugar'])) _municipio = datos['lugar']!;
+    _objetivo = (int.tryParse(datos['meta'] ?? '') ?? 0).clamp(0, 6);
+    _tipoOperacion = switch (_objetivo) {
+      1 || 2 => TipoOperacion.centroAcopio,
+      3 => TipoOperacion.queseria,
+      _ => TipoOperacion.finca
+    };
+  }
+
   static const _municipios = [
     'San Lorenzo',
     'Cercado',
@@ -31,6 +53,7 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
   final _nombre = TextEditingController();
   final _precio = TextEditingController();
   String _municipio = _municipios.first;
+  int _objetivo = 0;
   TipoOperacion _tipoOperacion = TipoOperacion.finca;
   bool _guardando = false;
   String? _error;
@@ -43,10 +66,12 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
   }
 
   Future<void> _continuar() async {
+    if (_guardando) return;
     final nombre = _nombre.text.trim();
     final precio = double.tryParse(_precio.text.replaceAll(',', '.'));
     if (nombre.isEmpty ||
-        (_precio.text.trim().isNotEmpty && (precio == null || precio <= 0))) {
+        (_precio.text.trim().isNotEmpty &&
+            (precio == null || !precio.isFinite || precio <= 0))) {
       setState(() => _error =
           'Escribe el nombre de la finca y un precio válido si lo conoces.');
       return;
@@ -56,6 +81,10 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
       _error = null;
     });
     try {
+      final v = VistaV9.de(context);
+      if (v != null) {
+        await v.cambiar(_objetivo, v.avanzado, v.exterior, v.vibrar);
+      }
       await widget.onGuardar(ConfiguracionInicialModel(
         nombreFinca: nombre,
         municipio: _municipio,
@@ -99,7 +128,7 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Container(
-              padding: const EdgeInsets.all(26),
+              padding: const EdgeInsets.all(18),
               decoration: LactoDecor.card(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +143,8 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
                     child: Icon(Icons.agriculture_rounded,
                         color: context.tono(LactoColors.azulTinta), size: 28),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 12),
+                  aviso,
                   Text('Tu finca, lista para empezar',
                       style: TextStyle(
                         fontSize: 25,
@@ -155,23 +185,17 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
                         setState(() => _municipio = value ?? _municipios.first),
                   ),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<TipoOperacion>(
-                    key: const Key('setup_operation_dropdown'),
-                    initialValue: _tipoOperacion,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Tipo de operación',
-                      prefixIcon: Icon(Icons.tune_rounded),
-                    ),
-                    items: TipoOperacion.values
-                        .map((tipo) => DropdownMenuItem(
-                              value: tipo,
-                              child: Text(tipo.etiqueta),
-                            ))
-                        .toList(),
-                    onChanged: (value) => setState(
-                        () => _tipoOperacion = value ?? TipoOperacion.finca),
-                  ),
+                  objetivoVista(
+                      _objetivo,
+                      (n) => setState(() {
+                            _objetivo = n;
+                            anotar();
+                            _tipoOperacion = switch (n) {
+                              1 || 2 => TipoOperacion.centroAcopio,
+                              3 => TipoOperacion.queseria,
+                              _ => TipoOperacion.finca
+                            };
+                          })),
                   const SizedBox(height: 14),
                   TextField(
                     key: const Key('setup_price_field'),
@@ -191,7 +215,7 @@ class _InicioRapidoScreenState extends State<InicioRapidoScreen> {
                         style: TextStyle(
                             color: context.tono(LactoColors.rojoAlerta))),
                   ],
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     height: 52,

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-labelledby="title desc"><title id="title">SQLite · relaciones de la jornada</title><desc id="desc">Diagrama lógico del núcleo. PK indica clave primaria, FK indica referencia física. Los nombres corresponden al esquema local.</desc>
+<defs>
+<marker id="a11755E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#11755E" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aAC430B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#AC430B" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a102A43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#102A43" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a3B596F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#3B596F" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aFFFFFF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#FFFFFF" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1040" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="115" rx="0" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="52" y="44" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#8FEDDB">LACTORUTA  /  TARIJA      •      V9     /     SIS-0180</text>
+<text x="52" y="92" text-anchor="start" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#FFFFFF">SQLite · relaciones de la jornada</text>
+<text x="1548" y="85" text-anchor="end" font-family="DejaVu Sans" font-size="58" font-weight="700" fill="#FFBB7D">06</text>
+<text x="53" y="161" text-anchor="start" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#3B596F">Diagrama lógico del núcleo. PK indica clave primaria, FK indica referencia física. Los nombres corresponden al esquema local.</text>
+<path d="M 52 970 L 1548 970" fill="none" stroke="#B9CED7" stroke-width="2"/>
+<text x="52" y="1014" text-anchor="start" font-family="DejaVu Sans" font-size="22" font-weight="400" fill="#3B596F">Referencia   ·   app_database.dart  ·  acopio_repository_impl.dart  ·  gestion_ganadera_repository_impl.dart  ·  Diccionario_Datos.xlsx</text>
+<rect x="48" y="190" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="48" y="190" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="265.0" y="225" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">registros_ordeno</text>
+<text x="265.0" y="295.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK productor_id</text>
+<text x="265.0" y="327.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">fecha_utc, litros, turno</text>
+<rect x="583" y="190" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="583" y="190" width="434" height="53" rx="12" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800.0" y="225" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">productores</text>
+<text x="800.0" y="295.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK ruta_acopio_id</text>
+<text x="800.0" y="327.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">nombre_completo, comunidad</text>
+<rect x="1118" y="190" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="1118" y="190" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1335.0" y="225" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">jornadas</text>
+<text x="1335.0" y="295.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK centro_acopio_id</text>
+<text x="1335.0" y="327.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">FK recolector_id, ruta_acopio_id</text>
+<rect x="48" y="451" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="48" y="451" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="265.0" y="486" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">entregas_declaradas</text>
+<text x="265.0" y="556.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK productor_id</text>
+<text x="265.0" y="588.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">origen_ordeno_id, litros</text>
+<rect x="583" y="451" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="583" y="451" width="434" height="53" rx="12" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800.0" y="486" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">reparto_recepcion</text>
+<text x="800.0" y="540.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK y FK entrega_id</text>
+<text x="800.0" y="572.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">FK declaracion_id</text>
+<text x="800.0" y="604.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">rechazados</text>
+<rect x="1118" y="451" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="1118" y="451" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1335.0" y="486" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">entregas_leche</text>
+<text x="1335.0" y="540.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK productor_id</text>
+<text x="1335.0" y="572.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">FK jornada_id, recolector_id</text>
+<text x="1335.0" y="604.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">cantidad_litros</text>
+<rect x="48" y="712" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="48" y="712" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="265.0" y="747" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">movimientos_pago</text>
+<text x="265.0" y="817.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK liquidacion_id</text>
+<text x="265.0" y="849.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">monto_bs, fecha_pago_utc</text>
+<rect x="583" y="712" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="583" y="712" width="434" height="53" rx="12" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800.0" y="747" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">liquidaciones_entregas</text>
+<text x="800.0" y="817.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK productor_id</text>
+<text x="800.0" y="849.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">entrega_id, precio_pactado_bs</text>
+<rect x="1118" y="712" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="1118" y="712" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1335.0" y="747" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">controles_calidad</text>
+<text x="1335.0" y="817.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">PK id   ·   FK entrega_leche_id</text>
+<text x="1335.0" y="849.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">temperatura_celsius, densidad</text>
+<path d="M 583 279.5 L 485 279.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="532.5" y="264.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">1 a N</text>
+<path d="M 265.0 369 L 265.0 448" fill="none" stroke="#AC430B" stroke-width="3" marker-end="url(#aAC430B)" stroke-dasharray="10 9"/>
+<text x="284.0" y="416.0" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#AC430B">origen</text>
+<path d="M 482 540.5 L 580 540.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="532.5" y="525.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">1 a 0..1</text>
+<path d="M 1118 540.5 L 1020 540.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="1067.5" y="525.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">1 a 0..1</text>
+<path d="M 1335.0 369 L 1335.0 448" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="1354.0" y="416.0" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#11755E">1 a N</text>
+<path d="M 1335.0 630 L 1335.0 709" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="1354.0" y="677.0" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#11755E">1 a N</text>
+<path d="M 583 801.5 L 485 801.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="532.5" y="786.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">1 a N</text>
+<path d="M 800.0 630 L 800.0 709" fill="none" stroke="#AC430B" stroke-width="3" marker-end="url(#aAC430B)" stroke-dasharray="10 9"/>
+<text x="819.0" y="677.0" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#AC430B">por entrega</text>
+<text x="800" y="940" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#3B596F">Las líneas discontinuas señalan enlaces de negocio. La liquidación usa entrega_id, sin exigir una fila de reparto.</text>
+</svg>
