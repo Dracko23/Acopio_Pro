@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'cartografia.dart';
+import 'suelo_campo.dart';
+import '../../data/repositories/suelo_campo.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,7 +25,45 @@ class _MapaState extends State<MapaCampo> {
   bool medir = false;
   List<Coordenada> vertices = [];
   List<Trabajo> trabajos = [];
-  late final memoria = TrabajoRepository(repo.db, widget.finca);
+  TrabajoRepository get memoria => TrabajoRepository(repo.db, widget.finca);
+  SueloRepository get suelo => SueloRepository(repo.db, widget.finca);
+  bool soloFavoritos = false;
+  Set<String> favoritos = {};
+  @override
+  void didUpdateWidget(MapaCampo old) {
+    super.didUpdateWidget(old);
+    if (old.finca != widget.finca) {
+      trabajos = [];
+      vertices = [];
+      medir = false;
+      favoritos = {};
+      soloFavoritos = false;
+      datos = leer();
+    }
+  }
+
+  Future<void> cambiarFavorito(String id) async {
+    final finca = widget.finca;
+    final marcar = !favoritos.contains(id);
+    try {
+      await suelo.favorito(id, marcar);
+      if (!mounted || widget.finca != finca) return;
+      setState(() {
+        if (marcar) {
+          favoritos.add(id);
+        } else {
+          favoritos.remove(id);
+          if (favoritos.isEmpty) soloFavoritos = false;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo cambiar el favorito.')));
+      }
+    }
+  }
+
   Future<void> guardarParcela() async {
     String nombre = '';
     final ok = await showDialog<bool>(
@@ -85,9 +125,15 @@ class _MapaState extends State<MapaCampo> {
   }
 
   Future<(List, List<Lugar>, String)> leer() async {
-    final z = zona;
+    final z = zona, finca = widget.finca;
     final fila = await repo.paquete(z);
-    trabajos = await memoria.historial();
+    final lista = await memoria.historial();
+    final estrellas = await suelo.favoritos();
+    if (mounted && finca == widget.finca && z == zona) {
+      trabajos = lista;
+      favoritos = estrellas;
+      if (favoritos.isEmpty) soloFavoritos = false;
+    }
     final raw = fila?.data['datos'] as String? ?? await repo.incluida(z);
     return (
       jsonDecode(raw) as List,
@@ -316,6 +362,21 @@ class _MapaState extends State<MapaCampo> {
                       label:
                           Text(medir ? 'Cancelar medición' : 'Medir parcela'))
               ]),
+              if (widget.finca.isNotEmpty)
+                Card(
+                    child: ListTile(
+                        leading: const Icon(Icons.grass_outlined),
+                        title: const Text('Suelo y agua'),
+                        subtitle: const Text(
+                            'Parcelas, pasturas y resultados de laboratorio'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => SueloCampo(suelo, [
+                                      for (final t in trabajos)
+                                        if (t.tipo == 'parcela' && t.cerrado) t
+                                    ]))))),
               ExpansionTile(
                   tilePadding: EdgeInsets.zero,
                   title: const Text('Mapa sin conexión'),
@@ -354,45 +415,67 @@ class _MapaState extends State<MapaCampo> {
                             child: const Text('Cancelar'))
                     ])
                   ]),
+              if (favoritos.isNotEmpty)
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilterChip(
+                        avatar: const Icon(Icons.star, size: 18),
+                        label: Text('Solo favoritos (${favoritos.length})'),
+                        selected: soloFavoritos,
+                        onSelected: (v) => setState(() => soloFavoritos = v))),
               for (final (i, l) in d.$2.indexed)
-                Card(
-                    child: ExpansionTile(
-                        leading: CircleAvatar(child: Text('${i + 1}')),
-                        title: Text(l.nombre),
-                        subtitle: Text(l.tipo),
-                        children: [
-                      Text(
-                          '${l.lat.toStringAsFixed(5)}, ${l.lon.toStringAsFixed(5)}'),
-                      if (l.id.isNotEmpty) ...[
-                        FotoLocal('lugar:${l.id}', 'Foto del lugar'),
-                        TextButton(
-                            onPressed: () async {
-                              if (await showDialog<bool>(
-                                      context: context,
-                                      builder: (ctx) => AlertDialog(
-                                              title: const Text(
-                                                  '¿Quitar lugar y foto local?'),
-                                              actions: [
-                                                TextButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(
-                                                            ctx, false),
-                                                    child:
-                                                        const Text('Cancelar')),
-                                                TextButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(
-                                                            ctx, true),
-                                                    child: const Text('Quitar'))
-                                              ])) ==
-                                  true) {
-                                await repo.quitar(l.id);
-                                recargar();
-                              }
-                            },
-                            child: const Text('Eliminar lugar'))
-                      ]
-                    ])),
+                if (!soloFavoritos || favoritos.contains(l.id))
+                  Card(
+                      key: ValueKey(l.id.isNotEmpty ? l.id : 'punto-$i'),
+                      child: ExpansionTile(
+                          leading: CircleAvatar(child: Text('${i + 1}')),
+                          title: Text(l.nombre),
+                          subtitle: Text(favoritos.contains(l.id)
+                              ? '${l.tipo} · Favorito'
+                              : l.tipo),
+                          children: [
+                            Text(
+                                '${l.lat.toStringAsFixed(5)}, ${l.lon.toStringAsFixed(5)}'),
+                            if (l.id.isNotEmpty) ...[
+                              if (widget.finca.isNotEmpty)
+                                TextButton.icon(
+                                    icon: Icon(favoritos.contains(l.id)
+                                        ? Icons.star
+                                        : Icons.star_outline),
+                                    label: Text(favoritos.contains(l.id)
+                                        ? 'Quitar de favoritos'
+                                        : 'Marcar favorito'),
+                                    onPressed: () => cambiarFavorito(l.id)),
+                              FotoLocal('lugar:${l.id}', 'Foto del lugar'),
+                              TextButton(
+                                  onPressed: () async {
+                                    if (await showDialog<bool>(
+                                            context: context,
+                                            builder: (ctx) => AlertDialog(
+                                                    title: const Text(
+                                                        '¿Quitar lugar y foto local?'),
+                                                    actions: [
+                                                      TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                  ctx, false),
+                                                          child: const Text(
+                                                              'Cancelar')),
+                                                      TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                  ctx, true),
+                                                          child: const Text(
+                                                              'Quitar'))
+                                                    ])) ==
+                                        true) {
+                                      await repo.quitar(l.id);
+                                      recargar();
+                                    }
+                                  },
+                                  child: const Text('Eliminar lugar'))
+                            ]
+                          ])),
               if (d.$2.isEmpty)
                 const Text(
                     'Guarda tu finca, parcelas, potreros y puntos de agua para consultarlos aquí.'),

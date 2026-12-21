@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/borrador_campo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -25,10 +26,23 @@ class ControlCalidadFormScreen extends StatefulWidget {
       _ControlCalidadFormScreenState();
 }
 
-class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
+class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen>
+    with BorradorCampo<ControlCalidadFormScreen> {
+  @override
+  void initState() {
+    super.initState();
+    recuperar('calidad:${widget.entrega.id}', {
+      'temperatura': _tempCtrl,
+      'densidad': _densidadCtrl,
+      'motivo': _motivoCtrl,
+      'observacion': _obsCtrl
+    });
+  }
+
+  bool _verificado = false;
   final _formKey = GlobalKey<FormState>();
-  final _tempCtrl = TextEditingController(text: '4.4');
-  final _densidadCtrl = TextEditingController(text: '1.031');
+  final _tempCtrl = TextEditingController();
+  final _densidadCtrl = TextEditingController();
   final _motivoCtrl = TextEditingController();
   final _obsCtrl = TextEditingController();
 
@@ -50,8 +64,8 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
 
   void _actualizarSugerencia() {
     final t = _parseNumber(_tempCtrl.text);
-    final d = _parseNumber(_densidadCtrl.text) ?? 1.030;
-    if (t == null) return;
+    final d = _parseNumber(_densidadCtrl.text);
+    if (t == null || d == null || !_verificado) return;
     _estado = LactoValidators.clasificarEstadoOperativo(
       temperaturaC: t,
       pruebaAlcoholAprobada: _alcoholAprobado,
@@ -60,7 +74,9 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
   }
 
   Future<void> _guardar() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_esperando || !_formKey.currentState!.validate() || !_verificado) {
+      return;
+    }
     final temp = _parseNumber(_tempCtrl.text)!;
     final dens = _parseNumber(_densidadCtrl.text)!;
 
@@ -115,6 +131,7 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              aviso,
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -200,19 +217,26 @@ class _ControlCalidadFormScreenState extends State<ControlCalidadFormScreen> {
                 },
               ),
               const SizedBox(height: 10),
-              SwitchListTile(
-                key: const Key('ctl_alcohol_switch'),
-                contentPadding: EdgeInsets.zero,
-                value: _alcoholAprobado,
-                activeThumbColor: context.tono(LactoColors.verdePrincipal),
-                title: const Text('Prueba de alcohol aprobada'),
-                onChanged: (v) => setState(() {
-                  _alcoholAprobado = v;
-                  _actualizarSugerencia();
-                }),
-              ),
+              DropdownButtonFormField<bool>(
+                  key: const Key('ctl_alcohol_switch'),
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Resultado de la prueba de alcohol',
+                      helperText: 'Selecciona el resultado observado.'),
+                  items: const [
+                    DropdownMenuItem(value: true, child: Text('Aprobada')),
+                    DropdownMenuItem(value: false, child: Text('No aprobada'))
+                  ],
+                  validator: (v) =>
+                      v == null ? 'Falta indicar el resultado.' : null,
+                  onChanged: (v) => setState(() {
+                        _verificado = v != null;
+                        _alcoholAprobado = v ?? false;
+                        _actualizarSugerencia();
+                      })),
               const SizedBox(height: 8),
               DropdownButtonFormField<EstadoOperativoEntrega>(
+                key: ValueKey(_estado),
                 isExpanded: true,
                 initialValue: _estado,
                 decoration: const InputDecoration(

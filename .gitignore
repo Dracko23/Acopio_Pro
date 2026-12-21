@@ -31,16 +31,19 @@ coverage/
 *.db
 *.sqlite
 *.sqlite3
+*.dump
 *.bundle
 *.tar.gz
 
 # Temporales y borradores
 *.tmp
 *.bak
+*.log
 ~$*.docx
 ~$*.xlsx
 .env
 .env.*
+!.env.example
 mobile_app/devtools_options.yaml
 
 # .NET / ASP.NET Core
@@ -49,9 +52,15 @@ backend_net/**/obj/
 *.user
 *.suo
 
-# Firma privada de Android
+# Firma privada de Android y binarios generados
 android/key.properties
 **/android/key.properties
 *.jks
 *.keystore
 *.p12
+*.apk
+*.aab
+**/mapping.txt
+Cierre_LactoRuta_Antigravity.txt
+Memoria_LactoRuta.doc
+mobile_app/12.2.3

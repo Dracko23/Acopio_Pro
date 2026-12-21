@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-labelledby="title desc"><title id="title">Componentes y límites de intercambio</title><desc id="desc">La interfaz conserva los datos al perder señal. La cola se confirma después de aplicar los cambios válidos.</desc>
+<defs>
+<marker id="a11755E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#11755E" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aAC430B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#AC430B" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a102A43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#102A43" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a3B596F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#3B596F" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aFFFFFF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#FFFFFF" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1040" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="115" rx="0" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="52" y="44" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#8FEDDB">LACTORUTA  /  TARIJA      •      V9     /     SIS-0180</text>
+<text x="52" y="92" text-anchor="start" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#FFFFFF">Componentes y límites de intercambio</text>
+<text x="1548" y="85" text-anchor="end" font-family="DejaVu Sans" font-size="58" font-weight="700" fill="#FFBB7D">04</text>
+<text x="53" y="161" text-anchor="start" font-family="DejaVu Sans" font-size="26" font-weight="400" fill="#3B596F">La interfaz conserva los datos al perder señal. La cola se confirma después de aplicar los cambios válidos.</text>
+<path d="M 52 970 L 1548 970" fill="none" stroke="#B9CED7" stroke-width="2"/>
+<text x="52" y="1014" text-anchor="start" font-family="DejaVu Sans" font-size="22" font-weight="400" fill="#3B596F">Referencia   ·   main.dart  ·  AppDatabase  ·  JornadaSync  ·  JornadaApi.cs  ·  RedCampo.cs</text>
+<rect x="550" y="394" width="500" height="300" rx="16" fill="#102A43" stroke="#B9CED7" stroke-width="2"/>
+<text x="800.0" y="448.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#FFFFFF">Persistencia de la finca</text>
+<path d="M 565 470 L 1035 470" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="800.0" y="538.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#FFFFFF">Drift y SQLite</text>
+<text x="800.0" y="572.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#FFFFFF">Transacciones locales</text>
+<text x="800.0" y="606.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#FFFFFF">Borradores y revisiones</text>
+<text x="800.0" y="640.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#FFFFFF">Evidencias privadas</text>
+<rect x="48" y="198" width="438" height="218" rx="16" fill="#E2F4EE" stroke="#B9CED7" stroke-width="2"/>
+<text x="267.0" y="252.33333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">Interfaz Flutter</text>
+<path d="M 63 274 L 471 274" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="267.0" y="318.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Pantallas y preferencias</text>
+<text x="267.0" y="352.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">BLoC y Cubit</text>
+<text x="267.0" y="386.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Validación del formulario</text>
+<path d="M 486 307 L 580 307" fill="none" stroke="#11755E" stroke-width="3"/>
+<path d="M 580 307 L 580 394" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="800" y="308" text-anchor="middle" font-family="DejaVu Sans" font-size="24" font-weight="700" fill="#11755E">Escritura local</text>
+<rect x="1114" y="198" width="438" height="218" rx="16" fill="#E8F1F9" stroke="#B9CED7" stroke-width="2"/>
+<text x="1333.0" y="252.33333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">Dominio y repositorios</text>
+<path d="M 1129 274 L 1537 274" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="1333.0" y="318.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Reglas de volumen</text>
+<text x="1333.0" y="352.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Liquidación y pagos</text>
+<text x="1333.0" y="386.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Relaciones de origen</text>
+<path d="M 1114 307 L 1020 307" fill="none" stroke="#11755E" stroke-width="3"/>
+<path d="M 1020 307 L 1020 394" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="48" y="461" width="438" height="218" rx="16" fill="#E2F4EE" stroke="#B9CED7" stroke-width="2"/>
+<text x="267.0" y="515.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">Plataforma Android</text>
+<path d="M 63 537 L 471 537" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="267.0" y="581.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Canales de métodos</text>
+<text x="267.0" y="615.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Permiso bajo demanda</text>
+<text x="267.0" y="649.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Captura y sensores</text>
+<path d="M 486 570 L 550 570" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="1114" y="461" width="438" height="218" rx="16" fill="#E8F1F9" stroke="#B9CED7" stroke-width="2"/>
+<text x="1333.0" y="515.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">Intercambio de jornada</text>
+<path d="M 1129 537 L 1537 537" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="1333.0" y="581.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">JornadaSync y RedCampo</text>
+<text x="1333.0" y="615.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">HTTPS y cuenta del equipo</text>
+<text x="1333.0" y="649.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">PostgreSQL autorizado</text>
+<path d="M 1050 570 L 1114 570" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="48" y="724" width="438" height="218" rx="16" fill="#E2F4EE" stroke="#B9CED7" stroke-width="2"/>
+<text x="267.0" y="778.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">Servicios de consulta</text>
+<path d="M 63 800 L 471 800" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="267.0" y="844.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Pronósticos y noticias</text>
+<text x="267.0" y="878.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Caché con fecha</text>
+<text x="267.0" y="912.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Conexión opcional</text>
+<path d="M 486 833 L 580 833" fill="none" stroke="#11755E" stroke-width="3"/>
+<path d="M 580 833 L 580 694" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="800" y="813" text-anchor="middle" font-family="DejaVu Sans" font-size="24" font-weight="700" fill="#11755E">Lectura local</text>
+<rect x="1114" y="724" width="438" height="218" rx="16" fill="#E8F1F9" stroke="#B9CED7" stroke-width="2"/>
+<text x="1333.0" y="778.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">Consultas y reportes</text>
+<path d="M 1129 800 L 1537 800" fill="none" stroke="#B9CED7" stroke-width="1.5"/>
+<text x="1333.0" y="844.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Comprobantes PDF</text>
+<text x="1333.0" y="878.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Indicadores de finca</text>
+<text x="1333.0" y="912.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Consulta local asistida</text>
+<path d="M 1020 694 L 1020 833" fill="none" stroke="#11755E" stroke-width="3"/>
+<path d="M 1020 833 L 1114 833" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+</svg>

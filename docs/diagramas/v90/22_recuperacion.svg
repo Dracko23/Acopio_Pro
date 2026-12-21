@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-labelledby="title desc"><title id="title">Recuperación según el tipo de fallo</title><desc id="desc">Cada fila describe una ruta independiente. El cliente distingue indisponibilidad, conflicto y denegación de acceso.</desc>
+<defs>
+<marker id="a11755E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#11755E" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aAC430B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#AC430B" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a102A43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#102A43" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a3B596F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#3B596F" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aFFFFFF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#FFFFFF" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1040" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="115" rx="0" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="52" y="44" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#8FEDDB">LACTORUTA  /  TARIJA      •      V9     /     SIS-0180</text>
+<text x="52" y="92" text-anchor="start" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#FFFFFF">Recuperación según el tipo de fallo</text>
+<text x="1548" y="85" text-anchor="end" font-family="DejaVu Sans" font-size="58" font-weight="700" fill="#FFBB7D">22</text>
+<text x="53" y="161" text-anchor="start" font-family="DejaVu Sans" font-size="26" font-weight="400" fill="#3B596F">Cada fila describe una ruta independiente. El cliente distingue indisponibilidad, conflicto y denegación de acceso.</text>
+<path d="M 52 970 L 1548 970" fill="none" stroke="#B9CED7" stroke-width="2"/>
+<text x="52" y="1014" text-anchor="start" font-family="DejaVu Sans" font-size="22" font-weight="400" fill="#3B596F">Referencia   ·   JornadaSync.actualizar  ·  JornadaSync._comparar  ·  test/recuperacion_v62_test.dart  ·  tool/jornada_api_test.dart</text>
+<rect x="48" y="190" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="48" y="190" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="265.0" y="225" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Sin red</text>
+<text x="265.0" y="295.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Falla la solicitud</text>
+<text x="265.0" y="327.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">durante el intercambio.</text>
+<rect x="583" y="190" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="583" y="190" width="434" height="53" rx="12" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800.0" y="225" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Conservar localmente</text>
+<text x="800.0" y="295.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">La revisión aceptada</text>
+<text x="800.0" y="327.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">no se adelanta.</text>
+<rect x="1118" y="190" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="1118" y="190" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1335.0" y="225" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Reintentar</text>
+<text x="1335.0" y="295.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Tras recuperar conexión,</text>
+<text x="1335.0" y="327.6666666666667" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">aplicar cambios en orden.</text>
+<rect x="48" y="451" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="48" y="451" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="265.0" y="486" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Conflicto de revisión</text>
+<text x="265.0" y="556.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">La API comunica 409</text>
+<text x="265.0" y="588.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">ante datos incompatibles.</text>
+<rect x="583" y="451" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="583" y="451" width="434" height="53" rx="12" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800.0" y="486" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Comparar</text>
+<text x="800.0" y="556.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Mostrar valores y solicitar</text>
+<text x="800.0" y="588.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">decisión por declaración.</text>
+<rect x="1118" y="451" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="1118" y="451" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1335.0" y="486" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Conciliar</text>
+<text x="1335.0" y="556.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Conservar la decisión y</text>
+<text x="1335.0" y="588.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">revisar la siguiente versión.</text>
+<rect x="48" y="712" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="48" y="712" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="265.0" y="747" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Acceso denegado</text>
+<text x="265.0" y="817.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">La API devuelve</text>
+<text x="265.0" y="849.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">401 o 403.</text>
+<rect x="583" y="712" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="583" y="712" width="434" height="53" rx="12" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="800.0" y="747" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Cerrar sesión</text>
+<text x="800.0" y="817.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Descartar la sesión activa.</text>
+<text x="800.0" y="849.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Mantener los datos locales.</text>
+<rect x="1118" y="712" width="434" height="179" rx="18" fill="#FFFFFF" stroke="#B9CED7" stroke-width="2"/>
+<rect x="1118" y="712" width="434" height="53" rx="12" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1335.0" y="747" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#FFFFFF">Verificar cuenta</text>
+<text x="1335.0" y="817.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">Vincular una cuenta válida</text>
+<text x="1335.0" y="849.6666666666666" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#102A43">y retomar el intercambio.</text>
+<path d="M 482 279.5 L 580 279.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="532.5" y="264.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">red</text>
+<path d="M 1017 279.5 L 1115 279.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="1067.5" y="264.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">cola</text>
+<path d="M 482 540.5 L 580 540.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="532.5" y="525.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">409</text>
+<path d="M 1017 540.5 L 1115 540.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="1067.5" y="525.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">revisar</text>
+<path d="M 482 801.5 L 580 801.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="532.5" y="786.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">rol</text>
+<path d="M 1017 801.5 L 1115 801.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="1067.5" y="786.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">validar</text>
+<text x="800" y="940" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#3B596F">Ante un error de escritura local, la pantalla debe mostrar el problema y permitir una corrección.</text>
+</svg>

@@ -9,17 +9,25 @@ import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
 Future<void> abrirFormularioGasto(
   BuildContext context,
-  String productorId,
-) async {
+  String productorId, {
+  double? inicial,
+  String concepto = '',
+  bool Function()? autorizado,
+}) async {
   final res = await showModalBottomSheet<_GastoFormResult>(
     context: context,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _GastoModalForm(productorId),
+    builder: (_) => _GastoModalForm(productorId, inicial, concepto),
   );
   if (res == null || !context.mounted) return;
+  if (autorizado != null && !autorizado()) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('La cuenta cambió. No se guardó la operación.')));
+    return;
+  }
   context.read<GestionGanaderaBloc>().add(
         RegistrarGastoEvent(
           productorId: productorId,
@@ -272,7 +280,9 @@ class _GastoFormResult {
 }
 
 class _GastoModalForm extends StatefulWidget {
-  const _GastoModalForm(this.finca);
+  const _GastoModalForm(this.finca, this.inicial, this.concepto);
+  final double? inicial;
+  final String concepto;
   final String finca;
 
   @override
@@ -286,6 +296,10 @@ class _GastoModalFormState extends State<_GastoModalForm>
   @override
   void initState() {
     super.initState();
+    if (widget.inicial != null) {
+      _montoCtrl.text = widget.inicial.toString();
+      _descCtrl.text = widget.concepto;
+    }
     recuperar('gasto:${widget.finca}',
         {'monto': _montoCtrl, 'descripcion': _descCtrl});
   }

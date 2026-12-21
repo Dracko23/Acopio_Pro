@@ -142,7 +142,8 @@ class ProductorOrdenoScreen extends StatelessWidget {
                         key: const Key('btn_ordeno_vacio_registrar'),
                         onPressed: productorId.isEmpty
                             ? onConfigurarFinca
-                            : () => _abrirFormularioOrdeno(context, productorId),
+                            : () =>
+                                _abrirFormularioOrdeno(context, productorId),
                         icon: Icon(productorId.isEmpty
                             ? Icons.settings_outlined
                             : Icons.water_drop_outlined),
@@ -360,8 +361,10 @@ class ProductorOrdenoScreen extends StatelessWidget {
 
 Future<void> abrirFormularioOrdeno(
   BuildContext context,
-  String productorId,
-) async {
+  String productorId, {
+  double? inicial,
+  bool Function()? autorizado,
+}) async {
   final resultado = await showModalBottomSheet<_OrdenoFormResult>(
     context: context,
     isScrollControlled: true,
@@ -371,9 +374,14 @@ Future<void> abrirFormularioOrdeno(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _OrdenoModalForm(productorId),
+    builder: (_) => _OrdenoModalForm(productorId, inicial),
   );
   if (resultado == null || !context.mounted) return;
+  if (autorizado != null && !autorizado()) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('La cuenta cambió. No se guardó la operación.')));
+    return;
+  }
   context.read<GestionGanaderaBloc>().add(
         RegistrarOrdenoEvent(
           productorId: productorId,
@@ -408,7 +416,11 @@ class _OrdenoFormResult {
 /// Modal StatefulWidget dueño de sus propios `TextEditingController`s:
 /// se liberan en `dispose()` únicamente al desmontarse por completo del Overlay.
 class _OrdenoModalForm extends StatefulWidget {
-  const _OrdenoModalForm(this.finca);
+  const _OrdenoModalForm(
+    this.finca,
+    this.inicial,
+  );
+  final double? inicial;
   final String finca;
 
   @override
@@ -429,6 +441,7 @@ class _OrdenoModalFormState extends State<_OrdenoModalForm>
   @override
   void initState() {
     super.initState();
+    if (widget.inicial != null) _litrosCtrl.text = widget.inicial.toString();
     recuperar('ordeno/${widget.finca}',
         {'litros': _litrosCtrl, 'vacas': _vacasCtrl, 'nota': _obsCtrl});
   }

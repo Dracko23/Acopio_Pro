@@ -157,7 +157,8 @@ class AcopioRepositoryImpl implements AcopioRepository {
       for (final r in rows) {
         final ms = r.readNullable<int>('ultima_fecha');
         if (ms == null) continue;
-        final f = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
+        final f =
+            DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
         final dd = f.day.toString().padLeft(2, '0');
         final mm = f.month.toString().padLeft(2, '0');
         out[r.read<String>('productor_id')] =
@@ -768,6 +769,8 @@ class AcopioRepositoryImpl implements AcopioRepository {
           fechaActualizacion: Value(now),
         ),
       );
+      await _db.customStatement(
+          'DELETE FROM borradores_campo WHERE clave=?', ['calidad:$entregaId']);
     });
 
     return controlId;

@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="urn:lactoruta:v9">
+  <bpmn:process id="P11" isExecutable="false" name="Proceso propuesto · de la finca al cobro">
+    <bpmn:laneSet id="LS">
+      <bpmn:lane id="L0" name="Productor">
+        <bpmn:flowNodeRef>T0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L1" name="Ruta y centro">
+        <bpmn:flowNodeRef>T3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>decision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L2" name="Responsable de cuentas">
+        <bpmn:flowNodeRef>T5</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T6</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T7</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fin</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:task id="T0" name="Dar de alta finca y hato" />
+    <bpmn:task id="T1" name="Guardar ordeño" />
+    <bpmn:task id="T2" name="Declarar entrega" />
+    <bpmn:task id="T3" name="Recoger, recibir y controlar" />
+    <bpmn:task id="T4" name="Separar litros y anotar motivo" />
+    <bpmn:task id="T5" name="Verificar el volumen neto" />
+    <bpmn:task id="T6" name="Liquidar litros aceptados" />
+    <bpmn:task id="T7" name="Registrar abono y saldo" />
+    <bpmn:startEvent id="inicio" name="" />
+    <bpmn:endEvent id="fin" name="" />
+    <bpmn:sequenceFlow id="FinicioT0" sourceRef="inicio" targetRef="T0" name="" />
+    <bpmn:sequenceFlow id="FT0T1" sourceRef="T0" targetRef="T1" name="" />
+    <bpmn:sequenceFlow id="FT1T2" sourceRef="T1" targetRef="T2" name="" />
+    <bpmn:sequenceFlow id="FT2T3" sourceRef="T2" targetRef="T3" name="" />
+    <bpmn:exclusiveGateway id="decision" name="¿Rechazo parcial?" />
+    <bpmn:sequenceFlow id="FT3decision" sourceRef="T3" targetRef="decision" name="" />
+    <bpmn:sequenceFlow id="FdecisionT4" sourceRef="decision" targetRef="T4" name="Sí" />
+    <bpmn:sequenceFlow id="FT4T5" sourceRef="T4" targetRef="T5" name="" />
+    <bpmn:sequenceFlow id="FT5T6" sourceRef="T5" targetRef="T6" name="" />
+    <bpmn:sequenceFlow id="FdecisionT6" sourceRef="decision" targetRef="T6" name="No" />
+    <bpmn:sequenceFlow id="FT6T7" sourceRef="T6" targetRef="T7" name="" />
+    <bpmn:sequenceFlow id="FT7fin" sourceRef="T7" targetRef="fin" name="" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Dia">
+    <bpmndi:BPMNPlane id="Plane" bpmnElement="P11">
+      <bpmndi:BPMNShape id="L0_di" bpmnElement="L0">
+        <dc:Bounds x="45" y="198" width="1510" height="250" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L1_di" bpmnElement="L1">
+        <dc:Bounds x="45" y="448" width="1510" height="250" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L2_di" bpmnElement="L2">
+        <dc:Bounds x="45" y="698" width="1510" height="250" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T0_di" bpmnElement="T0">
+        <dc:Bounds x="350.0" y="261.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">
+        <dc:Bounds x="705.0" y="261.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">
+        <dc:Bounds x="1060.0" y="261.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="1060.0" y="501.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4">
+        <dc:Bounds x="315.0" y="501.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T5_di" bpmnElement="T5">
+        <dc:Bounds x="315.0" y="765.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T6_di" bpmnElement="T6">
+        <dc:Bounds x="706.0" y="765.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T7_di" bpmnElement="T7">
+        <dc:Bounds x="1094.0" y="765.0" width="280" height="118" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="262.0" y="299.0" width="42" height="42" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fin_di" bpmnElement="fin">
+        <dc:Bounds x="1449.0" y="803.0" width="42" height="42" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="FinicioT0_di" bpmnElement="FinicioT0">
+        <di:waypoint x="305" y="320" />
+        <di:waypoint x="347" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT0T1_di" bpmnElement="FT0T1">
+        <di:waypoint x="630" y="320" />
+        <di:waypoint x="702" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT1T2_di" bpmnElement="FT1T2">
+        <di:waypoint x="985" y="320" />
+        <di:waypoint x="1057" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT2T3_di" bpmnElement="FT2T3">
+        <di:waypoint x="1200" y="379" />
+        <di:waypoint x="1200" y="499" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="decision_di" bpmnElement="decision">
+        <dc:Bounds x="786.0" y="500.0" width="120" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="FT3decision_di" bpmnElement="FT3decision">
+        <di:waypoint x="1060" y="560" />
+        <di:waypoint x="908" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FdecisionT4_di" bpmnElement="FdecisionT4">
+        <di:waypoint x="786" y="560" />
+        <di:waypoint x="598" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT4T5_di" bpmnElement="FT4T5">
+        <di:waypoint x="455" y="619" />
+        <di:waypoint x="455" y="763" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT5T6_di" bpmnElement="FT5T6">
+        <di:waypoint x="595" y="824" />
+        <di:waypoint x="704" y="824" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FdecisionT6_di" bpmnElement="FdecisionT6">
+        <di:waypoint x="846" y="620" />
+        <di:waypoint x="846" y="763" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT6T7_di" bpmnElement="FT6T7">
+        <di:waypoint x="986" y="824" />
+        <di:waypoint x="1092" y="824" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FT7fin_di" bpmnElement="FT7fin">
+        <di:waypoint x="1374" y="824" />
+        <di:waypoint x="1447" y="824" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

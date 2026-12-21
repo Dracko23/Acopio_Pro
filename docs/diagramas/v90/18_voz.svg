@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-labelledby="title desc"><title id="title">Voz local y confirmación de la persona</title><desc id="desc">Flujo condicionado por el dispositivo, el motor de reconocimiento, el idioma y los permisos. Mantener siempre la entrada escrita.</desc>
+<defs>
+<marker id="a11755E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#11755E" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aAC430B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#AC430B" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a102A43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#102A43" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a3B596F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#3B596F" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aFFFFFF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#FFFFFF" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1040" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="115" rx="0" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="52" y="44" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#8FEDDB">LACTORUTA  /  TARIJA      •      V9     /     SIS-0180</text>
+<text x="52" y="92" text-anchor="start" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#FFFFFF">Voz local y confirmación de la persona</text>
+<text x="1548" y="85" text-anchor="end" font-family="DejaVu Sans" font-size="58" font-weight="700" fill="#FFBB7D">18</text>
+<text x="53" y="161" text-anchor="start" font-family="DejaVu Sans" font-size="23" font-weight="400" fill="#3B596F">Flujo condicionado por el dispositivo, el motor de reconocimiento, el idioma y los permisos. Mantener siempre la entrada escrita.</text>
+<path d="M 52 970 L 1548 970" fill="none" stroke="#B9CED7" stroke-width="2"/>
+<text x="52" y="1014" text-anchor="start" font-family="DejaVu Sans" font-size="22" font-weight="400" fill="#3B596F">Referencia   ·   MainActivity.kt  ·  SpeechRecognizer  ·  herramientas.dart  ·  las pruebas físicas permanecen pendientes</text>
+<rect x="50" y="199" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#102A43" stroke-width="2"/>
+<text x="282.0" y="253.33333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">1   Elegir entrada</text>
+<path d="M 65 275 L 499 275" fill="none" stroke="#102A43" stroke-width="1.5"/>
+<text x="282.0" y="330.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Pulsar micrófono</text>
+<text x="282.0" y="364.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">o escribir el mensaje.</text>
+<rect x="568" y="199" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#11755E" stroke-width="2"/>
+<text x="800.0" y="253.33333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#11755E">2   Disponibilidad</text>
+<path d="M 583 275 L 1017 275" fill="none" stroke="#11755E" stroke-width="1.5"/>
+<text x="800.0" y="330.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Comprobar reconocimiento</text>
+<text x="800.0" y="364.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">local compatible.</text>
+<path d="M 514 302 L 565 302" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="1086" y="199" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#11755E" stroke-width="2"/>
+<text x="1318.0" y="253.33333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#11755E">3   Permiso</text>
+<path d="M 1101 275 L 1535 275" fill="none" stroke="#11755E" stroke-width="1.5"/>
+<text x="1318.0" y="330.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Pedir micrófono al usarlo.</text>
+<text x="1318.0" y="364.3333333333333" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Permitir cancelación.</text>
+<path d="M 1032 302 L 1083 302" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="1086" y="458" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#AC430B" stroke-width="2"/>
+<text x="1318.0" y="512.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#AC430B">4   Escucha</text>
+<path d="M 1101 534 L 1535 534" fill="none" stroke="#AC430B" stroke-width="1.5"/>
+<text x="1318.0" y="589.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#AC430B">Indicar la captura activa</text>
+<text x="1318.0" y="623.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#AC430B">sin grabar en segundo plano.</text>
+<path d="M 1318 405 L 1318 455" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="568" y="458" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#11755E" stroke-width="2"/>
+<text x="800.0" y="512.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#11755E">5   Transcripción</text>
+<path d="M 583 534 L 1017 534" fill="none" stroke="#11755E" stroke-width="1.5"/>
+<text x="800.0" y="589.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Mostrar el texto obtenido</text>
+<text x="800.0" y="623.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">para revisión y edición.</text>
+<path d="M 1086 561 L 1035 561" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="50" y="458" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#11755E" stroke-width="2"/>
+<text x="282.0" y="512.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#11755E">6   Intención</text>
+<path d="M 65 534 L 499 534" fill="none" stroke="#11755E" stroke-width="1.5"/>
+<text x="282.0" y="589.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Distinguir entre consulta</text>
+<text x="282.0" y="623.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">y petición de registro.</text>
+<path d="M 568 561 L 517 561" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="50" y="717" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#AC430B" stroke-width="2"/>
+<text x="282.0" y="771.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#AC430B">7   Autorización</text>
+<path d="M 65 793 L 499 793" fill="none" stroke="#AC430B" stroke-width="1.5"/>
+<text x="282.0" y="848.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#AC430B">Limitar datos y acciones</text>
+<text x="282.0" y="882.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#AC430B">a la finca permitida.</text>
+<path d="M 282 664 L 282 714" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="568" y="717" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#11755E" stroke-width="2"/>
+<text x="800.0" y="771.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#11755E">8   Confirmación</text>
+<path d="M 583 793 L 1017 793" fill="none" stroke="#11755E" stroke-width="1.5"/>
+<text x="800.0" y="848.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Abrir el formulario.</text>
+<text x="800.0" y="882.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#11755E">Confirmar antes de guardar.</text>
+<path d="M 514 820 L 565 820" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<rect x="1086" y="717" width="464" height="206" rx="16" fill="#FFFFFF" stroke="#102A43" stroke-width="2"/>
+<text x="1318.0" y="771.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="28" font-weight="700" fill="#102A43">9   Resultado</text>
+<path d="M 1101 793 L 1535 793" fill="none" stroke="#102A43" stroke-width="1.5"/>
+<text x="1318.0" y="848.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Informar éxito o error.</text>
+<text x="1318.0" y="882.3333333333334" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#102A43">Lectura opcional si procede.</text>
+<path d="M 1032 820 L 1083 820" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<text x="800" y="957" text-anchor="middle" font-family="DejaVu Sans" font-size="21" font-weight="400" fill="#3B596F">Ruta alternativa si se deniega el permiso, no hay motor o el resultado es dudoso · corregir el texto manualmente.</text>
+</svg>

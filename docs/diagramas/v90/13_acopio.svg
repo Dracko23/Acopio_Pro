@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-labelledby="title desc"><title id="title">Secuencia · recepción vinculada a una declaración</title><desc id="desc">La entrega del productor se vincula explícitamente y la evaluación se registra en la misma transacción de recepción.</desc>
+<defs>
+<marker id="a11755E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#11755E" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aAC430B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#AC430B" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a102A43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#102A43" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="a3B596F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#3B596F" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="aFFFFFF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#FFFFFF" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1040" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="115" rx="0" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="52" y="44" text-anchor="start" font-family="DejaVu Sans" font-size="20" font-weight="700" fill="#8FEDDB">LACTORUTA  /  TARIJA      •      V9     /     SIS-0180</text>
+<text x="52" y="92" text-anchor="start" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#FFFFFF">Secuencia · recepción vinculada a una declaración</text>
+<text x="1548" y="85" text-anchor="end" font-family="DejaVu Sans" font-size="58" font-weight="700" fill="#FFBB7D">13</text>
+<text x="53" y="161" text-anchor="start" font-family="DejaVu Sans" font-size="25" font-weight="400" fill="#3B596F">La entrega del productor se vincula explícitamente y la evaluación se registra en la misma transacción de recepción.</text>
+<path d="M 52 970 L 1548 970" fill="none" stroke="#B9CED7" stroke-width="2"/>
+<text x="52" y="1014" text-anchor="start" font-family="DejaVu Sans" font-size="22" font-weight="400" fill="#3B596F">Referencia   ·   EntregaFormScreen  ·  CrearEntregaEvent  ·  AcopioRepositoryImpl.crearEntrega  ·  ciclo_lechero_test.dart</text>
+<rect x="71.0" y="193" width="348.0" height="68" rx="16" fill="#11755E" stroke="none" stroke-width="2"/>
+<text x="245.0" y="237" text-anchor="middle" font-family="DejaVu Sans" font-size="26" font-weight="700" fill="#FFFFFF">Productor</text>
+<path d="M 245.0 261 L 245.0 933" fill="none" stroke="#B9CED7" stroke-width="3" stroke-dasharray="10 9"/>
+<rect x="441.0" y="193" width="348.0" height="68" rx="16" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="615.0" y="237" text-anchor="middle" font-family="DejaVu Sans" font-size="26" font-weight="700" fill="#FFFFFF">Acopio</text>
+<path d="M 615.0 261 L 615.0 933" fill="none" stroke="#B9CED7" stroke-width="3" stroke-dasharray="10 9"/>
+<rect x="811.0" y="193" width="348.0" height="68" rx="16" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="985.0" y="237" text-anchor="middle" font-family="DejaVu Sans" font-size="26" font-weight="700" fill="#FFFFFF">Repositorio</text>
+<path d="M 985.0 261 L 985.0 933" fill="none" stroke="#B9CED7" stroke-width="3" stroke-dasharray="10 9"/>
+<rect x="1181.0" y="193" width="348.0" height="68" rx="16" fill="#102A43" stroke="none" stroke-width="2"/>
+<text x="1355.0" y="237" text-anchor="middle" font-family="DejaVu Sans" font-size="26" font-weight="700" fill="#FFFFFF">SQLite</text>
+<path d="M 1355.0 261 L 1355.0 933" fill="none" stroke="#B9CED7" stroke-width="3" stroke-dasharray="10 9"/>
+<rect x="283.9140625" y="292.0" width="292.171875" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="430.0" y="318.0" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#11755E">Declaración de 25 L</text>
+<path d="M 245.0 335.0 L 615.0 335.0" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<circle cx="245.0" cy="335.0" r="6" fill="#11755E" stroke="#11755E" stroke-width="4"/>
+<circle cx="42" cy="321.0" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="328.0" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">1</text>
+<rect x="619.0" y="365.75" width="362.0" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="800.0" y="391.75" text-anchor="middle" font-family="DejaVu Sans" font-size="23" font-weight="700" fill="#11755E">Vincular y registrar control</text>
+<path d="M 615.0 408.75 L 985.0 408.75" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<circle cx="615.0" cy="408.75" r="6" fill="#11755E" stroke="#11755E" stroke-width="4"/>
+<circle cx="42" cy="394.75" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="401.75" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">2</text>
+<rect x="1002.75" y="439.5" width="334.5" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="1170.0" y="465.5" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#11755E">Verificar origen y finca</text>
+<path d="M 985.0 482.5 L 1355.0 482.5" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<circle cx="985.0" cy="482.5" r="6" fill="#11755E" stroke="#11755E" stroke-width="4"/>
+<circle cx="42" cy="468.5" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="475.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">3</text>
+<rect x="1004.0234375" y="513.25" width="331.953125" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="1170.0" y="539.25" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#3B596F">Declaración pendiente</text>
+<path d="M 1355.0 556.25 L 985.0 556.25" fill="none" stroke="#3B596F" stroke-width="3" marker-end="url(#a3B596F)" stroke-dasharray="10 9"/>
+<circle cx="1355.0" cy="556.25" r="6" fill="#3B596F" stroke="#3B596F" stroke-width="4"/>
+<circle cx="42" cy="542.25" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="549.25" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">4</text>
+<rect x="989.0" y="587.0" width="362.0" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="1170.0" y="613.0" text-anchor="middle" font-family="DejaVu Sans" font-size="22" font-weight="700" fill="#11755E">Guardar recepción y control</text>
+<path d="M 985.0 630.0 L 1355.0 630.0" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<circle cx="985.0" cy="630.0" r="6" fill="#11755E" stroke="#11755E" stroke-width="4"/>
+<circle cx="42" cy="616.0" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="623.0" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">5</text>
+<rect x="991.625" y="660.75" width="356.75" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="1170.0" y="686.75" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#11755E">Relacionar y separar 2 L</text>
+<path d="M 985.0 703.75 L 1355.0 703.75" fill="none" stroke="#11755E" stroke-width="3" marker-end="url(#a11755E)"/>
+<circle cx="985.0" cy="703.75" r="6" fill="#11755E" stroke="#11755E" stroke-width="4"/>
+<circle cx="42" cy="689.75" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="696.75" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">6</text>
+<rect x="1006.5078125" y="734.5" width="326.984375" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="1170.0" y="760.5" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#3B596F">Confirmar transacción</text>
+<path d="M 1355.0 777.5 L 985.0 777.5" fill="none" stroke="#3B596F" stroke-width="3" marker-end="url(#a3B596F)" stroke-dasharray="10 9"/>
+<circle cx="1355.0" cy="777.5" r="6" fill="#3B596F" stroke="#3B596F" stroke-width="4"/>
+<circle cx="42" cy="763.5" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="770.5" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">7</text>
+<rect x="685.7890625" y="808.25" width="228.421875" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="800.0" y="834.25" text-anchor="middle" font-family="DejaVu Sans" font-size="25" font-weight="700" fill="#3B596F">23 L aceptados</text>
+<path d="M 985.0 851.25 L 615.0 851.25" fill="none" stroke="#3B596F" stroke-width="3" marker-end="url(#a3B596F)" stroke-dasharray="10 9"/>
+<circle cx="985.0" cy="851.25" r="6" fill="#3B596F" stroke="#3B596F" stroke-width="4"/>
+<circle cx="42" cy="837.25" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="844.25" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">8</text>
+<rect x="249.0" y="882.0" width="362.0" height="34" rx="0" fill="#FAFCFE" stroke="none" stroke-width="2"/>
+<text x="430.0" y="908.0" text-anchor="middle" font-family="DejaVu Sans" font-size="24" font-weight="700" fill="#3B596F">Comprobante confirmado</text>
+<path d="M 615.0 925.0 L 245.0 925.0" fill="none" stroke="#3B596F" stroke-width="3" marker-end="url(#a3B596F)" stroke-dasharray="10 9"/>
+<circle cx="615.0" cy="925.0" r="6" fill="#3B596F" stroke="#3B596F" stroke-width="4"/>
+<circle cx="42" cy="911.0" r="18" fill="#E2F4EE" stroke="#11755E" stroke-width="2"/>
+<text x="42" y="918.0" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="700" fill="#11755E">9</text>
+</svg>
