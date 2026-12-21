@@ -10,6 +10,7 @@ import '../../../data/repositories/trabajo_campo.dart';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/jornada_v9.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +50,11 @@ import '../productor/productor_ordeno_screen.dart';
 import '../sincronizacion/cuenta_jornada.dart';
 import '../../../data/services/jornada_sync.dart';
 import '../../../data/services/captura_campo.dart';
+import '../../../data/repositories/bitacora_v9.dart';
+import '../../../domain/usecases/lacto_ia.dart';
+import '../avisos_v9.dart';
+import '../lacto_ia_screen.dart';
+import '../panel_v9.dart';
 import 'calculadora_campo_screen.dart';
 import 'entrega_form_screen.dart';
 import 'inicio_rapido_screen.dart';
@@ -88,7 +94,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   static const _operationKey = 'lactoruta.setup.operacion.v1';
 
   final _tabs = const [
-    _Section('Inicio', Icons.home_outlined, Icons.home_rounded),
+    _Section('Hoy', Icons.home_outlined, Icons.home_rounded),
     _Section('Actividad', Icons.history_outlined, Icons.history_rounded),
     _Section('Negocio', Icons.storefront_outlined, Icons.storefront_rounded),
     _Section('Mi campo', Icons.grass_outlined, Icons.grass_rounded),
@@ -248,6 +254,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
     final prefs = await SharedPreferences.getInstance();
     await _guardarPreferencias(prefs, config);
+    await _sync.db.customStatement(
+        "DELETE FROM borradores_campo WHERE clave='inicio:alta'");
     await widget.gestionRepository.guardarConfiguracionPerfil(
       perfil: PerfilUsuario.productor,
       modo: ModoOperacion.real,
@@ -785,9 +793,152 @@ class _MainShellScreenState extends State<MainShellScreen> {
       (ganaderia.resumenProductor.dineroPendienteCobroBs > 0 ? 1 : 0) +
       (ganaderia.proximasActividadesSanitarias.isNotEmpty ? 1 : 0);
 
+  String _ambitoAutorizado(BuildContext context) {
+    final restringido = _productorRestringidoPara(context);
+    if (restringido == '') return '';
+    return _config?.productorId ?? '';
+  }
+
+  ResumenFinca _resumenFincaActual(BuildContext context) {
+    final acopio = context.read<AcopioBloc>().state;
+    final gan = context.read<GestionGanaderaBloc>().state;
+    final finca = _ambitoAutorizado(context);
+    return ResumenFinca(
+      finca: finca,
+      ahora: DateTime.now(),
+      produccion: gan.ordenos,
+      recepciones: acopio.entregas,
+      declaraciones: gan.declaracionesEntrega,
+      cuentas: gan.liquidaciones,
+      costos: gan.gastos,
+      hato: gan.animales,
+    );
+  }
+
+  Future<void> _abrirLactoIA() async {
+    final id = _ambitoAutorizado(context);
+    if (id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Configura tu finca antes de consultar LactoIA.')));
+      return;
+    }
+    final libro = BitacoraV9(_sync.db, id);
+    final res = await Navigator.of(context).push<RespuestaIA>(
+      MaterialPageRoute<RespuestaIA>(
+        builder: (_) => LactoIAScreen(
+          libro: libro,
+          consultar: (q) => LactoIA.interpretar(
+            q,
+            _resumenFincaActual(context),
+          ),
+          vigente: () => mounted && _config?.productorId == id,
+        ),
+      ),
+    );
+    if (!mounted || res?.paso == null || _config?.productorId != id) return;
+    switch (res!.paso!) {
+      case PasoIA.ordeno:
+        await abrirFormularioOrdeno(
+          context,
+          id,
+          inicial: res.cantidad,
+          autorizado: () => mounted && _config?.productorId == id,
+        );
+      case PasoIA.entrega:
+        _abrirDeclaracion();
+      case PasoIA.gasto:
+        _cambiarAreaNegocio(3);
+        _irASeccion(2);
+        if (res.cantidad != null) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  'Revisa el gasto sugerido (${moneda(res.cantidad!)}) antes de guardar.')));
+        }
+      case PasoIA.cobros:
+        _cambiarAreaNegocio(3);
+        _irASeccion(2);
+      case PasoIA.animal:
+        _openMore('ganado');
+      case PasoIA.agenda:
+        _openMore('agenda');
+      case PasoIA.clima:
+        _openMore('clima');
+      case PasoIA.biblioteca:
+        break;
+    }
+  }
+
+  Future<void> _abrirAvisosV9() async {
+    final id = _ambitoAutorizado(context);
+    if (id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Configura tu finca para revisar tus avisos.')));
+      return;
+    }
+    final libro = BitacoraV9(_sync.db, id);
+    final resumen = _resumenFincaActual(context);
+    await libro.evaluar(
+      ReglaCampo.jornada(
+        resumen,
+        pendienteRed: !_connected || _sync.estado.toLowerCase().contains('enviar'),
+        hayDiferencia: _revisarEntrega,
+      ),
+      DateTime.now(),
+    );
+    if (!mounted) return;
+    final ruta = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => CentroAvisos(libro)),
+    );
+    if (!mounted || ruta == null) return;
+    if (ruta == 'indicadores') {
+      _openMore('panel');
+    } else if (ruta == 'entregas') {
+      _irASeccion(1);
+    } else if (ruta == 'cobros') {
+      _cambiarAreaNegocio(3);
+      _irASeccion(2);
+    } else if (ruta == 'agenda' || ruta == 'recordar') {
+      _openMore('agenda');
+    } else if (ruta == 'clima') {
+      _openMore('clima');
+    } else if (ruta == 'ganado') {
+      _openMore('ganado');
+    } else if (ruta == 'comunidad') {
+      _irASeccion(4);
+    } else if (ruta == 'conexion') {
+      _openMore('sync');
+    }
+  }
+
   void _openMore(String page) {
+    if (page == 'vista') {
+      opcionesVista(context);
+      return;
+    }
     if (page == 'actividad') {
       _irASeccion(1);
+      return;
+    }
+    if (page == 'lactoia') {
+      unawaited(_abrirLactoIA());
+      return;
+    }
+    if (page == 'avisos') {
+      unawaited(_abrirAvisosV9());
+      return;
+    }
+    if (page == 'panel') {
+      final resumen = _resumenFincaActual(context);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => PanelV9(resumen)),
+      );
+      return;
+    }
+    if (page == 'simulador') {
+      final id = _ambitoAutorizado(context);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => SimuladorCampo(ambito: id)),
+      );
       return;
     }
     setState(() {
@@ -1378,6 +1529,7 @@ class _InicioDashboard extends StatelessWidget {
           builder: (context, ganaderia) {
             final productorId = config.productorId;
             final ruta = ganaderia.perfilActivo == PerfilUsuario.acopiador;
+            final vista = VistaV9.de(context);
             final planta =
                 ganaderia.perfilActivo == PerfilUsuario.plantaQueseria;
             final operativo = ruta || planta;
@@ -1451,6 +1603,7 @@ class _InicioDashboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _HeroMetrics(
+                      onPanel: () => onCampo('panel'),
                       planta: planta,
                       libres: ordenos.fold<double>(0, (n, o) => n + o.libres),
                       ordenados: litrosOrdenados,
@@ -1490,6 +1643,21 @@ class _InicioDashboard extends StatelessWidget {
                               : 'Registrar entrega de leche')),
                   const SizedBox(height: 12),
                   if (productorId != null) ...[
+                    if ((vista?.meta ?? 0) >= 4)
+                      ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.near_me_outlined),
+                          title: Text(switch (vista!.meta) {
+                            4 => 'Territorio y recursos',
+                            5 => 'Quiero comenzar',
+                            _ => 'Capacitación'
+                          }),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => onCampo(switch (vista.meta) {
+                                4 => 'territorio',
+                                5 => 'calculadora',
+                                _ => 'aprende'
+                              })),
                     AccionesCampo([
                       if (admin)
                         ('Indicadores', 'balance', Icons.insights_outlined)
@@ -1540,7 +1708,17 @@ class _InicioDashboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!operativo)
-                    _TendenciaOrdeno(registros: ordenosSemana)
+                    if (vista?.avanzado == true ||
+                        MediaQuery.sizeOf(context).width >= 840)
+                      _TendenciaOrdeno(registros: ordenosSemana)
+                    else
+                      ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.bar_chart_rounded),
+                          title: const Text('Resumen de 7 días'),
+                          children: [
+                            _TendenciaOrdeno(registros: ordenosSemana)
+                          ])
                   else
                     Card(
                         child: ListTile(
@@ -1708,8 +1886,10 @@ class _ClimaCard extends StatelessWidget {
 }
 
 class _HeroMetrics extends StatelessWidget {
+  final VoidCallback onPanel;
   const _HeroMetrics(
-      {required this.ordenados,
+      {required this.onPanel,
+      required this.ordenados,
       required this.declarados,
       required this.entregados,
       required this.operativo,
@@ -1719,18 +1899,30 @@ class _HeroMetrics extends StatelessWidget {
       required this.libres});
   final double ordenados, declarados, entregados, recibidos, rechazo, libres;
   final bool operativo, planta;
-  String l(double valor) => '${NumberFormat('0.##', 'es').format(valor)} L';
   @override
-  Widget build(BuildContext context) => CabeceraCampo(
-          titulo: operativo ? 'Recepción de hoy' : 'Producción de hoy',
-          valor: l(operativo ? recibidos : ordenados),
-          imagen: planta ? 'assets/campo/queso.jpg' : 'assets/campo/hato.jpg',
-          datos: [
-            if (!operativo) ('Disponible', l(libres)),
-            ('Por confirmar', l(declarados)),
-            ('Aceptados', l(entregados)),
-            if (operativo || rechazo > 0) ('Rechazados', l(rechazo))
-          ]);
+  Widget build(BuildContext context) {
+    final base = operativo ? recibidos : ordenados;
+    final valor = operativo ? entregados : ordenados - libres;
+    final f = base > 0 ? (valor / base).clamp(0.0, 1.0) : 0.0;
+    return ResumenJornada(
+        onPanel: onPanel,
+        titulo: operativo
+            ? planta
+                ? 'Leche recibida en planta'
+                : 'Recepción de hoy'
+            : 'Producción de hoy',
+        cantidad: base,
+        fraccion: f,
+        etiqueta: base == 0
+            ? 'Toca para ver tus indicadores'
+            : '${(100 * f).round()} % ${operativo ? 'aceptado' : 'con destino asignado'} · Ver detalle',
+        datos: [
+          if (!operativo) ('Disponible', libres),
+          ('Por confirmar', declarados),
+          ('Aceptados', entregados),
+          if (operativo || rechazo > 0) ('Rechazados', rechazo)
+        ]);
+  }
 }
 
 class _TendenciaOrdeno extends StatelessWidget {
@@ -1879,9 +2071,22 @@ class _MasGrid extends StatelessWidget {
       ('Trámites y documentos', 'documentos', Icons.folder_open_outlined),
       ('Territorio y recursos', 'territorio', Icons.terrain_outlined),
       ('Asistente rural', 'asistente', Icons.lightbulb_outline_rounded),
+      ('LactoIA', 'lactoia', Icons.spa_outlined),
+      ('Mis resultados', 'panel', Icons.bar_chart_rounded),
+      ('Mis avisos', 'avisos', Icons.notifications_outlined),
+      ('Simulador A/B', 'simulador', Icons.compare_arrows_rounded),
       ('Mi organización', 'sync', Icons.cloud_sync_outlined),
     ];
     return ListView(padding: EspacioCampo.margen, children: [
+      ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.tune_rounded),
+          title: const Text('Personalizar mi jornada'),
+          subtitle: Text(VistaV9.de(context)?.avanzado == true
+              ? 'Modo avanzado'
+              : 'Modo sencillo'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => onOpen('vista')),
       const TituloCampo('En la finca', subtitulo: 'Animales, terreno y tiempo'),
       AccionesCampo(items.take(4).toList(), onOpen, compacto: true),
       const SizedBox(height: 18),
