@@ -1,0 +1,16 @@
+# Checkpoint de Ejecución — LactoRuta Tarija V1.0 (`v1.0.0-rc.1`)
+
+**Fecha:** 21 de diciembre de 2026 · **Rama:** `local/v9-lactoruta` (base `origin/develop` `f29a60f`, `origin/main` intacto en `4d226a6`)  
+**Objetivo:** Completar estabilización, verificación, documentación, empaquetado disponible y carpeta de entrega final `Entrega_Final_LactoRuta_V1_0/` sin operaciones destructivas ni `git push`.
+
+| Fase | Estado | Resumen verificable |
+|---|---|---|
+| **P0 · Auditoría inicial** | Completa | Rama `local/v9-lactoruta`, `flutter doctor -v` sin errores (aviso menor de doble `adb`), `0` teléfonos físicos en `adb devices -l`, sin `android/key.properties` ni `.jks/.keystore/.p12`, sin secretos en `git ls-files`. RAM `7.1 GiB` (`1.1 GiB` disp.), Gradle limitado a 2 workers. |
+| **P0 · Hallazgo y corrección real** | Completa | Se detectó que `LactoIAScreen`, `CentroAvisos`, `PanelV9` y `SimuladorCampo` existían y pasaban pruebas aisladas, pero **no tenían ruta de acceso desde `MainShellScreen`**. Se cablearon en `main_shell_screen.dart` respetando denegación por defecto (`_ambitoAutorizado`) y confirmación humana obligatoria en `LactoIA`. |
+| **P0 · Active Recall y ciclo económico** | Completa | Verificado `ActiveRecallBloc` + `CapacitacionScreen` en `Mi campo → Capacitación → Practicar sin internet` (`active_recall_bloc_test.dart`, `actividad09_test.dart`). Ciclo económico `30 L → 25 L decl. → 23 L acept. / 2 L rech. + 5 L quesería → Bs 115 → Bs 50 → Bs 65` verificado en `ciclo_lechero_test.dart`. |
+| **P0 · Suite secuencial (`task-3438` + `task-3472`)** | Completa | `flutter analyze` `0 issues` (4,2 s), **`105/105` pruebas** (**`52,3 %` LCOV**), Linux `+1`, `3/3` copias migradas, `dotnet Release` `0 warn / 0 err`, PG 18 `Production` `+1`, `pg_dump -Fc` (`239 988 bytes`), `app-debug.apk` v2 (`251 809 001 bytes`). |
+| **P0 · Firma Release (Act. 9)** | Bloqueado por insumo externo | Falta keystore privado del equipo (vigencia ≥ 25 años) y `mobile_app/android/key.properties`. **No se simula firma Release con Debug.** Se etiqueta honestamente como `v1.0.0-rc.1`. |
+| **P0 · Dos teléfonos físicos y DevTools** | Bloqueado por hardware | `adb devices -l` no detectó dispositivos Android. Quedan listas hojas de validación y espacios de captura reales. |
+| **P1 · Documentación y seguridad** | Completa | `DESPLIEGUE_PRODUCCION.md`, `SECURITY.md`, `CHANGELOG.md`, `INSTALACION_WINDOWS.md`, `V1_0_RESULTADOS.md`, `MATRIZ_CASOS_PRUEBA.xlsx`, actualización de `INVESTIGACION_TARIJA.md`, `SOLUCION_PROBLEMAS.md`, `MATRIZ_TRAZABILIDAD.md`, `MODELO_NEGOCIO.md`, `DEFENSA_PROYECTO.md` (70 preguntas), `README.md`. |
+| **P0 · Entregables finales externos** | Completa | `Entrega_Final_LactoRuta_V1_0/` (11 subcarpetas + `INDICE_ENTREGABLES_V1_0.md`), `MemoriaProyecto_LactoRuta_Tarija.{docx,doc,pdf}` (`14` pág.), `DistribucionAPK_LactoRuta.{docx,doc,pdf}` (`6` pág.), `Guia_Defensa_LactoRuta.{docx,pdf}` (`13` pág.), `LactoRuta_DemoDay.{pptx,pdf}` (`3` diap.). `0` archivos sensibles en la entrega. |
+| **P0 · Preparación Git (`develop`/`main`)** | Listo para autorización | Rama local `local/v9-lactoruta` intacta (`origin/develop` `f29a60f`, `origin/main` `4d226a6`). Sin `git push`, `commit` ni `merge` remotos sin confirmación explícita. |
