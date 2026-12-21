@@ -1,0 +1,200 @@
+[
+  {
+    "titulo": "¿Qué anoto en cada ordeño?",
+    "contenido": "Registra la fecha, el turno y los litros medidos de la finca. Si anotas también los litros de cada vaca para comparar su producción, evita sumar esa medición otra vez al total.",
+    "fuente": "Equipo PPG · LactoRuta, flujo de jornada verificado en el proyecto",
+    "publicado": "2026-12-21",
+    "actualizado": "2026-12-21",
+    "enlace": "https://github.com/Dracko23/Acopio_Pro/blob/f29a60fb9ee1720ccf8f784bd683e3671c60e411/README.md",
+    "ambito": "LactoRuta Tarija",
+    "tema": "Producción lechera",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo organizo el trabajo de la finca?",
+    "contenido": "Al iniciar el día revisa lo pendiente. Anota quién se hará cargo de cada tarea y la fecha prevista. Al terminar compara lo realizado con lo que falta y registra los insumos usados.",
+    "fuente": "FAO y FIL · Guía de buenas prácticas en explotaciones lecheras",
+    "publicado": "2012",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/ba0027s/ba0027s00.htm",
+    "ambito": "Internacional",
+    "tema": "Administración de finca",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cuánto cuesta un litro de leche?",
+    "contenido": "Reúne los gastos de alimentación, trabajo, transporte y otros costos del mismo período. Divide los gastos registrados para la leche entre los litros producidos. Sin litros no hay base para dividir. Con gastos incompletos el cálculo queda como estimación.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Registro de costos",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo organizamos una ruta de recolección?",
+    "contenido": "Acuerden el punto, la hora y la persona responsable. Registra las paradas en orden. Por cada entrega anota el productor, los litros y la referencia del recibo para resolver diferencias al llegar al centro.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Organización del acopio",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo sigo un lote de leche?",
+    "contenido": "Vincula la entrega con el ordeño de origen y la recepción correspondiente. Conserva el código del lote en la transformación y la venta. Si surge una diferencia, revisa los registros vinculados antes de agregar una fila nueva.",
+    "fuente": "Equipo PPG · LactoRuta, flujo de jornada verificado en el proyecto",
+    "publicado": "2026-12-21",
+    "actualizado": "2026-12-21",
+    "enlace": "https://github.com/Dracko23/Acopio_Pro/blob/f29a60fb9ee1720ccf8f784bd683e3671c60e411/README.md",
+    "ambito": "LactoRuta Tarija",
+    "tema": "Trazabilidad",
+    "offline": true
+  },
+  {
+    "titulo": "Quiero comenzar una pequeña quesería",
+    "contenido": "Antes de estimar ventas, identifica compradores, unidad de venta, disponibilidad de leche, equipo y costos. Compara dos escenarios con tus propios datos y revisa qué gastos faltan. Consulta los requisitos vigentes con la autoridad competente.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Emprendimiento",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo registro pasturas y forraje?",
+    "contenido": "Identifica la parcela y registra superficie, cultivo y fecha de corte. Anota el forraje obtenido y su unidad. Al comparar temporadas distingue material fresco de material seco y conserva datos faltantes como desconocidos.",
+    "fuente": "FAO y FIL · Guía de buenas prácticas en explotaciones lecheras",
+    "publicado": "2012",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/ba0027s/ba0027s00.htm",
+    "ambito": "Internacional",
+    "tema": "Conservación de recursos",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo llevo un registro del agua?",
+    "contenido": "Distingue la fuente y el uso del agua en cada parcela. Registra fecha y volumen en una misma unidad, indicando si es una medición o una estimación. Anota también las interrupciones para planificar el trabajo.",
+    "fuente": "FAO y FIL · Guía de buenas prácticas en explotaciones lecheras",
+    "publicado": "2012",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/ba0027s/ba0027s00.htm",
+    "ambito": "Internacional",
+    "tema": "Uso responsable del agua",
+    "offline": true
+  },
+  {
+    "titulo": "¿Qué hago si el centro observa la calidad?",
+    "contenido": "Conserva el resultado comunicado por el responsable, la hora y el lote de la muestra. Si falta una medición, pide confirmación y deja constancia. Una imagen por sí sola no determina la calidad de la leche.",
+    "fuente": "FAO y FIL · Guía de buenas prácticas en explotaciones lecheras",
+    "publicado": "2012",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/ba0027s/ba0027s00.htm",
+    "ambito": "Internacional",
+    "tema": "Buenas prácticas generales",
+    "offline": true
+  },
+  {
+    "titulo": "¿Quién organiza el acopio en San Lorenzo?",
+    "contenido": "EBA identifica a la Asociación de Productores Lecheros de la Provincia Méndez y menciona Erquiz entre las comunidades. Confirma con tu asociación la ruta y el horario actuales antes de entregar.",
+    "fuente": "EBA · Comunidades de productores",
+    "publicado": "s. f.",
+    "actualizado": "2026-12-21",
+    "enlace": "https://eba.com.bo/index.php/comunidades-de-productores/",
+    "ambito": "San Lorenzo, Tarija, Bolivia",
+    "tema": "Asociatividad",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo comparo compradores de leche?",
+    "contenido": "Para cada comprador compara los litros aceptados, el precio pactado por litro, los gastos de transporte y el plazo de pago. Guarda la fecha de la oferta. Un precio de otra región puede corresponder a condiciones distintas.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Comercialización",
+    "offline": true
+  },
+  {
+    "titulo": "¿Qué diferencia hay entre liquidación, cobro y saldo?",
+    "contenido": "La liquidación indica el importe reconocido. El cobro registra el dinero recibido. Resta los cobros confirmados al importe liquidado para conocer el saldo. Usa una referencia por comprobante y revisa los anticipos ya descontados.",
+    "fuente": "Equipo PPG · LactoRuta, flujo de jornada verificado en el proyecto",
+    "publicado": "2026-12-21",
+    "actualizado": "2026-12-21",
+    "enlace": "https://github.com/Dracko23/Acopio_Pro/blob/f29a60fb9ee1720ccf8f784bd683e3671c60e411/README.md",
+    "ambito": "LactoRuta Tarija",
+    "tema": "Educación financiera básica",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo trabajo sin internet?",
+    "contenido": "Guarda la operación en el teléfono y comprueba su presencia en el historial. Si sigue pendiente de envío al volver la señal, revisa la conexión de la cuenta antes de repetirla. La recepción del centro necesita su propia confirmación.",
+    "fuente": "Equipo PPG · LactoRuta, flujo de jornada verificado en el proyecto",
+    "publicado": "2026-12-21",
+    "actualizado": "2026-12-21",
+    "enlace": "https://github.com/Dracko23/Acopio_Pro/blob/f29a60fb9ee1720ccf8f784bd683e3671c60e411/README.md",
+    "ambito": "LactoRuta Tarija",
+    "tema": "Uso de la aplicación",
+    "offline": true
+  },
+  {
+    "titulo": "¿Qué hago si me rechazan parte de la leche?",
+    "contenido": "Registra el total recibido, los litros rechazados y el motivo. Revisa que los litros aceptados más los rechazados coincidan con el total. Para calcular la liquidación revisa los litros aceptados y el precio acordado.",
+    "fuente": "Equipo PPG · LactoRuta, flujo de jornada verificado en el proyecto",
+    "publicado": "2026-12-21",
+    "actualizado": "2026-12-21",
+    "enlace": "https://github.com/Dracko23/Acopio_Pro/blob/f29a60fb9ee1720ccf8f784bd683e3671c60e411/README.md",
+    "ambito": "LactoRuta Tarija",
+    "tema": "Organización del acopio",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo comparo el rendimiento del queso?",
+    "contenido": "Anota los litros que entraron al lote y la cantidad obtenida con su unidad. Para comparar lotes del mismo tipo divide los kilogramos de queso entre los litros utilizados. Con datos incompletos espera antes de comparar.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Registro de costos",
+    "offline": true
+  },
+  {
+    "titulo": "¿Qué anoto del ganado?",
+    "contenido": "Usa el arete para distinguir cada animal de la finca. Registra fecha y autor de las observaciones. Mantén separados los controles profesionales y las notas personales. Para una evaluación sanitaria consulta a un veterinario.",
+    "fuente": "FAO y FIL · Guía de buenas prácticas en explotaciones lecheras",
+    "publicado": "2012",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/ba0027s/ba0027s00.htm",
+    "ambito": "Internacional",
+    "tema": "Administración de finca",
+    "offline": true
+  },
+  {
+    "titulo": "¿Cómo obtengo el precio promedio por litro?",
+    "contenido": "Suma los importes de las liquidaciones del período y divide entre la suma de sus litros aceptados, siempre que haya litros. Revisa si hay bonificaciones o descuentos y separa las ventas de queso de las de leche.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Comercialización",
+    "offline": true
+  },
+  {
+    "titulo": "¿Qué debe acordar una asociación antes de entregar?",
+    "contenido": "Definan quién pesa o mide, quién recibe el comprobante, cómo se comunican diferencias y cuándo se entrega la liquidación. Registra los acuerdos y deja que cada integrante contraste su propia entrega.",
+    "fuente": "J. Draaijer · Grupos productores de leche, FAO",
+    "publicado": "2004",
+    "actualizado": "2026-12-21",
+    "enlace": "https://www.fao.org/4/y3548s/y3548s.pdf",
+    "ambito": "Internacional",
+    "tema": "Asociatividad",
+    "offline": true
+  }
+]
