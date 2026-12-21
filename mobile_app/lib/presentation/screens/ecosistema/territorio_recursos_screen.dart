@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ecosistema_rural_models.dart';
-import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/ecosistema/ecosistema_rural_bloc.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
@@ -89,11 +88,7 @@ class TerritorioRecursosScreen extends StatelessWidget {
       builder: (context, ecoState) {
         return BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
           builder: (context, gState) {
-            final acopioState = context.watch<AcopioBloc>().state;
-            final prodId = gState.productorActivoId ??
-                (acopioState.productores.isNotEmpty
-                    ? acopioState.productores.first.id
-                    : '');
+            final prodId = gState.productorActivoId ?? '';
             final recurso = ecoState.recursoActual;
 
             return ListView(
@@ -122,7 +117,7 @@ class TerritorioRecursosScreen extends StatelessWidget {
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 12,
                           height: 1.35,
-                          color: Color(0xFFE7DFCF),
+                          color: LactoColors.textoSobreOscuroSuave,
                         ),
                       ),
                     ],
@@ -133,20 +128,20 @@ class TerritorioRecursosScreen extends StatelessWidget {
                 // Tarjeta de recursos del predio
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: LactoDecor.card(),
+                  decoration: LactoDecor.card(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Estado actual del predio',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: LactoColors.textoPrincipal,
+                                color: context.tono(LactoColors.textoPrincipal),
                               ),
                             ),
                           ),
@@ -181,22 +176,22 @@ class TerritorioRecursosScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       if (recurso == null)
-                        const Text(
+                        Text(
                           'Todavía no registraste la situación de agua, forraje y combustible de tu finca.',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13,
-                            color: LactoColors.grisNeutro,
+                            color: context.tono(LactoColors.grisNeutro),
                           ),
                         )
                       else ...[
                         Text(
                           '${recurso.municipio} · ${recurso.comunidad} · ${recurso.areaProductivaHa.toStringAsFixed(1)} ha',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: LactoColors.azulTinta,
+                            color: context.tono(LactoColors.azulTinta),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -207,8 +202,8 @@ class TerritorioRecursosScreen extends StatelessWidget {
                                 'Reserva forraje',
                                 '${recurso.diasReservaForraje} días',
                                 recurso.diasReservaForraje <= 15
-                                    ? LactoColors.rojoAlerta
-                                    : LactoColors.azulTinta,
+                                    ? context.tono(LactoColors.rojoAlerta)
+                                    : context.tono(LactoColors.azulTinta),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -216,7 +211,7 @@ class TerritorioRecursosScreen extends StatelessWidget {
                               child: _metricaBox(
                                 'Alimento/Silo',
                                 '${recurso.reservasAlimentoKg.toStringAsFixed(0)} kg',
-                                LactoColors.azulTinta,
+                                context.tono(LactoColors.azulTinta),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -224,7 +219,7 @@ class TerritorioRecursosScreen extends StatelessWidget {
                               child: _metricaBox(
                                 'Diésel/Flete',
                                 'Bs ${recurso.costoDieselTransporteBsMes.toStringAsFixed(0)}',
-                                LactoColors.terracota,
+                                context.tono(LactoColors.terracota),
                               ),
                             ),
                           ],
@@ -232,29 +227,29 @@ class TerritorioRecursosScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(
                           'Agua: ${recurso.fuenteAgua}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12.5,
-                            color: LactoColors.textoPrincipal,
+                            color: context.tono(LactoColors.textoPrincipal),
                           ),
                         ),
                         if (recurso.cultivosForraje.isNotEmpty)
                           Text(
                             'Cultivos / Forraje: ${recurso.cultivosForraje}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12.5,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                         if (recurso.notas.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
                             recurso.notas,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12,
-                              color: LactoColors.grisNeutro,
+                              color: context.tono(LactoColors.grisNeutro),
                             ),
                           ),
                         ],
@@ -304,35 +299,35 @@ class TerritorioRecursosScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: LactoDecor.banner(
-                    fondo: LactoColors.terracotaSuave,
-                    acento: LactoColors.terracota,
+                    fondo: context.tono(LactoColors.terracotaSuave),
+                    acento: context.tono(LactoColors.terracota),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.trending_down_rounded,
-                        color: LactoColors.terracota,
+                        color: context.tono(LactoColors.terracota),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Pérdidas productivas declaradas por clima/insumos',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 12,
-                                color: LactoColors.grisNeutro,
+                                color: context.tono(LactoColors.grisNeutro),
                               ),
                             ),
                             Text(
                               'Bs ${ecoState.totalPerdidasClimaticasBs.toStringAsFixed(2)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w700,
-                                color: LactoColors.terracota,
+                                color: context.tono(LactoColors.terracota),
                                 fontFeatures: AppTheme.cifras,
                               ),
                             ),
@@ -346,11 +341,11 @@ class TerritorioRecursosScreen extends StatelessWidget {
 
                 Text(
                   'Alertas e incidencias climáticas (${ecoState.incidencias.length})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.azulTinta,
+                    color: context.tono(LactoColors.azulTinta),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -358,13 +353,13 @@ class TerritorioRecursosScreen extends StatelessWidget {
                 if (ecoState.incidencias.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: LactoDecor.card(),
-                    child: const Text(
+                    decoration: LactoDecor.card(context),
+                    child: Text(
                       'No hay incidencias climáticas registradas.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
-                        color: LactoColors.grisNeutro,
+                        color: context.tono(LactoColors.grisNeutro),
                       ),
                     ),
                   )
@@ -376,7 +371,7 @@ class TerritorioRecursosScreen extends StatelessWidget {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(14),
-                          decoration: LactoDecor.card(),
+                          decoration: LactoDecor.card(context),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -411,18 +406,19 @@ class TerritorioRecursosScreen extends StatelessWidget {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: LactoColors.fondo,
+                                      color: context.tono(LactoColors.fondo),
                                       borderRadius: BorderRadius.circular(
                                         LactoRadius.pill,
                                       ),
                                     ),
                                     child: Text(
                                       inc.municipio,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTheme.fontFamily,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: LactoColors.azulTinta,
+                                        color:
+                                            context.tono(LactoColors.azulTinta),
                                       ),
                                     ),
                                   ),
@@ -431,30 +427,32 @@ class TerritorioRecursosScreen extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 inc.tipo,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
-                                  color: LactoColors.textoPrincipal,
+                                  color:
+                                      context.tono(LactoColors.textoPrincipal),
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 inc.descripcion,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12.5,
                                   height: 1.38,
-                                  color: LactoColors.textoPrincipal,
+                                  color:
+                                      context.tono(LactoColors.textoPrincipal),
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 '${DateFormat('dd/MM/yyyy').format(inc.fechaEventoUtc.toLocal())}${inc.perdidaEstimadaBs > 0 ? ' · Pérdida declarada: Bs ${inc.perdidaEstimadaBs.toStringAsFixed(0)}' : ''}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11.5,
-                                  color: LactoColors.piedra,
+                                  color: context.tono(LactoColors.piedra),
                                 ),
                               ),
                             ],
@@ -543,7 +541,8 @@ class _RecursosPredioSheetState extends State<_RecursosPredioSheet> {
     final a = widget.actual;
     _municipio = a?.municipio ?? 'San Lorenzo';
     _estadoAgua = a?.estadoAgua ?? EstadoRecursoHidrico.ajustado;
-    _comunidadCtrl = TextEditingController(text: a?.comunidad ?? 'Rancho Norte');
+    _comunidadCtrl =
+        TextEditingController(text: a?.comunidad ?? 'Rancho Norte');
     _areaCtrl = TextEditingController(
       text: (a?.areaProductivaHa ?? 4.5).toStringAsFixed(1),
     );
@@ -592,13 +591,13 @@ class _RecursosPredioSheetState extends State<_RecursosPredioSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Actualizar agua, forraje y combustible',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),
@@ -690,8 +689,8 @@ class _RecursosPredioSheetState extends State<_RecursosPredioSheet> {
                     controller: _reservasKgCtrl,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration:
-                        const InputDecoration(labelText: 'Reserva alimento (kg)'),
+                    decoration: const InputDecoration(
+                        labelText: 'Reserva alimento (kg)'),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -710,7 +709,8 @@ class _RecursosPredioSheetState extends State<_RecursosPredioSheet> {
             const SizedBox(height: 10),
             TextField(
               controller: _cultivosCtrl,
-              decoration: const InputDecoration(labelText: 'Cultivos / forraje'),
+              decoration:
+                  const InputDecoration(labelText: 'Cultivos / forraje'),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -805,13 +805,13 @@ class _NuevaIncidenciaSheetState extends State<_NuevaIncidenciaSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Registrar incidencia climática o pérdida',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),

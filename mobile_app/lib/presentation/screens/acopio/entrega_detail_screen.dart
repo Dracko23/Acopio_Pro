@@ -1,3 +1,5 @@
+import '../../widgets/captura_campo.dart';
+import '../../../data/services/comprobante_pdf_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +10,7 @@ import '../../../domain/models/entrega_con_calidad.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
+import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 import '../../widgets/estado_badge.dart';
 import 'control_calidad_form_screen.dart';
 import 'entrega_form_screen.dart';
@@ -45,8 +48,8 @@ class EntregaDetailScreen extends StatelessWidget {
             key: const Key('confirm_delete_btn'),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: LactoColors.error,
-              foregroundColor: Colors.white,
+              backgroundColor: context.tono(LactoColors.error),
+              foregroundColor: context.tono(Colors.white),
             ),
             child: const Text('Eliminar'),
           ),
@@ -77,6 +80,24 @@ class EntregaDetailScreen extends StatelessWidget {
         }
 
         final entrega = match.first;
+        final g = context.watch<GestionGanaderaBloc>().state;
+        final declarada = g.declaracionesEntrega
+            .where((d) =>
+                d.productorId == entrega.productorId &&
+                (d.id == entrega.declaracionId || d.recepcionId == entregaId))
+            .firstOrNull;
+        final cobro = g.liquidaciones
+            .where((l) =>
+                l.entregaId == entregaId &&
+                l.productorId == entrega.productorId)
+            .firstOrNull;
+        final cerrada = entrega.declaracionId != null ||
+            entrega.litrosRechazados > 0 ||
+            context
+                .watch<GestionGanaderaBloc>()
+                .state
+                .liquidaciones
+                .any((l) => l.entregaId == entrega.id);
         final fechaTexto = DateFormat('dd/MM/yyyy · HH:mm')
             .format(entrega.fechaHoraEntrega.toLocal());
 
@@ -90,9 +111,9 @@ class EntregaDetailScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: LactoColors.superficie,
+                  color: context.tono(LactoColors.superficie),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: LactoColors.borde),
+                  border: Border.all(color: context.tono(LactoColors.borde)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,11 +123,11 @@ class EntregaDetailScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             entrega.codigoLoteTrazabilidad,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.textoSecundario,
+                              color: context.tono(LactoColors.textoSecundario),
                             ),
                           ),
                         ),
@@ -116,11 +137,11 @@ class EntregaDetailScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       '${entrega.cantidadLitros.toStringAsFixed(1)} litros',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
-                        color: LactoColors.verdeProfundo,
+                        color: context.tono(LactoColors.verdeProfundo),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -129,15 +150,12 @@ class EntregaDetailScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             fechaTexto,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 13,
-                              color: LactoColors.textoSecundario,
+                              color: context.tono(LactoColors.textoSecundario),
                             ),
                           ),
-                        ),
-                        EstadoBadge.sync(
-                          etiqueta: 'Sync: ${entrega.estadoSync.valor}',
                         ),
                       ],
                     ),
@@ -146,6 +164,46 @@ class EntregaDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
+              _DetailCard(
+                  titulo: 'Leche y cobro',
+                  icono: Icons.receipt_long_outlined,
+                  filas: [
+                    _DetailRow(
+                        'Declarado',
+                        declarada == null
+                            ? 'Sin declaración vinculada'
+                            : '${declarada.litros} L'),
+                    _DetailRow('Recibido', '${entrega.cantidadLitros} L'),
+                    _DetailRow('Aceptado', '${entrega.litrosAceptados} L'),
+                    _DetailRow('Rechazado', '${entrega.rechazoTotal} L'),
+                    if (cobro == null)
+                      const _DetailRow('Cuenta', 'Sin liquidación')
+                    else ...[
+                      _DetailRow('Abonos (${cobro.movimientos.length})',
+                          'Bs ${cobro.totalPagadoBs.toStringAsFixed(2)}'),
+                      _DetailRow('Por cobrar',
+                          'Bs ${cobro.saldoPendienteBs.toStringAsFixed(2)}')
+                    ]
+                  ]),
+              OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final pdf = ComprobantePdfService();
+                      await pdf.guardarOCompartir(
+                          await pdf.generarBoletaAcopio(entrega,
+                              nombreFinca: entrega.productorNombre),
+                          nombreArchivo: 'boleta_acopio.pdf');
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            content: Text(
+                                'No se pudo abrir la boleta. Vuelve a intentarlo.')));
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Guardar o compartir boleta')),
+              FotoLocal('recepcion:$entregaId', 'Foto del comprobante'),
               _DetailCard(
                 titulo: 'Trazabilidad de ruta y centro',
                 icono: Icons.local_shipping_outlined,
@@ -159,57 +217,94 @@ class EntregaDetailScreen extends StatelessWidget {
                   _DetailRow('Recolector', entrega.recolectorNombre),
                   _DetailRow('Envase', entrega.tipoEnvase),
                   _DetailRow('Estado leche', entrega.estadoOperativo.etiqueta),
-                  _DetailRow(
-                    'Sincronización',
-                    '${entrega.estadoSync.valor} (resguardo local SQLite)',
-                  ),
                   if (entrega.observaciones.trim().isNotEmpty)
                     _DetailRow('Observaciones', entrega.observaciones),
                 ],
               ),
               const SizedBox(height: 14),
+              if (entrega.origenOrdenoId != null) ...[
+                BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
+                  builder: (context, ganaderia) {
+                    final matches = ganaderia.ordenos.where(
+                      (o) => o.id == entrega.origenOrdenoId,
+                    );
+                    if (matches.isEmpty) {
+                      return const _DetailCard(
+                        titulo: 'Origen del volumen',
+                        icono: Icons.water_drop_outlined,
+                        filas: [
+                          _DetailRow(
+                            'Registro',
+                            'Vinculado a un ordeño local pendiente de cargar.',
+                          ),
+                        ],
+                      );
+                    }
+                    final ordeno = matches.first;
+                    return _DetailCard(
+                      titulo: 'Origen del volumen',
+                      icono: Icons.water_drop_outlined,
+                      filas: [
+                        _DetailRow(
+                          'Ordeño',
+                          '${ordeno.turno.etiqueta} · ${DateFormat('dd/MM/yyyy · HH:mm').format(ordeno.fechaUtc.toLocal())}',
+                        ),
+                        _DetailRow(
+                          'Volumen registrado',
+                          '${ordeno.litros.toStringAsFixed(1)} L',
+                        ),
+                        if (ordeno.vacasEnOrdeno > 0)
+                          _DetailRow(
+                              'Vacas ordeñadas', '${ordeno.vacasEnOrdeno}'),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 14),
+              ],
 
               // Historial de controles de calidad (RF09 + RF10)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: LactoColors.superficie,
+                  color: context.tono(LactoColors.superficie),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: LactoColors.borde),
+                  border: Border.all(color: context.tono(LactoColors.borde)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.science_outlined,
                           size: 19,
-                          color: LactoColors.verdeProfundo,
+                          color: context.tono(LactoColors.verdeProfundo),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Controles de calidad (${entrega.controlesCalidad.length})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                         ),
-                        TextButton.icon(
-                          key: const Key('detail_add_control_btn'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ControlCalidadFormScreen(entrega: entrega),
+                        if (!cerrada)
+                          TextButton.icon(
+                            key: const Key('detail_add_control_btn'),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ControlCalidadFormScreen(entrega: entrega),
+                              ),
                             ),
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text('Nuevo control'),
                           ),
-                          icon: const Icon(Icons.add_rounded, size: 17),
-                          label: const Text('Nuevo control'),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -228,33 +323,37 @@ class EntregaDetailScreen extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: LactoColors.fondo,
+                          color: context.tono(LactoColors.fondo),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: LactoColors.borde),
+                          border: Border.all(
+                              color: context.tono(LactoColors.borde)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 4,
                               children: [
                                 Text(
                                   idx == 0
                                       ? 'Último control'
                                       : 'Control anterior',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: LactoColors.verdeProfundo,
+                                    color:
+                                        context.tono(LactoColors.verdeProfundo),
                                   ),
                                 ),
-                                const Spacer(),
                                 Text(
                                   fEval,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 11,
-                                    color: LactoColors.textoSecundario,
+                                    color: context
+                                        .tono(LactoColors.textoSecundario),
                                   ),
                                 ),
                               ],
@@ -262,10 +361,10 @@ class EntregaDetailScreen extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               'Temp: ${ctl.temperaturaCelsius.toStringAsFixed(1)} °C (${LactoValidators.etiquetaCadenaFrio(nivelFrio)})',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 13,
-                                color: LactoColors.textoPrincipal,
+                                color: context.tono(LactoColors.textoPrincipal),
                               ),
                             ),
                             Text(
@@ -276,8 +375,8 @@ class EntregaDetailScreen extends StatelessWidget {
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: ctl.esRechazada
-                                    ? LactoColors.error
-                                    : LactoColors.textoPrincipal,
+                                    ? context.tono(LactoColors.error)
+                                    : context.tono(LactoColors.textoPrincipal),
                               ),
                             ),
                             if (ctl.motivoRechazo != null &&
@@ -285,11 +384,11 @@ class EntregaDetailScreen extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(
                                 'Motivo rechazo: ${ctl.motivoRechazo}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: LactoColors.error,
+                                  color: context.tono(LactoColors.error),
                                 ),
                               ),
                             ],
@@ -297,10 +396,11 @@ class EntregaDetailScreen extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(
                                 'Nota: ${ctl.observaciones}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12,
-                                  color: LactoColors.textoSecundario,
+                                  color:
+                                      context.tono(LactoColors.textoSecundario),
                                 ),
                               ),
                             ],
@@ -313,36 +413,40 @@ class EntregaDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      key: const Key('detail_edit_btn'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              EntregaFormScreen(entregaEditar: entrega),
+              if (!cerrada)
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        key: const Key('detail_edit_btn'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                EntregaFormScreen(entregaEditar: entrega),
+                          ),
                         ),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Editar'),
                       ),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Editar'),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('detail_delete_btn'),
-                      onPressed: () => _confirmarEliminacion(context, entrega),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: LactoColors.error,
-                        side: const BorderSide(color: LactoColors.error),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('detail_delete_btn'),
+                        onPressed: () =>
+                            _confirmarEliminacion(context, entrega),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: context.tono(LactoColors.error),
+                          side: BorderSide(
+                              color: context.tono(LactoColors.error)),
+                        ),
+                        icon:
+                            const Icon(Icons.delete_outline_rounded, size: 18),
+                        label: const Text('Eliminar'),
                       ),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: const Text('Eliminar'),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         );
@@ -367,26 +471,28 @@ class _DetailCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LactoColors.superficie,
+        color: context.tono(LactoColors.superficie),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LactoColors.borde),
+        border: Border.all(color: context.tono(LactoColors.borde)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icono, size: 18, color: LactoColors.verdeProfundo),
+              Icon(icono,
+                  size: 18, color: context.tono(LactoColors.verdeProfundo)),
               const SizedBox(width: 8),
-              Text(
+              Expanded(
+                  child: Text(
                 titulo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
-              ),
+              )),
             ],
           ),
           const SizedBox(height: 12),
@@ -400,10 +506,10 @@ class _DetailCard extends StatelessWidget {
                     width: 112,
                     child: Text(
                       fila.etiqueta,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
-                        color: LactoColors.textoSecundario,
+                        color: context.tono(LactoColors.textoSecundario),
                       ),
                     ),
                   ),
@@ -411,11 +517,11 @@ class _DetailCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       fila.valor,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import '../models/ganaderia_models.dart';
+import '../models/declaracion_entrega_model.dart';
 import '../models/perfil_usuario.dart';
 
 /// Contrato puro de dominio para la gestión ganadera integral por perfiles,
@@ -40,6 +41,42 @@ abstract interface class GestionGanaderaRepository {
     String observaciones = '',
   });
 
+  // Declaraciones propias del productor (no son recepciones ni liquidaciones).
+  Future<List<DeclaracionEntregaModel>> getDeclaracionesEntrega(
+      {String? productorId});
+
+  Future<DeclaracionEntregaModel> registrarDeclaracionEntrega({
+    required String productorId,
+    required DateTime fechaHoraUtc,
+    required double litros,
+    String? compradorNombre,
+    String? origenOrdenoId,
+    double? precioPactadoBs,
+    String observaciones = '',
+  });
+
+  Future<DeclaracionEntregaModel> actualizarDeclaracionEntrega({
+    required String declaracionId,
+    required String productorId,
+    required DateTime fechaHoraUtc,
+    required double litros,
+    String? compradorNombre,
+    String? origenOrdenoId,
+    double? precioPactadoBs,
+    String observaciones = '',
+  });
+
+  Future<void> anularDeclaracionEntrega({
+    required String declaracionId,
+    required String productorId,
+  });
+
+  Stream<void> observarOrdenos();
+  Future<void> editarOrdeno(
+      {required String id,
+      required String productorId,
+      required double litros,
+      required double anteriores});
   Future<void> eliminarOrdeno(String ordenoId);
 
   // Hato individual y eventos sanitarios
@@ -51,13 +88,16 @@ abstract interface class GestionGanaderaRepository {
     required String nombre,
     required String raza,
     required DateTime fechaNacimientoUtc,
+    String sexo = '',
+    bool nacimientoExacto = false,
     required EstadoProductivoAnimal estadoProductivo,
     double? produccionIndividualLitros,
     int totalPartos = 0,
     String notas = '',
   });
 
-  Future<List<EventoSanitarioModel>> getEventosSanitarios({String? productorId});
+  Future<List<EventoSanitarioModel>> getEventosSanitarios(
+      {String? productorId});
 
   Future<EventoSanitarioModel> registrarEventoSanitario({
     required String animalId,
@@ -89,6 +129,7 @@ abstract interface class GestionGanaderaRepository {
     required String entregaId,
     required String productorId,
     required String compradorId,
+    String? nombreComprador,
     required DateTime fechaEntregaUtc,
     required double litros,
     required double precioPactadoBs,
@@ -126,6 +167,7 @@ abstract interface class GestionGanaderaRepository {
 
   Future<ElaboracionQueseriaModel> registrarElaboracionQueseria({
     required TipoDerivadoLacteo producto,
+    String? origenOrdenoId,
     required double litrosLecheUsados,
     required double cantidadObtenida,
     required double costoLecheBs,

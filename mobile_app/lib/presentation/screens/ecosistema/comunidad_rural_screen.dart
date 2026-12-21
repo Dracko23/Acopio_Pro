@@ -86,24 +86,24 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
   (Color bg, Color fg) _coloresProcedencia(ProcedenciaPublicacion p) =>
       switch (p) {
         ProcedenciaPublicacion.experienciaPersonal => (
-            LactoColors.neutroSuave,
-            LactoColors.azulTinta,
+            context.tono(LactoColors.neutroSuave),
+            context.tono(LactoColors.azulTinta),
           ),
         ProcedenciaPublicacion.consejoComunitario => (
-            LactoColors.maizSuave,
-            LactoColors.maizTexto,
+            context.tono(LactoColors.maizSuave),
+            context.tono(LactoColors.maizTexto),
           ),
         ProcedenciaPublicacion.contenidoTecnico => (
-            LactoColors.azulTintaSuave,
-            LactoColors.azulTinta,
+            context.tono(LactoColors.azulTintaSuave),
+            context.tono(LactoColors.azulTinta),
           ),
         ProcedenciaPublicacion.validadoProfesional => (
-            LactoColors.verdeSuave,
-            LactoColors.verdeFuncional,
+            context.tono(LactoColors.verdeSuave),
+            context.tono(LactoColors.verdeFuncional),
           ),
         ProcedenciaPublicacion.informacionOficial => (
-            LactoColors.cobaltoSuave,
-            LactoColors.cobalto,
+            context.tono(LactoColors.cobaltoSuave),
+            context.tono(LactoColors.cobalto),
           ),
       };
 
@@ -122,7 +122,7 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
         ];
 
         return Scaffold(
-          backgroundColor: LactoColors.fondo,
+          backgroundColor: context.tono(LactoColors.fondo),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('btn_nueva_publicacion_comunidad'),
             heroTag: 'fab_comunidad_v4',
@@ -156,7 +156,7 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
                         height: 1.35,
-                        color: Color(0xFFE7DFCF),
+                        color: LactoColors.textoSobreOscuroSuave,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -166,7 +166,8 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
+                        color:
+                            context.tono(Colors.white).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Row(
@@ -206,11 +207,11 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                       onChanged: (v) => context
                           .read<EcosistemaRuralBloc>()
                           .add(FiltrarComunidadEvent(query: v)),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Buscar forraje, sequía, alcohol, RUNSA...',
                         prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: LactoColors.piedra,
+                          color: context.tono(LactoColors.piedra),
                         ),
                       ),
                     ),
@@ -228,7 +229,7 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_border_rounded,
                       size: 16,
-                      color: LactoColors.terracota,
+                      color: context.tono(LactoColors.terracota),
                     ),
                   ),
                 ],
@@ -270,7 +271,8 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                         label: const Text('Todas las áreas (14)'),
                         onSelected: (_) => context
                             .read<EcosistemaRuralBloc>()
-                            .add(const FiltrarComunidadEvent(limpiarCategoria: true)),
+                            .add(const FiltrarComunidadEvent(
+                                limpiarCategoria: true)),
                       ),
                     ),
                     for (final cat in CategoriaComunidad.values)
@@ -292,13 +294,13 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
               if (lista.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: LactoDecor.card(),
-                  child: const Text(
+                  decoration: LactoDecor.card(context),
+                  child: Text(
                     'No hay aportes que coincidan con este filtro. Toca "Compartir práctica" para registrar una experiencia útil en tu comunidad.',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 13,
-                      color: LactoColors.grisNeutro,
+                      color: context.tono(LactoColors.grisNeutro),
                     ),
                   ),
                 )
@@ -323,7 +325,7 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
     return Container(
       key: Key('comunidad_card_${pub.id}'),
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -334,34 +336,34 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
               _pill(pub.procedencia.etiqueta, procBg, procFg),
               _pill(
                 pub.categoria.etiqueta,
-                LactoColors.fondo,
-                LactoColors.azulTinta,
+                context.tono(LactoColors.fondo),
+                context.tono(LactoColors.azulTinta),
               ),
               if (pub.esDemo)
                 _pill(
                   'DEMO',
-                  LactoColors.terracotaSuave,
-                  LactoColors.terracota,
+                  context.tono(LactoColors.terracotaSuave),
+                  context.tono(LactoColors.terracota),
                 ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             pub.titulo,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: LactoColors.textoPrincipal,
+              color: context.tono(LactoColors.textoPrincipal),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             '${pub.municipio} · ${pub.comunidad} · ${pub.raza} · ${pub.temporada}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11.5,
-              color: LactoColors.grisNeutro,
+              color: context.tono(LactoColors.grisNeutro),
             ),
           ),
           const SizedBox(height: 10),
@@ -375,19 +377,19 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.person_outline_rounded,
                 size: 14,
-                color: LactoColors.piedra,
+                color: context.tono(LactoColors.piedra),
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   '${pub.autorAlias} · ${DateFormat('dd/MM/yyyy').format(pub.fechaUtc.toLocal())}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11.5,
-                    color: LactoColors.piedra,
+                    color: context.tono(LactoColors.piedra),
                   ),
                 ),
               ),
@@ -402,7 +404,7 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                 margin: const EdgeInsets.only(bottom: 6),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: LactoColors.fondo,
+                  color: context.tono(LactoColors.fondo),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -410,20 +412,20 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                   children: [
                     Text(
                       '${resp.autorAlias} · ${resp.procedencia.etiqueta}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.azulTinta,
+                        color: context.tono(LactoColors.azulTinta),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       resp.contenido,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                   ],
@@ -455,7 +457,7 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
                   size: 16,
-                  color: LactoColors.terracota,
+                  color: context.tono(LactoColors.terracota),
                 ),
                 label: Text(pub.esFavorito ? 'Guardado' : 'Guardar'),
               ),
@@ -468,14 +470,14 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
               TextButton.icon(
                 key: Key('btn_reportar_${pub.id}'),
                 onPressed: () => _abrirDialogoReportar(pub),
-                icon: const Icon(
+                icon: Icon(
                   Icons.flag_outlined,
                   size: 16,
-                  color: LactoColors.rojoAlerta,
+                  color: context.tono(LactoColors.rojoAlerta),
                 ),
-                label: const Text(
+                label: Text(
                   'Reportar',
-                  style: TextStyle(color: LactoColors.rojoAlerta),
+                  style: TextStyle(color: context.tono(LactoColors.rojoAlerta)),
                 ),
               ),
             ],
@@ -488,18 +490,18 @@ class _ComunidadRuralScreenState extends State<ComunidadRuralScreen> {
   Widget _bloqueCampo(String etiqueta, String valor) {
     return RichText(
       text: TextSpan(
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: AppTheme.fontFamily,
           fontSize: 13,
           height: 1.38,
-          color: LactoColors.textoPrincipal,
+          color: context.tono(LactoColors.textoPrincipal),
         ),
         children: [
           TextSpan(
             text: '$etiqueta: ',
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: LactoColors.azulTinta,
+              color: context.tono(LactoColors.azulTinta),
             ),
           ),
           TextSpan(text: valor),
@@ -579,22 +581,22 @@ class _NuevaPublicacionSheetState extends State<_NuevaPublicacionSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Compartir práctica comunitaria',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Usa un alias para proteger tu privacidad. No publiques recetas médicas ni dosis de medicamentos sin respaldo veterinario.',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12,
-                color: LactoColors.grisNeutro,
+                color: context.tono(LactoColors.grisNeutro),
               ),
             ),
             const SizedBox(height: 12),
@@ -826,11 +828,11 @@ class _ResponderPublicacionSheetState
             'Responder: ${widget.tituloPublicacion}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: LactoColors.textoPrincipal,
+              color: context.tono(LactoColors.textoPrincipal),
             ),
           ),
           const SizedBox(height: 12),
@@ -927,13 +929,15 @@ class _ReportarPublicacionDialogState
         children: [
           Text(
             'El aporte "${widget.titulo}" se ocultará preventivamente para evitar recomendaciones inseguras.',
-            style: const TextStyle(fontSize: 12.5, color: LactoColors.grisNeutro),
+            style: TextStyle(
+                fontSize: 12.5, color: context.tono(LactoColors.grisNeutro)),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _motivoCtrl,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Motivo del reporte *'),
+            decoration:
+                const InputDecoration(labelText: 'Motivo del reporte *'),
           ),
         ],
       ),

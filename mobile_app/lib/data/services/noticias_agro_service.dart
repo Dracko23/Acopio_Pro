@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -33,9 +34,42 @@ class NoticiasAgroService {
   final Future<SharedPreferences> Function() _preferencias;
 
   static const _cacheKey = 'lactoruta.noticias_agro.v1';
+  // Los orígenes extra se configuran únicamente si autorizan la sindicación.
+  static const _rss = String.fromEnvironment('AGRO_RSS');
+  static const _api = String.fromEnvironment('AGRO_JSON');
+  static Uri? _origen(String origen) {
+    final u = Uri.tryParse(origen.trim());
+    return u != null &&
+            u.scheme == 'https' &&
+            u.host.isNotEmpty &&
+            u.userInfo.isEmpty
+        ? u
+        : null;
+  }
+
+  Future<List<NoticiaAgroModel>> _leerApi(Uri u, Duration timeout) async {
+    try {
+      final r = await _client.get(u).timeout(timeout);
+      if (r.statusCode != 200 || r.bodyBytes.length > 2000000) return [];
+      return (jsonDecode(utf8.decode(r.bodyBytes)) as List)
+          .whereType<Map<String, dynamic>>()
+          .map(NoticiaAgroModel.fromJson)
+          .where((n) =>
+              _valida(n.url) &&
+              n.titulo.trim().isNotEmpty &&
+              n.fuente.trim().isNotEmpty)
+          .take(30)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static String _titulo(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ');
   static const _busquedas = [
     'ganadería lechería Tarija Bolivia',
     'agricultura Bolivia',
+    'queso OR quesería OR capacitación agropecuaria Bolivia',
   ];
 
   void dispose() {
@@ -46,12 +80,26 @@ class NoticiasAgroService {
     Duration timeout = const Duration(seconds: 12),
   }) async {
     final resultados = await Future.wait(
-      _busquedas.map((busqueda) => _leerFeed(busqueda, timeout)),
+      [
+        for (final busqueda in _busquedas) _leerFeed(busqueda, timeout),
+        for (final rss in _rss.split(',').take(5))
+          if (_origen(rss) case final u?) _leerFeed('', timeout, origen: u),
+        if (_origen(_api) case final api?) _leerApi(api, timeout)
+      ],
     );
     final noticias = <String, NoticiaAgroModel>{};
+    final titulos = <String>{};
     for (final lote in resultados) {
       for (final noticia in lote) {
-        noticias.putIfAbsent(noticia.url, () => noticia);
+        final url = Uri.parse(noticia.url).removeFragment().toString();
+        final titulo = _titulo(noticia.titulo);
+        if (!noticias.containsKey(url) && titulos.add(titulo.toLowerCase())) {
+          noticias[url] = NoticiaAgroModel(
+              titulo: titulo,
+              url: url,
+              fuente: _titulo(noticia.fuente),
+              publicadaUtc: noticia.publicadaUtc);
+        }
       }
     }
     final ordenadas = noticias.values.toList()
@@ -78,36 +126,51 @@ class NoticiasAgroService {
     return resultado;
   }
 
-  Future<List<NoticiaAgroModel>> _leerFeed(
-    String busqueda,
-    Duration timeout,
-  ) async {
+  Future<List<NoticiaAgroModel>> _leerFeed(String busqueda, Duration timeout,
+      {Uri? origen}) async {
     try {
-      final uri = Uri.https('news.google.com', '/rss/search', {
-        'q': busqueda,
-        'hl': 'es-419',
-        'gl': 'BO',
-        'ceid': 'BO:es-419',
-      });
+      final uri = origen ??
+          Uri.https('news.google.com', '/rss/search', {
+            'q': busqueda,
+            'hl': 'es-419',
+            'gl': 'BO',
+            'ceid': 'BO:es-419',
+          });
       final response = await _client.get(uri).timeout(timeout);
       if (response.statusCode != 200) return const [];
-      final document = XmlDocument.parse(response.body);
+      String xml;
+      try {
+        xml = utf8.decode(response.bodyBytes);
+      } on FormatException {
+        xml = response.body;
+      }
+      final document = XmlDocument.parse(xml);
       return document
           .findAllElements('item')
           .map((item) {
             final title = _text(item, 'title');
             final url = _text(item, 'link');
             final source = _text(item, 'source');
-            final date = DateTime.tryParse(_text(item, 'pubDate'))?.toUtc();
+            final fecha = _text(item, 'pubDate');
+            DateTime? date = DateTime.tryParse(fecha)?.toUtc();
+            if (date == null) {
+              try {
+                date =
+                    HttpDate.parse(fecha.replaceFirst('+0000', 'GMT')).toUtc();
+              } on FormatException {
+                date = null;
+              }
+            }
             return NoticiaAgroModel(
               titulo: title,
               url: url,
-              fuente: source.isEmpty ? 'Google Noticias · Agro' : source,
+              fuente: source.isEmpty
+                  ? (origen?.host ?? 'Google Noticias · Agro')
+                  : source,
               publicadaUtc: date,
             );
           })
-          .where((noticia) =>
-              noticia.titulo.isNotEmpty && noticia.url.startsWith('http'))
+          .where((noticia) => noticia.titulo.isNotEmpty && _valida(noticia.url))
           .toList();
     } catch (error) {
       debugPrint('No se pudo interpretar noticias RSS: $error');
@@ -115,6 +178,49 @@ class NoticiasAgroService {
     }
   }
 
+  static bool _valida(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        ['http', 'https'].contains(uri.scheme) &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  static const _marcadas = 'lactoruta.agro.favoritas.v1';
+  Future<List<NoticiaAgroModel>> favoritas() async {
+    final prefs = await _preferencias();
+    final lista = <NoticiaAgroModel>[];
+    for (final raw in prefs.getStringList(_marcadas) ?? const <String>[]) {
+      try {
+        final item = NoticiaAgroModel.fromJson(jsonDecode(raw));
+        if (_valida(item.url)) lista.add(item);
+      } catch (_) {
+        continue;
+      }
+    }
+    return lista;
+  }
+
+  Future<List<NoticiaAgroModel>> marcar(NoticiaAgroModel noticia) async {
+    final lista = await favoritas();
+    if (!_valida(noticia.url)) throw const FormatException();
+    if (lista.any((item) => item.url == noticia.url)) {
+      lista.removeWhere((item) => item.url == noticia.url);
+    } else {
+      if (lista.length >= 60) {
+        throw const NoticiasAgroServiceException(
+            'Ya tienes 60 noticias. Quita una para guardar otra.');
+      }
+      lista.insert(0, noticia);
+    }
+    if (!await (await _preferencias()).setStringList(
+        _marcadas, [for (final item in lista) jsonEncode(item.toJson())])) {
+      throw StateError('Error de almacenamiento');
+    }
+    return lista;
+  }
+
+  Future<NoticiasAgroResultado?> guardadas() => _leerCache();
   static String _text(XmlElement element, String name) =>
       element.findElements(name).firstOrNull?.innerText.trim() ?? '';
 
@@ -160,6 +266,7 @@ class NoticiasAgroService {
       final noticias = (json['noticias'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(NoticiaAgroModel.fromJson)
+          .where((n) => _valida(n.url))
           .toList();
       if (noticias.isEmpty) return null;
       return NoticiasAgroResultado(

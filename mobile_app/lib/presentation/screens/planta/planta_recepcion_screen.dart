@@ -72,47 +72,47 @@ class PlantaRecepcionScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            const Text(
+            Text(
               'Recepción comercial y liquidaciones',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 2),
-            const Text(
+            Text(
               'Control de proveedores, tarifas configurables y pagos pendientes.',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
-                color: LactoColors.grisNeutro,
+                color: context.tono(LactoColors.grisNeutro),
               ),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: LactoDecor.card(),
+              decoration: LactoDecor.card(context),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Liquidaciones por cancelar',
                           style: TextStyle(
                             fontSize: 12,
-                            color: LactoColors.grisNeutro,
+                            color: context.tono(LactoColors.grisNeutro),
                           ),
                         ),
                         Text(
                           'Bs ${totalPorPagar.toStringAsFixed(2)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: LactoColors.terracota,
+                            color: context.tono(LactoColors.terracota),
                             fontFeatures: AppTheme.cifras,
                           ),
                         ),
@@ -121,10 +121,10 @@ class PlantaRecepcionScreen extends StatelessWidget {
                   ),
                   Text(
                     '${pendientes.length} lotes',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.azulTinta,
+                      color: context.tono(LactoColors.azulTinta),
                     ),
                   ),
                 ],
@@ -144,7 +144,7 @@ class PlantaRecepcionScreen extends StatelessWidget {
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
-                decoration: LactoDecor.card(),
+                decoration: LactoDecor.card(context),
                 child: Row(
                   children: [
                     Expanded(
@@ -160,9 +160,9 @@ class PlantaRecepcionScreen extends StatelessWidget {
                           ),
                           Text(
                             'Tarifa ref.: Bs ${comp.tarifaReferenciaBs.toStringAsFixed(2)}/L · ${comp.criteriosCalidad.length} criterios',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: LactoColors.grisNeutro,
+                              color: context.tono(LactoColors.grisNeutro),
                               fontFeatures: AppTheme.cifras,
                             ),
                           ),
@@ -192,11 +192,12 @@ class PlantaRecepcionScreen extends StatelessWidget {
             if (pendientes.isEmpty)
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: LactoDecor.card(),
-                child: const Text(
+                decoration: LactoDecor.card(context),
+                child: Text(
                   'No existen liquidaciones pendientes por cancelar.',
-                  style:
-                      TextStyle(fontSize: 13, color: LactoColors.grisNeutro),
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: context.tono(LactoColors.grisNeutro)),
                 ),
               )
             else
@@ -204,7 +205,7 @@ class PlantaRecepcionScreen extends StatelessWidget {
                 Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
-                  decoration: LactoDecor.card(),
+                  decoration: LactoDecor.card(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -221,10 +222,10 @@ class PlantaRecepcionScreen extends StatelessWidget {
                           ),
                           Text(
                             'Bs ${liq.saldoPendienteBs.toStringAsFixed(2)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.terracota,
+                              color: context.tono(LactoColors.terracota),
                               fontFeatures: AppTheme.cifras,
                             ),
                           ),
@@ -232,9 +233,9 @@ class PlantaRecepcionScreen extends StatelessWidget {
                       ),
                       Text(
                         '${DateFormat('dd/MM/yyyy').format(liq.fechaEntregaUtc.toLocal())} · ${liq.litros.toStringAsFixed(1)} L × Bs ${liq.precioPactadoBs.toStringAsFixed(2)} · ${liq.estado.etiqueta}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: LactoColors.grisNeutro,
+                          color: context.tono(LactoColors.grisNeutro),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -336,9 +337,10 @@ class _EditarTarifaModalState extends State<_EditarTarifaModal> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Solo aplica a entregas futuras; las liquidaciones anteriores conservan su precio pactado.',
-              style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
+              style: TextStyle(
+                  fontSize: 12, color: context.tono(LactoColors.grisNeutro)),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -370,7 +372,8 @@ class _EditarTarifaModalState extends State<_EditarTarifaModal> {
                       .map((e) => e.trim())
                       .where((e) => e.isNotEmpty)
                       .toList();
-                  Navigator.of(context).pop(_TarifaResult(nuevaTarifa, criterios));
+                  Navigator.of(context)
+                      .pop(_TarifaResult(nuevaTarifa, criterios));
                 },
                 child: const Text('Guardar configuración'),
               ),
@@ -439,8 +442,7 @@ class _DesembolsoModalState extends State<_DesembolsoModal> {
           const SizedBox(height: 12),
           TextField(
             controller: _montoCtrl,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               labelText:
                   'Monto a pagar (máx. Bs ${widget.liq.saldoPendienteBs.toStringAsFixed(2)})',

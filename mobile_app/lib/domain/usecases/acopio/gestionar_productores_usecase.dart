@@ -10,10 +10,10 @@ class RegistrarProductorParams {
     required this.comunidad,
     required this.documentoIdentidad,
     this.telefono = '',
-    this.razaPredominante = 'Holstein',
-    this.totalCabezas = 18,
-    this.vacasEnOrdeno = 12,
-    this.estadoSanitarioHato = 'Sano · Libre de Mastitis',
+    this.razaPredominante = 'Sin registrar',
+    this.totalCabezas = 0,
+    this.vacasEnOrdeno = 0,
+    this.estadoSanitarioHato = 'Sin evaluación registrada',
   });
 
   final String rutaAcopioId;

@@ -11,6 +11,9 @@ class RegistrarEntregaParams {
     required this.productorId,
     required this.recolectorId,
     required this.codigoLoteTrazabilidad,
+    this.origenOrdenoId,
+    this.declaracionId,
+    this.litrosRechazados = 0,
     required this.cantidadLitros,
     required this.tipoEnvase,
     required this.estadoOperativo,
@@ -27,6 +30,9 @@ class RegistrarEntregaParams {
   final String productorId;
   final String recolectorId;
   final String codigoLoteTrazabilidad;
+  final String? origenOrdenoId;
+  final String? declaracionId;
+  final double litrosRechazados;
   final double cantidadLitros;
   final String tipoEnvase;
   final EstadoOperativoEntrega estadoOperativo;
@@ -51,17 +57,18 @@ class RegistrarEntregaUseCase {
         ? await _repository.sugerirSiguienteCodigoLote()
         : params.codigoLoteTrazabilidad.trim();
 
+    final motivoError =
+        params.estadoOperativo == EstadoOperativoEntrega.rechazada &&
+                (params.motivoRechazo == null ||
+                    params.motivoRechazo!.trim().length < 5)
+            ? 'Describe la causa verificada del rechazo (mínimo 5 caracteres).'
+            : null;
     final error = LactoValidators.validateCodigoLote(codigoLote) ??
         LactoValidators.validateLitros(params.cantidadLitros) ??
         LactoValidators.validateTemperatura(params.temperaturaCelsius) ??
         LactoValidators.validateDensidad(params.densidad) ??
         LactoValidators.validateTipoEnvase(params.tipoEnvase) ??
-        LactoValidators.validateMotivoRechazo(
-          temperaturaC: params.temperaturaCelsius,
-          pruebaAlcoholAprobada: params.pruebaAlcoholAprobada,
-          motivo: params.motivoRechazo,
-          estadoOperativo: params.estadoOperativo,
-        );
+        motivoError;
 
     if (error != null) {
       throw DomainValidationException(error);
@@ -72,6 +79,9 @@ class RegistrarEntregaUseCase {
       productorId: params.productorId,
       recolectorId: params.recolectorId,
       codigoLoteTrazabilidad: codigoLote,
+      origenOrdenoId: params.origenOrdenoId,
+      declaracionId: params.declaracionId,
+      litrosRechazados: params.litrosRechazados,
       cantidadLitros: params.cantidadLitros,
       tipoEnvase: params.tipoEnvase,
       estadoOperativo: params.estadoOperativo,

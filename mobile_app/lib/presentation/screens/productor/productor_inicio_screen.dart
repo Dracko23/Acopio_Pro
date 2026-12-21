@@ -65,17 +65,17 @@ class ProductorInicioScreen extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: LactoDecor.banner(
-                          fondo: LactoColors.terracotaSuave,
-                          acento: LactoColors.terracota,
+                          fondo: context.tono(LactoColors.terracotaSuave),
+                          acento: context.tono(LactoColors.terracota),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(
                               Icons.science_outlined,
                               size: 16,
-                              color: LactoColors.terracota,
+                              color: context.tono(LactoColors.terracota),
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Modo DEMO activo: datos ilustrativos de Tarija. Toca "DEMO" arriba para iniciar en Modo Real.',
@@ -83,7 +83,8 @@ class ProductorInicioScreen extends StatelessWidget {
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
-                                  color: LactoColors.textoPrincipal,
+                                  color:
+                                      context.tono(LactoColors.textoPrincipal),
                                 ),
                               ),
                             ),
@@ -98,23 +99,24 @@ class ProductorInicioScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Mi finca lechera',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
-                                  color: LactoColors.textoPrincipal,
+                                  color:
+                                      context.tono(LactoColors.textoPrincipal),
                                 ),
                               ),
                               Text(
                                 prodActual != null
                                     ? '${prodActual.nombreCompleto} · ${prodActual.comunidad}'
                                     : 'Valle Central de Tarija · Offline-First',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12.5,
-                                  color: LactoColors.grisNeutro,
+                                  color: context.tono(LactoColors.grisNeutro),
                                 ),
                               ),
                             ],
@@ -126,27 +128,28 @@ class ProductorInicioScreen extends StatelessWidget {
                             vertical: 7,
                           ),
                           decoration: BoxDecoration(
-                            color: LactoColors.superficie,
+                            color: context.tono(LactoColors.superficie),
                             borderRadius:
                                 BorderRadius.circular(LactoRadius.pill),
-                            border: Border.all(color: LactoColors.borde),
+                            border: Border.all(
+                                color: context.tono(LactoColors.borde)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.calendar_today_outlined,
                                 size: 13,
-                                color: LactoColors.azulTinta,
+                                color: context.tono(LactoColors.azulTinta),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 DateFormat('dd/MM').format(DateTime.now()),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: LactoColors.azulTinta,
+                                  color: context.tono(LactoColors.azulTinta),
                                   fontFeatures: AppTheme.cifras,
                                 ),
                               ),
@@ -173,7 +176,7 @@ class ProductorInicioScreen extends StatelessWidget {
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFFE7DFCF),
+                                    color: LactoColors.textoSobreOscuroSuave,
                                   ),
                                 ),
                               ),
@@ -228,7 +231,7 @@ class ProductorInicioScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 11.5,
-                                color: Color(0xFFE7DFCF),
+                                color: LactoColors.textoSobreOscuroSuave,
                               ),
                             ),
                           ],
@@ -253,7 +256,9 @@ class ProductorInicioScreen extends StatelessWidget {
                                 Container(
                                   width: 1,
                                   height: 28,
-                                  color: Colors.white.withValues(alpha: 0.2),
+                                  color: context
+                                      .tono(Colors.white)
+                                      .withValues(alpha: 0.2),
                                 ),
                                 Expanded(
                                   child: _datoHero(
@@ -264,7 +269,9 @@ class ProductorInicioScreen extends StatelessWidget {
                                 Container(
                                   width: 1,
                                   height: 28,
-                                  color: Colors.white.withValues(alpha: 0.2),
+                                  color: context
+                                      .tono(Colors.white)
+                                      .withValues(alpha: 0.2),
                                 ),
                                 Expanded(
                                   child: _datoHero(
@@ -285,17 +292,17 @@ class ProductorInicioScreen extends StatelessWidget {
                     // Producción de hoy: Producidos / Entregados / Conservados en finca
                     Container(
                       padding: const EdgeInsets.all(14),
-                      decoration: LactoDecor.card(),
+                      decoration: LactoDecor.card(context),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Leche de hoy (ordeño diario)',
                             style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -305,7 +312,7 @@ class ProductorInicioScreen extends StatelessWidget {
                                 child: _bloqueLeche(
                                   'Producida',
                                   '${resumen.litrosProducidosHoy.toStringAsFixed(1)} L',
-                                  LactoColors.verdeOscuro,
+                                  context.tono(LactoColors.verdeOscuro),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -313,7 +320,7 @@ class ProductorInicioScreen extends StatelessWidget {
                                 child: _bloqueLeche(
                                   'Entregada',
                                   '${resumen.litrosEntregadosHoy.toStringAsFixed(1)} L',
-                                  LactoColors.verdeProductivo,
+                                  context.tono(LactoColors.verdeProductivo),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -321,7 +328,7 @@ class ProductorInicioScreen extends StatelessWidget {
                                 child: _bloqueLeche(
                                   'En finca',
                                   '${resumen.litrosConservadosHoy.toStringAsFixed(1)} L',
-                                  LactoColors.terracota,
+                                  context.tono(LactoColors.terracota),
                                 ),
                               ),
                             ],
@@ -342,9 +349,12 @@ class ProductorInicioScreen extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: LactoDecor.card(
+                          context,
                           borderColor: resumen.dineroPendienteCobroBs > 0
-                              ? LactoColors.terracota.withValues(alpha: 0.45)
-                              : LactoColors.borde,
+                              ? context
+                                  .tono(LactoColors.terracota)
+                                  .withValues(alpha: 0.45)
+                              : context.tono(LactoColors.borde),
                         ),
                         child: Row(
                           children: [
@@ -353,15 +363,15 @@ class ProductorInicioScreen extends StatelessWidget {
                               height: 44,
                               decoration: BoxDecoration(
                                 color: resumen.dineroPendienteCobroBs > 0
-                                    ? LactoColors.terracotaSuave
-                                    : LactoColors.verdeSuave,
+                                    ? context.tono(LactoColors.terracotaSuave)
+                                    : context.tono(LactoColors.verdeSuave),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
                                 Icons.account_balance_wallet_outlined,
                                 color: resumen.dineroPendienteCobroBs > 0
-                                    ? LactoColors.terracota
-                                    : LactoColors.verdeProductivo,
+                                    ? context.tono(LactoColors.terracota)
+                                    : context.tono(LactoColors.verdeProductivo),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -369,12 +379,13 @@ class ProductorInicioScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     '¿Cuánto me deben por leche?',
                                     style: TextStyle(
                                       fontFamily: AppTheme.fontFamily,
                                       fontSize: 12.5,
-                                      color: LactoColors.grisNeutro,
+                                      color:
+                                          context.tono(LactoColors.grisNeutro),
                                     ),
                                   ),
                                   Text(
@@ -386,8 +397,9 @@ class ProductorInicioScreen extends StatelessWidget {
                                       fontSize: 20,
                                       fontWeight: FontWeight.w700,
                                       color: resumen.dineroPendienteCobroBs > 0
-                                          ? LactoColors.terracota
-                                          : LactoColors.verdeProductivo,
+                                          ? context.tono(LactoColors.terracota)
+                                          : context.tono(
+                                              LactoColors.verdeProductivo),
                                       fontFeatures: AppTheme.cifras,
                                     ),
                                   ),
@@ -395,18 +407,19 @@ class ProductorInicioScreen extends StatelessWidget {
                                     resumen.dineroPendienteCobroBs > 0
                                         ? 'Deuda más antigua: hace ${resumen.diasMayorAntiguedadDeuda} días · Toca para ver detalle'
                                         : 'Sin saldos pendientes de cobro registrados',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTheme.fontFamily,
                                       fontSize: 11.5,
-                                      color: LactoColors.grisNeutro,
+                                      color:
+                                          context.tono(LactoColors.grisNeutro),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
-                              color: LactoColors.grisNeutro,
+                              color: context.tono(LactoColors.grisNeutro),
                             ),
                           ],
                         ),
@@ -449,15 +462,15 @@ class ProductorInicioScreen extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: LactoDecor.banner(
-                            fondo: LactoColors.maizSuave,
-                            acento: LactoColors.maizTexto,
+                            fondo: context.tono(LactoColors.maizSuave),
+                            acento: context.tono(LactoColors.maizTexto),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.tips_and_updates_outlined,
                                 size: 18,
-                                color: LactoColors.maizTexto,
+                                color: context.tono(LactoColors.maizTexto),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -466,27 +479,29 @@ class ProductorInicioScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       alertaPrincipal.titulo,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTheme.fontFamily,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: LactoColors.textoPrincipal,
+                                        color: context
+                                            .tono(LactoColors.textoPrincipal),
                                       ),
                                     ),
                                     Text(
                                       '${alertaPrincipal.nivel.etiqueta} · Toca para ver detalle',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTheme.fontFamily,
                                         fontSize: 11,
-                                        color: LactoColors.grisNeutro,
+                                        color: context
+                                            .tono(LactoColors.grisNeutro),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right_rounded,
-                                color: LactoColors.maizTexto,
+                                color: context.tono(LactoColors.maizTexto),
                               ),
                             ],
                           ),
@@ -499,17 +514,17 @@ class ProductorInicioScreen extends StatelessWidget {
                     if (onIrAEcosistema != null) ...[
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: LactoDecor.card(),
+                        decoration: LactoDecor.card(context),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Comunidad, clima y documentos',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
-                                color: LactoColors.azulTinta,
+                                color: context.tono(LactoColors.azulTinta),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -561,14 +576,14 @@ class ProductorInicioScreen extends StatelessWidget {
                     // Próximas actividades sanitarias y reproductivas
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Próximas actividades del hato',
                             style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                         ),
@@ -581,13 +596,13 @@ class ProductorInicioScreen extends StatelessWidget {
                     if (actividades.isEmpty)
                       Container(
                         padding: const EdgeInsets.all(14),
-                        decoration: LactoDecor.card(),
-                        child: const Text(
+                        decoration: LactoDecor.card(context),
+                        child: Text(
                           'No hay vacunaciones, controles CMT ni partos programados todavía.',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13,
-                            color: LactoColors.grisNeutro,
+                            color: context.tono(LactoColors.grisNeutro),
                           ),
                         ),
                       )
@@ -596,20 +611,20 @@ class ProductorInicioScreen extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
-                          decoration: LactoDecor.card(),
+                          decoration: LactoDecor.card(context),
                           child: Row(
                             children: [
                               Container(
                                 width: 36,
                                 height: 36,
                                 decoration: BoxDecoration(
-                                  color: LactoColors.verdeSuave,
+                                  color: context.tono(LactoColors.verdeSuave),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.vaccines_outlined,
                                   size: 18,
-                                  color: LactoColors.verdeOscuro,
+                                  color: context.tono(LactoColors.verdeOscuro),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -619,19 +634,21 @@ class ProductorInicioScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       '${ev.tipo.etiqueta} · ${ev.animalNombre}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTheme.fontFamily,
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: LactoColors.textoPrincipal,
+                                        color: context
+                                            .tono(LactoColors.textoPrincipal),
                                       ),
                                     ),
                                     Text(
                                       ev.descripcion,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTheme.fontFamily,
                                         fontSize: 12,
-                                        color: LactoColors.grisNeutro,
+                                        color: context
+                                            .tono(LactoColors.grisNeutro),
                                       ),
                                     ),
                                   ],
@@ -643,11 +660,11 @@ class ProductorInicioScreen extends StatelessWidget {
                                   (ev.proximoEventoUtc ?? ev.fechaUtc)
                                       .toLocal(),
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: LactoColors.terracota,
+                                  color: context.tono(LactoColors.terracota),
                                   fontFeatures: AppTheme.cifras,
                                 ),
                               ),
@@ -814,7 +831,7 @@ class _TendenciaProduccion extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -824,17 +841,17 @@ class _TendenciaProduccion extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: LactoColors.azulTintaSuave,
+                  color: context.tono(LactoColors.azulTintaSuave),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.bar_chart_rounded,
                   size: 20,
-                  color: LactoColors.azulTinta,
+                  color: context.tono(LactoColors.azulTinta),
                 ),
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -844,7 +861,7 @@ class _TendenciaProduccion extends StatelessWidget {
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                     Text(
@@ -852,7 +869,7 @@ class _TendenciaProduccion extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11,
-                        color: LactoColors.grisNeutro,
+                        color: context.tono(LactoColors.grisNeutro),
                       ),
                     ),
                   ],
@@ -860,11 +877,11 @@ class _TendenciaProduccion extends StatelessWidget {
               ),
               Text(
                 '${total.toStringAsFixed(0)} L',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.azulTinta,
+                  color: context.tono(LactoColors.azulTinta),
                   fontFeatures: AppTheme.cifras,
                 ),
               ),
@@ -876,24 +893,24 @@ class _TendenciaProduccion extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               decoration: BoxDecoration(
-                color: LactoColors.fondo,
+                color: context.tono(LactoColors.fondo),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
                     size: 17,
-                    color: LactoColors.grisNeutro,
+                    color: context.tono(LactoColors.grisNeutro),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Aún no hay ordeños registrados en este período.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
-                        color: LactoColors.grisNeutro,
+                        color: context.tono(LactoColors.grisNeutro),
                       ),
                     ),
                   ),
@@ -920,11 +937,11 @@ class _TendenciaProduccion extends StatelessWidget {
                           children: [
                             Text(
                               litros == 0 ? '—' : litros.toStringAsFixed(0),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w600,
-                                color: LactoColors.grisNeutro,
+                                color: context.tono(LactoColors.grisNeutro),
                                 fontFeatures: AppTheme.cifras,
                               ),
                             ),
@@ -933,8 +950,8 @@ class _TendenciaProduccion extends StatelessWidget {
                               height: alto.clamp(4.0, 66.0).toDouble(),
                               decoration: BoxDecoration(
                                 color: activo
-                                    ? LactoColors.terracota
-                                    : LactoColors.azulTinta,
+                                    ? context.tono(LactoColors.terracota)
+                                    : context.tono(LactoColors.azulTinta),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
@@ -947,8 +964,8 @@ class _TendenciaProduccion extends StatelessWidget {
                                 fontWeight:
                                     activo ? FontWeight.w700 : FontWeight.w500,
                                 color: activo
-                                    ? LactoColors.terracota
-                                    : LactoColors.grisNeutro,
+                                    ? context.tono(LactoColors.terracota)
+                                    : context.tono(LactoColors.grisNeutro),
                               ),
                             ),
                           ],
@@ -962,10 +979,10 @@ class _TendenciaProduccion extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Promedio: ${(total / 7).toStringAsFixed(1)} L/día · $registrosSemana registro(s) esta semana',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11,
-                color: LactoColors.grisNeutro,
+                color: context.tono(LactoColors.grisNeutro),
                 fontFeatures: AppTheme.cifras,
               ),
             ),

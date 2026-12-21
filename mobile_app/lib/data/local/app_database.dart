@@ -176,6 +176,7 @@ class EntregasLeche extends Table {
         onDelete: KeyAction.restrict,
       )();
   TextColumn get codigoLoteTrazabilidad => text().unique()();
+  TextColumn get origenOrdenoId => text().nullable()();
   DateTimeColumn get fechaHoraEntrega => dateTime()();
   RealColumn get cantidadLitros => real()();
   TextColumn get tipoEnvase => text()();
@@ -185,6 +186,39 @@ class EntregasLeche extends Table {
   TextColumn get observaciones => text().withDefault(const Constant(''))();
   TextColumn get estadoSync =>
       text().withDefault(const Constant('PENDIENTE'))();
+  TextColumn get remoteId => text().nullable()();
+  IntColumn get syncStatus =>
+      intEnum<SyncStatus>().withDefault(const Constant(1))();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get fechaCreacion =>
+      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get fechaActualizacion =>
+      dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Declaración del productor: aún no acredita recepción ni genera deuda.
+@DataClassName('EntregaDeclaradaRow')
+class EntregasDeclaradas extends Table {
+  @override
+  String get tableName => 'entregas_declaradas';
+
+  TextColumn get id => text()();
+  TextColumn get productorId => text().references(
+        Productores,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+  TextColumn get compradorNombre => text().nullable()();
+  TextColumn get origenOrdenoId => text().nullable()();
+  DateTimeColumn get fechaHoraUtc => dateTime()();
+  RealColumn get litros => real()();
+  RealColumn get precioPactadoBs => real().nullable()();
+  TextColumn get estado => text().withDefault(const Constant('DECLARADA'))();
+  TextColumn get observaciones => text().withDefault(const Constant(''))();
   TextColumn get remoteId => text().nullable()();
   IntColumn get syncStatus =>
       intEnum<SyncStatus>().withDefault(const Constant(1))();
@@ -312,6 +346,7 @@ class HistorialVerificacionCalidad extends Table {
   Jornadas,
   Productores,
   EntregasLeche,
+  EntregasDeclaradas,
   ControlesCalidad,
   DetallesRecepcionPlanta,
   TarjetasVerificacionCalidad,
@@ -328,7 +363,7 @@ class AppDatabase extends _$AppDatabase {
   final bool _seedDemoData;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -362,6 +397,15 @@ class AppDatabase extends _$AppDatabase {
             'CREATE INDEX IF NOT EXISTS idx_controles_entrega '
             'ON controles_calidad (entrega_leche_id);',
           );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_entregas_declaradas_prod_fecha '
+            'ON entregas_declaradas (productor_id, fecha_hora_utc DESC);',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_entregas_declaradas_ordeno '
+            'ON entregas_declaradas (origen_ordeno_id) '
+            'WHERE origen_ordeno_id IS NOT NULL;',
+          );
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -378,6 +422,21 @@ class AppDatabase extends _$AppDatabase {
               'ON entregas_leche (updated_at_ms);',
             );
           }
+          if (from < 3) {
+            await m.addColumn(entregasLeche, entregasLeche.origenOrdenoId);
+          }
+          if (from < 4) {
+            await m.createTable(entregasDeclaradas);
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_entregas_declaradas_prod_fecha '
+              'ON entregas_declaradas (productor_id, fecha_hora_utc DESC);',
+            );
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_entregas_declaradas_ordeno '
+              'ON entregas_declaradas (origen_ordeno_id) '
+              'WHERE origen_ordeno_id IS NOT NULL;',
+            );
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
@@ -388,7 +447,7 @@ class AppDatabase extends _$AppDatabase {
               total_cabezas INTEGER NOT NULL DEFAULT 18,
               vacas_ordeno INTEGER NOT NULL DEFAULT 12,
               promedio_litros_vaca REAL NOT NULL DEFAULT 11.5,
-              estado_sanitario TEXT NOT NULL DEFAULT 'Sano · Libre de Mastitis'
+              estado_sanitario TEXT NOT NULL DEFAULT 'Sin evaluación registrada'
             );
           ''');
           await customStatement('''
@@ -661,6 +720,131 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_docs_prod ON documentos_cumplimiento (productor_id);',
           );
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS reparto_recepcion (
+              entrega_id TEXT PRIMARY KEY REFERENCES entregas_leche(id),
+              declaracion_id TEXT UNIQUE REFERENCES entregas_declaradas(id),
+              rechazados REAL NOT NULL CHECK(rechazados>=0)
+            )''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS uso_ordeno (
+              elaboracion_id TEXT PRIMARY KEY REFERENCES elaboraciones_queseria(id),
+              ordeno_id TEXT NOT NULL REFERENCES registros_ordeno(id)
+            )''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS ventas_lote (
+              id TEXT PRIMARY KEY, elaboracion_id TEXT NOT NULL REFERENCES elaboraciones_queseria(id),
+              fecha_ms INTEGER NOT NULL, cantidad REAL NOT NULL, precio_bs REAL NOT NULL
+            )''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS destinos_leche(
+           id TEXT PRIMARY KEY, ordeno_id TEXT NOT NULL REFERENCES registros_ordeno(id),
+           tipo TEXT NOT NULL, litros REAL NOT NULL CHECK(litros>0),detalle TEXT NOT NULL,
+           importe_cent INTEGER NOT NULL CHECK(importe_cent>=0),fecha_ms INTEGER NOT NULL,
+           UNIQUE(ordeno_id,tipo,detalle COLLATE NOCASE))''');
+          await customStatement('''
+            CREATE TEMP VIEW IF NOT EXISTS saldo_ordeno AS
+            SELECT o.*, o.litros
+             - COALESCE((SELECT SUM(d.litros) FROM entregas_declaradas d
+                 WHERE d.origen_ordeno_id=o.id AND d.estado='DECLARADA' AND d.is_deleted=0),0)
+             - COALESCE((SELECT SUM(e.cantidad_litros) FROM entregas_leche e
+                 LEFT JOIN reparto_recepcion r ON r.entrega_id=e.id
+                 WHERE e.origen_ordeno_id=o.id AND e.is_deleted=0 AND r.declaracion_id IS NULL),0)
+             - COALESCE((SELECT SUM(q.litros_leche_usados) FROM elaboraciones_queseria q
+                 JOIN uso_ordeno u ON u.elaboracion_id=q.id WHERE u.ordeno_id=o.id),0)
+              - COALESCE((SELECT SUM(d.litros) FROM destinos_leche d WHERE d.ordeno_id=o.id),0)
+              AS disponible FROM registros_ordeno o''');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_uso_leche ON uso_ordeno(ordeno_id)');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_liq_entrega ON liquidaciones_entregas(entrega_id)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS evidencias_locales(clave TEXT PRIMARY KEY, foto BLOB NOT NULL)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS vinculo_jornada(id INTEGER PRIMARY KEY CHECK(id=1), identidad TEXT NOT NULL)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS revisiones_jornada(clave TEXT PRIMARY KEY,revision INTEGER NOT NULL,datos TEXT NOT NULL)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS cola_fotos(clave TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0, pendiente INTEGER NOT NULL DEFAULT 1)');
+          await customStatement(
+              'INSERT OR IGNORE INTO cola_fotos(clave) SELECT clave FROM evidencias_locales');
+          await customStatement(
+              '''CREATE TRIGGER IF NOT EXISTS nueva_foto AFTER INSERT ON evidencias_locales BEGIN
+ INSERT INTO cola_fotos(clave) VALUES(NEW.clave) ON CONFLICT(clave) DO UPDATE SET pendiente=1;
+ END''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS agenda_campo(
+ id TEXT PRIMARY KEY,productor_id TEXT NOT NULL REFERENCES productores(id),
+ tipo TEXT NOT NULL,titulo TEXT NOT NULL,fecha_ms INTEGER NOT NULL,importe_cent INTEGER NOT NULL DEFAULT 0,
+ hecho INTEGER NOT NULL DEFAULT 0,aviso INTEGER NOT NULL DEFAULT 0,liquidacion_id TEXT REFERENCES liquidaciones_entregas(id),
+ UNIQUE(productor_id,titulo,fecha_ms,tipo))''');
+          await customStatement(
+              '''CREATE TABLE IF NOT EXISTS notas_privadas_hato(
+ id TEXT PRIMARY KEY, animal_id TEXT NOT NULL REFERENCES animales_hato(id) ON DELETE CASCADE,
+ fecha_ms INTEGER NOT NULL, texto TEXT NOT NULL, imagen BLOB)''');
+          const mediciones = '''CREATE TABLE IF NOT EXISTS mediciones_hato(
+ id TEXT PRIMARY KEY,animal_id TEXT NOT NULL REFERENCES animales_hato(id) ON DELETE CASCADE,
+ fecha_ms INTEGER NOT NULL,litros REAL NOT NULL CHECK(litros>=0),UNIQUE(animal_id,fecha_ms))''';
+          await customStatement(mediciones);
+          final esquema = await customSelect(
+                  "SELECT sql FROM sqlite_master WHERE type='table' AND name='mediciones_hato'")
+              .getSingle();
+          if (esquema.read<String>('sql').contains('CHECK(litros>0)')) {
+            await transaction(() async {
+              await customStatement(
+                  'ALTER TABLE mediciones_hato RENAME TO mediciones_previas');
+              await customStatement(mediciones);
+              await customStatement(
+                  'INSERT INTO mediciones_hato SELECT * FROM mediciones_previas');
+              await customStatement('DROP TABLE mediciones_previas');
+            });
+          }
+          await customStatement('''CREATE TABLE IF NOT EXISTS finca_lote(
+ elaboracion_id TEXT PRIMARY KEY REFERENCES elaboraciones_queseria(id),productor_id TEXT NOT NULL REFERENCES productores(id))''');
+          await customStatement(
+              '''INSERT OR IGNORE INTO finca_lote SELECT u.elaboracion_id,o.productor_id FROM uso_ordeno u JOIN registros_ordeno o ON o.id=u.ordeno_id''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS cobros_venta(
+ venta_id TEXT PRIMARY KEY REFERENCES ventas_lote(id),fecha_ms INTEGER NOT NULL, importe_cent INTEGER NOT NULL CHECK(importe_cent>0))''');
+          await customStatement(
+              '''CREATE TABLE IF NOT EXISTS decisiones_entrega(
+ id INTEGER PRIMARY KEY, productor_id TEXT NOT NULL REFERENCES productores(id),
+ fecha_ms INTEGER NOT NULL,local TEXT NOT NULL,remota TEXT NOT NULL,uso_local INTEGER NOT NULL)''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS red_campo(
+            id TEXT PRIMARY KEY REFERENCES comunidad_publicaciones(id) ON DELETE CASCADE,
+            tema TEXT NOT NULL, departamento TEXT NOT NULL, org TEXT, propio INTEGER NOT NULL,
+            formato TEXT, archivo BLOB, lat REAL, lon REAL, util INTEGER NOT NULL DEFAULT 0,
+            CHECK(archivo IS NULL OR length(archivo)<=12582912))''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS video_campo(
+            id TEXT NOT NULL REFERENCES red_campo(id) ON DELETE CASCADE,
+            parte INTEGER NOT NULL, datos BLOB NOT NULL, PRIMARY KEY(id,parte))''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS red_cola(
+            id TEXT PRIMARY KEY, publicacion TEXT NOT NULL, org TEXT NOT NULL, datos TEXT NOT NULL)''');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS red_enviados(id TEXT PRIMARY KEY)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS red_avance(org TEXT PRIMARY KEY, ultimo INTEGER NOT NULL)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS red_denuncias(id TEXT PRIMARY KEY, publicacion TEXT NOT NULL, motivo TEXT NOT NULL)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS lugares_campo(id TEXT PRIMARY KEY, nombre TEXT NOT NULL, tipo TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)');
+          await customStatement(
+              'CREATE TABLE IF NOT EXISTS zonas_campo(zona INTEGER PRIMARY KEY, datos TEXT NOT NULL, fecha INTEGER NOT NULL)');
+          await customStatement(
+              '''CREATE TABLE IF NOT EXISTS ficha_privada_animal(
+             animal TEXT PRIMARY KEY REFERENCES animales_hato(id) ON DELETE CASCADE,
+             sexo TEXT NOT NULL, exacta INTEGER NOT NULL)''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS equipo_campo(
+             id TEXT PRIMARY KEY, finca TEXT NOT NULL REFERENCES productores(id) ON DELETE CASCADE,
+             tipo TEXT NOT NULL, nombre TEXT NOT NULL, detalle TEXT NOT NULL, telefono TEXT NOT NULL,
+             activo INTEGER NOT NULL DEFAULT 1, UNIQUE(finca,tipo,nombre COLLATE NOCASE))''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS notas_audio(
+             clave TEXT PRIMARY KEY, audio BLOB NOT NULL CHECK(length(audio) BETWEEN 100 AND 500000))''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS trabajo_campo(
+            id TEXT PRIMARY KEY,finca TEXT NOT NULL,tipo TEXT NOT NULL,nombre TEXT NOT NULL,
+            fecha INTEGER NOT NULL,segundos INTEGER NOT NULL,metros REAL NOT NULL,puntos TEXT NOT NULL,finalizado INTEGER NOT NULL)''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS borradores_campo(
+            clave TEXT PRIMARY KEY,datos TEXT NOT NULL,actualizado INTEGER NOT NULL)''');
+          await customStatement('''CREATE TABLE IF NOT EXISTS bitacora_ordeno (
+          id INTEGER PRIMARY KEY, ordeno_id TEXT NOT NULL, productor_id TEXT NOT NULL, accion TEXT NOT NULL,
+          fecha_ms INTEGER NOT NULL, anterior TEXT NOT NULL, litros_nuevos REAL)''');
           if (_seedDemoData) await DatabaseSeeder.seedIfNeeded(this);
         },
       );

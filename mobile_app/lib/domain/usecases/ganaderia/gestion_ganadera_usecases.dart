@@ -11,7 +11,7 @@ class GestionGanaderaUseCases {
     required double litros,
     required int vacasEnOrdeno,
   }) {
-    if (litros <= 0 || litros > 5000) {
+    if (!litros.isFinite || litros <= 0 || litros > 5000) {
       throw const DomainValidationException(
         'Ingresa una cantidad válida de litros producidos (mayor a 0).',
       );
@@ -32,7 +32,7 @@ class GestionGanaderaUseCases {
         'Describe brevemente el gasto registrado.',
       );
     }
-    if (montoBs <= 0) {
+    if (!montoBs.isFinite || montoBs <= 0) {
       throw const DomainValidationException(
         'El monto del gasto debe ser mayor a Bs 0.',
       );
@@ -71,7 +71,7 @@ class GestionGanaderaUseCases {
       );
     }
     if (nuevoEstado == EstadoLiquidacion.pagado &&
-        actual.saldoPendienteBs > 0.01) {
+        actual.saldoPendienteBs > 0) {
       throw const DomainValidationException(
         'No se puede marcar como pagada sin registrar el movimiento de pago que cubra el saldo.',
       );
@@ -90,12 +90,12 @@ class GestionGanaderaUseCases {
         'Un acopiador no puede alterar pagos de una liquidación cerrada.',
       );
     }
-    if (montoBs <= 0) {
+    if (!montoBs.isFinite || montoBs <= 0) {
       throw const DomainValidationException(
         'El monto del pago debe ser mayor a Bs 0.',
       );
     }
-    if (montoBs > liquidacion.saldoPendienteBs + 0.05) {
+    if (montoBs > liquidacion.saldoPendienteBs + 0.000001) {
       throw DomainValidationException(
         'El pago (Bs ${montoBs.toStringAsFixed(2)}) supera el saldo pendiente (Bs ${liquidacion.saldoPendienteBs.toStringAsFixed(2)}).',
       );
@@ -154,7 +154,9 @@ class GestionGanaderaUseCases {
 
     bool esMesActual(DateTime dt) {
       final l = dt.toLocal();
-      return !l.isBefore(inicioMes);
+      return !l.isBefore(inicioMes) &&
+          l.month == now.month &&
+          l.year == now.year;
     }
 
     double litrosHoy = 0;
@@ -199,9 +201,8 @@ class GestionGanaderaUseCases {
       }
     }
 
-    final dineroEstimadoProduccion = litrosMes > 0
-        ? litrosMes * tarifaReferenciaBs
-        : totalLiquidacionesMes;
+    final dineroEstimadoProduccion =
+        litrosMes > 0 ? litrosMes * tarifaReferenciaBs : totalLiquidacionesMes;
     final ingresoBaseCalculo = totalLiquidacionesMes > 0
         ? totalLiquidacionesMes
         : dineroEstimadoProduccion;

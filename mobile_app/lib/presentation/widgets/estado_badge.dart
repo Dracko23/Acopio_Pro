@@ -19,7 +19,7 @@ class EstadoBadge extends StatelessWidget {
       EstadoOperativoEntrega.aceptada => const EstadoBadge(
           texto: 'Aceptada',
           fondo: LactoColors.verdeSuave,
-          colorTexto: LactoColors.acento,
+          colorTexto: LactoColors.verdeFuncional,
           icono: Icons.check_circle_outline_rounded,
         ),
       EstadoOperativoEntrega.observada => const EstadoBadge(
@@ -53,17 +53,17 @@ class EstadoBadge extends StatelessWidget {
     final esSincronizado = etiqueta.trim().toUpperCase() == 'SINCRONIZADO';
     if (esSincronizado) {
       return const EstadoBadge(
-        texto: 'Sincronizado',
+        texto: 'Recibido por el centro',
         fondo: LactoColors.verdeSuave,
         colorTexto: LactoColors.esmeraldaVivo,
         icono: Icons.cloud_done_outlined,
       );
     }
     return const EstadoBadge(
-      texto: 'Pendiente',
+      texto: 'Guardado en el teléfono',
       fondo: LactoColors.advertenciaSuave,
       colorTexto: LactoColors.advertencia,
-      icono: Icons.cloud_upload_outlined,
+      icono: Icons.phone_android_outlined,
     );
   }
 

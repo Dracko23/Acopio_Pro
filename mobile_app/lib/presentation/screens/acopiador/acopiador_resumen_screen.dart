@@ -31,13 +31,13 @@ class AcopiadorResumenScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            const Text(
+            Text(
               'Resumen de ruta',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),
@@ -52,7 +52,7 @@ class AcopiadorResumenScreen extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 12,
-                      color: Color(0xFFE7DFCF),
+                      color: LactoColors.textoSobreOscuroSuave,
                     ),
                   ),
                   Text(
@@ -97,7 +97,7 @@ class AcopiadorResumenScreen extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11,
-                            color: Color(0xFFE7DFCF),
+                            color: LactoColors.textoSobreOscuroSuave,
                           ),
                         ),
                       ),
@@ -119,7 +119,8 @@ class AcopiadorResumenScreen extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: cobertura,
                       minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.18),
+                      backgroundColor:
+                          context.tono(Colors.white).withValues(alpha: 0.18),
                       valueColor: const AlwaysStoppedAnimation<Color>(
                         LactoColors.maiz,
                       ),
@@ -131,7 +132,7 @@ class AcopiadorResumenScreen extends StatelessWidget {
             const SizedBox(height: 12),
             if (aState.totalRechazadas > 0) ...[
               Material(
-                color: LactoColors.rojoSuave,
+                color: context.tono(LactoColors.rojoSuave),
                 borderRadius: BorderRadius.circular(LactoRadius.card),
                 child: InkWell(
                   onTap: onIrAEntregas,
@@ -144,12 +145,12 @@ class AcopiadorResumenScreen extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.tono(Colors.white),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.report_gmailerrorred_outlined,
-                            color: LactoColors.rojoAlerta,
+                            color: context.tono(LactoColors.rojoAlerta),
                           ),
                         ),
                         const SizedBox(width: 11),
@@ -159,28 +160,29 @@ class AcopiadorResumenScreen extends StatelessWidget {
                             children: [
                               Text(
                                 '${aState.totalRechazadas} entrega(s) rechazadas',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: LactoColors.textoPrincipal,
+                                  color:
+                                      context.tono(LactoColors.textoPrincipal),
                                 ),
                               ),
                               Text(
                                 '${aState.totalLitrosRechazados.toStringAsFixed(1)} L · Revisa el detalle de calidad',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11.5,
-                                  color: LactoColors.grisNeutro,
+                                  color: context.tono(LactoColors.grisNeutro),
                                   fontFeatures: AppTheme.cifras,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
-                          color: LactoColors.rojoAlerta,
+                          color: context.tono(LactoColors.rojoAlerta),
                         ),
                       ],
                     ),
@@ -191,26 +193,26 @@ class AcopiadorResumenScreen extends StatelessWidget {
             ],
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: LactoDecor.card(),
+              decoration: LactoDecor.card(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Control de seguridad del acopiador',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Cada entrega se guarda primero en SQLite con UUID v4 para evitar duplicados al sincronizar. Las liquidaciones ya pagadas quedan protegidas contra edición.',
+                  Text(
+                    'Las entregas se guardan en este teléfono. Las liquidaciones ya pagadas quedan protegidas contra edición.',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 12.5,
-                      color: LactoColors.grisNeutro,
+                      color: context.tono(LactoColors.grisNeutro),
                     ),
                   ),
                   const SizedBox(height: 12),

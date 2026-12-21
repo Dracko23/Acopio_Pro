@@ -106,11 +106,11 @@ class ProductorModel extends Equatable {
     required this.comunidad,
     required this.rutaNombre,
     this.estadoSync = EstadoSincronizacion.pendiente,
-    this.razaPredominante = 'Holstein',
-    this.totalCabezas = 18,
-    this.vacasEnOrdeno = 12,
-    this.promedioLitrosVaca = 11.5,
-    this.estadoSanitarioHato = 'Sano · Libre de Mastitis',
+    this.razaPredominante = 'Sin registrar',
+    this.totalCabezas = 0,
+    this.vacasEnOrdeno = 0,
+    this.promedioLitrosVaca = 0,
+    this.estadoSanitarioHato = 'Sin evaluación registrada',
   });
 
   final String id;
@@ -128,9 +128,15 @@ class ProductorModel extends Equatable {
   final double promedioLitrosVaca;
   final String estadoSanitarioHato;
 
-  bool get tieneAlertaSanitaria =>
-      estadoSanitarioHato.toLowerCase().contains('alerta') ||
-      estadoSanitarioHato.toLowerCase().contains('cmt');
+  bool get tieneAlertaSanitaria {
+    final s = estadoSanitarioHato.toLowerCase();
+    return s.contains('alerta') ||
+        s.contains('pendiente cmt') ||
+        s.contains('reactivo') ||
+        s.contains('positivo') ||
+        s.contains('sospecha') ||
+        s.contains('mastitis');
+  }
 
   @override
   List<Object?> get props => [
@@ -219,6 +225,9 @@ class EntregaConCalidad extends Equatable {
     required this.productorId,
     required this.recolectorId,
     required this.codigoLoteTrazabilidad,
+    this.origenOrdenoId,
+    this.declaracionId,
+    this.litrosRechazados = 0,
     required this.fechaHoraEntrega,
     required this.cantidadLitros,
     required this.tipoEnvase,
@@ -244,6 +253,9 @@ class EntregaConCalidad extends Equatable {
   final String productorId;
   final String recolectorId;
   final String codigoLoteTrazabilidad;
+  final String? origenOrdenoId;
+  final String? declaracionId;
+  final double litrosRechazados;
   final DateTime fechaHoraEntrega;
   final double cantidadLitros;
   final String tipoEnvase;
@@ -264,10 +276,12 @@ class EntregaConCalidad extends Equatable {
   final String razaHato;
 
   bool get esRechazada => estadoOperativo == EstadoOperativoEntrega.rechazada;
+  double get litrosAceptados =>
+      esAceptada ? cantidadLitros - litrosRechazados : 0;
+  double get rechazoTotal => esRechazada ? cantidadLitros : litrosRechazados;
   bool get esAceptada => estadoOperativo == EstadoOperativoEntrega.aceptada;
   bool get esObservada => estadoOperativo == EstadoOperativoEntrega.observada;
-  bool get estaPendienteSync =>
-      estadoSync != EstadoSincronizacion.sincronizado;
+  bool get estaPendienteSync => estadoSync != EstadoSincronizacion.sincronizado;
 
   /// Enrutamiento inteligente según cadena de frío y prueba de alcohol 72°.
   DestinoLecheTarija get destinoSugerido {
@@ -281,7 +295,7 @@ class EntregaConCalidad extends Equatable {
   /// Monto estimado en Bolivianos (Bs.) según tarifa negociada de Tarija.
   double get montoEstimadoBs =>
       CalculadorQueseriaCostosUseCase.calcularMontoLiquidacionBs(
-        litros: cantidadLitros,
+        litros: litrosAceptados,
         destino: destinoSugerido,
       );
 
@@ -292,6 +306,9 @@ class EntregaConCalidad extends Equatable {
         productorId,
         recolectorId,
         codigoLoteTrazabilidad,
+        origenOrdenoId,
+        declaracionId,
+        litrosRechazados,
         fechaHoraEntrega,
         cantidadLitros,
         tipoEnvase,

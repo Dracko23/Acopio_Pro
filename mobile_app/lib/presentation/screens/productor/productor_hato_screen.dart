@@ -1,46 +1,323 @@
+import 'dart:typed_data';
+import '../../widgets/borrador_campo.dart';
+import '../../../domain/usecases/ganaderia/ficha_campo.dart';
+import '../../widgets/captura_campo.dart';
+import '../../bloc/cuaderno_cubit.dart';
+import '../../../data/services/comprobante_pdf_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ganaderia_models.dart';
-import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
 /// Perfil 1 (Tab 3): Hato individual, razas, producción opcional e historial sanitario.
-class ProductorHatoScreen extends StatelessWidget {
-  const ProductorHatoScreen({super.key});
+class ProductorHatoScreen extends StatefulWidget {
+  const ProductorHatoScreen({super.key, this.soloSanidad = false});
 
-  Future<void> _abrirNuevoAnimal(
-    BuildContext context,
-    String productorId,
-  ) async {
-    final res = await showModalBottomSheet<_AnimalFormResult>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => const _AnimalModalForm(),
-    );
+  final bool soloSanidad;
+  @override
+  State<ProductorHatoScreen> createState() => _HatoState();
+}
 
-    if (res != null && context.mounted) {
-      context.read<GestionGanaderaBloc>().add(
-            RegistrarAnimalEvent(
-              productorId: productorId,
-              codigoIdentificacion: res.codigo,
-              nombre: res.nombre,
-              raza: res.raza,
-              fechaNacimientoUtc: DateTime.now()
-                  .toUtc()
-                  .subtract(Duration(days: res.edadMeses * 30)),
-              estadoProductivo: res.estado,
-              produccionIndividualLitros: res.produccionIndividual,
-              totalPartos: res.partos,
-              notas: res.notas,
-            ),
-          );
+class _HatoState extends State<ProductorHatoScreen> {
+  bool get soloSanidad => widget.soloSanidad;
+  String buscar = '';
+  final filtro = TextEditingController();
+  @override
+  void dispose() {
+    filtro.dispose();
+    super.dispose();
+  }
+
+  Future<void> identificar(String finca, List<AnimalHatoModel> animales) async {
+    final entrada = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final (metodo, nombre, ico) in [
+                ('qr', 'Leer QR del animal', Icons.qr_code_scanner),
+                ('ocr', 'Fotografiar arete', Icons.add_a_photo_outlined),
+                ('manual', 'Escribir código', Icons.keyboard_alt_outlined)
+              ])
+                ListTile(
+                    leading: Icon(ico),
+                    title: Text(nombre),
+                    onTap: () => Navigator.pop(c, metodo))
+            ])));
+    if (entrada == null || !mounted) return;
+    final lectura = entrada == 'manual'
+        ? filtro.text
+        : await capturar<String>(context, entrada);
+    if (!mounted || lectura == null) return;
+    final sugerida = entrada == 'qr' && lectura.startsWith('lr7/a/')
+        ? identificarArete(animales, finca, lectura)?.codigoIdentificacion ?? ''
+        : lectura.trim();
+    var valor = sugerida;
+    final ok = await showDialog<AnimalHatoModel>(
+        context: context,
+        builder: (c) => StatefulBuilder(builder: (c, cambiar) {
+              final animal = identificarArete(animales, finca, valor);
+              return AlertDialog(
+                  scrollable: true,
+                  title: const Text('Confirmar arete'),
+                  content: Column(mainAxisSize: MainAxisSize.min, children: [
+                    TextFormField(
+                        initialValue: sugerida,
+                        decoration: const InputDecoration(
+                            labelText: 'Código del arete'),
+                        onChanged: (v) => cambiar(() => valor = v)),
+                    const SizedBox(height: 14),
+                    Text(animal == null
+                        ? 'Escribe el código exacto. Debe corresponder a un solo animal de esta finca.'
+                        : '${animal.nombre} · ${animal.codigoIdentificacion} · ${animal.raza}')
+                  ]),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('Cancelar')),
+                    FilledButton(
+                        onPressed: animal == null
+                            ? null
+                            : () => Navigator.pop(c, animal),
+                        child: const Text('Confirmar animal'))
+                  ]);
+            }));
+    if (ok != null &&
+        mounted &&
+        context.read<GestionGanaderaBloc>().state.productorActivoId == finca) {
+      setState(() {
+        filtro.text = ok.codigoIdentificacion;
+        buscar = filtro.text.toLowerCase();
+      });
+      await historial(ok);
     }
+  }
+
+  Future<bool> registrarNota(AnimalHatoModel a) async {
+    final repo = context.read<CuadernoCubit>().repo;
+    String texto = '';
+    Uint8List? imagen;
+    bool guardando = false;
+    String? error;
+    return await showDialog<bool>(
+            context: context,
+            builder: (c) => StatefulBuilder(
+                builder: (c, actualizar) => AlertDialog(
+                        scrollable: true,
+                        title: const Text('Nota para el técnico'),
+                        content:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Text(
+                              'Describe lo que observaste. La nota y su foto quedan en este teléfono.'),
+                          TextField(
+                              maxLength: 500,
+                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                  labelText: 'Observación'),
+                              onChanged: (x) => texto = x),
+                          if (imagen != null)
+                            Image.memory(imagen!, height: 110, cacheWidth: 260),
+                          TextButton.icon(
+                              onPressed: guardando
+                                  ? null
+                                  : () async {
+                                      final foto =
+                                          await capturar<Uint8List>(c, 'foto');
+                                      if (c.mounted && foto != null) {
+                                        actualizar(() => imagen = foto);
+                                      }
+                                    },
+                              icon: const Icon(Icons.camera_alt_outlined),
+                              label: Text(imagen == null
+                                  ? 'Adjuntar foto'
+                                  : 'Cambiar foto')),
+                          if (error != null) Text(error!)
+                        ]),
+                        actions: [
+                          TextButton(
+                              onPressed: guardando
+                                  ? null
+                                  : () => Navigator.pop(c, false),
+                              child: const Text('Cancelar')),
+                          FilledButton(
+                              onPressed: guardando
+                                  ? null
+                                  : () async {
+                                      if (texto.trim().isEmpty) {
+                                        actualizar(() =>
+                                            error = 'Escribe una observación.');
+                                        return;
+                                      }
+                                      actualizar(() => guardando = true);
+                                      try {
+                                        await repo.guardarNotaAnimal(
+                                            a.productorId, a.id, texto, imagen);
+                                        if (c.mounted) Navigator.pop(c, true);
+                                      } catch (_) {
+                                        if (c.mounted) {
+                                          actualizar(() {
+                                            guardando = false;
+                                            error =
+                                                'Revisa el espacio disponible e intenta otra vez.';
+                                          });
+                                        }
+                                      }
+                                    },
+                              child: const Text('Guardar nota'))
+                        ]))) ??
+        false;
+  }
+
+  Future<void> historial(AnimalHatoModel a) async {
+    final repo = context.read<CuadernoCubit>().repo;
+    final lista = await repo.historial(a.id);
+    var notas = await repo.notasAnimal(a.productorId, a.id);
+    final hoy = DateTime.now();
+    Widget resumen(int dias) {
+      final r = produccionAnimal(lista, hoy, dias);
+      final previo = produccionAnimal(lista, hoy, dias, desfase: dias);
+      return Expanded(
+          child: Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$dias días',
+                            style: Theme.of(context).textTheme.titleSmall),
+                        Text(
+                            r.cantidad == 0
+                                ? 'Sin datos'
+                                : '${r.litros.toStringAsFixed(1)} L',
+                            style: Theme.of(context).textTheme.titleLarge),
+                        Text('${r.cantidad} mediciones'),
+                        if (r.cantidad == dias && previo.cantidad == dias)
+                          Text('Antes · ${previo.litros.toStringAsFixed(1)} L')
+                      ]))));
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (ctx) {
+          String valor = '';
+          String? error;
+          DateTime dia = DateTime.now();
+          bool busy = false;
+          return StatefulBuilder(
+              builder: (c, update) => SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                      16, 0, 16, 24 + MediaQuery.viewInsetsOf(c).bottom),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(a.nombre, style: Theme.of(c).textTheme.titleLarge),
+                        const Text(
+                            'Control individual de leche. Este dato no se suma al ordeño de la finca.'),
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [resumen(7), resumen(30)]),
+                        const Text(
+                            'Los días sin medición quedan fuera de la suma.'),
+                        OutlinedButton.icon(
+                            onPressed: () async {
+                              if (await registrarNota(a)) {
+                                final nuevas =
+                                    await repo.notasAnimal(a.productorId, a.id);
+                                if (c.mounted) {
+                                  update(() => notas = nuevas);
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.add_a_photo_outlined),
+                            label: const Text('Añadir nota privada')),
+                        if (notas.isNotEmpty) ...[
+                          const Text('Últimas observaciones privadas'),
+                          SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final nota in notas)
+                                      SizedBox(
+                                          width:
+                                              MediaQuery.sizeOf(c).width * .42,
+                                          child: Card(
+                                              child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.all(8),
+                                                  child: Column(children: [
+                                                    Text(DateFormat(
+                                                            'dd/MM/yy HH:mm')
+                                                        .format(nota.dia)),
+                                                    if (nota.imagen != null)
+                                                      Image.memory(nota.imagen!,
+                                                          height: 110,
+                                                          cacheWidth: 320),
+                                                    Text(nota.texto)
+                                                  ]))))
+                                  ]))
+                        ],
+                        ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(DateFormat('dd/MM/yyyy').format(dia)),
+                            trailing: const Icon(Icons.calendar_month),
+                            onTap: () async {
+                              final d = await showDatePicker(
+                                  context: c,
+                                  firstDate: a.fechaNacimientoUtc.toLocal(),
+                                  lastDate: DateTime.now(),
+                                  initialDate: dia);
+                              if (d != null && c.mounted) update(() => dia = d);
+                            }),
+                        TextField(
+                            key: const Key('litros_animal'),
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: InputDecoration(
+                                labelText: 'Litros del día', errorText: error),
+                            onChanged: (s) => valor = s),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    update(() => busy = true);
+                                    try {
+                                      await repo.medir(
+                                          a.productorId,
+                                          a.id,
+                                          dia,
+                                          double.parse(
+                                              valor.replaceAll(',', '.')));
+                                      if (c.mounted) Navigator.pop(c);
+                                    } catch (_) {
+                                      if (c.mounted) {
+                                        update(() {
+                                          busy = false;
+                                          error =
+                                              'Revisa los litros y si ya anotaste ese día.';
+                                        });
+                                      }
+                                    }
+                                  },
+                            child: const Text('Anotar producción individual')),
+                        if (lista.isEmpty)
+                          const Text('Sin mediciones diarias.')
+                        else
+                          for (final m in lista)
+                            ListTile(
+                                title: Text(
+                                    DateFormat('dd/MM/yyyy').format(m.dia)),
+                                trailing: Text('${m.litros} L')),
+                      ])));
+        });
   }
 
   Future<void> _abrirNuevoEventoSanitario(
@@ -77,11 +354,7 @@ class ProductorHatoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
       builder: (context, state) {
-        final acopioState = context.watch<AcopioBloc>().state;
-        final productorId = state.productorActivoId ??
-            (acopioState.productores.isNotEmpty
-                ? acopioState.productores.first.id
-                : '');
+        final productorId = state.productorActivoId ?? '';
         final animales = state.animalesProductorActivo;
         final eventos = state.eventosProductorActivo;
 
@@ -92,42 +365,117 @@ class ProductorHatoScreen extends StatelessWidget {
             .where((a) => a.estadoProductivo == EstadoProductivoAnimal.seca)
             .length;
 
+        if (soloSanidad) {
+          final eventosOrdenados = [...eventos]..sort((a, b) {
+              final fechaA = a.proximoEventoUtc ?? a.fechaUtc;
+              final fechaB = b.proximoEventoUtc ?? b.fechaUtc;
+              return fechaA.compareTo(fechaB);
+            });
+          return Scaffold(
+            backgroundColor: context.tono(LactoColors.fondo),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                Text('Sanidad y calendario',
+                    style: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: context.tono(LactoColors.textoPrincipal))),
+                const SizedBox(height: 4),
+                Text(
+                    'Registra controles realizados y fechas próximas informadas por tu responsable sanitario.',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.tono(LactoColors.grisNeutro))),
+                const SizedBox(height: 12),
+                if (eventosOrdenados.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: LactoDecor.card(context),
+                    child: Text(
+                        animales.isEmpty
+                            ? 'Todavía no hay eventos. Primero puedes registrar un animal; no hace falta completar el hato para usar el resto de la finca.'
+                            : 'No hay eventos sanitarios guardados. Registra una vacuna, control o visita con los datos indicados por tu profesional.',
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: context.tono(LactoColors.grisNeutro))),
+                  )
+                else
+                  for (final evento in eventosOrdenados)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(13),
+                      decoration: LactoDecor.card(context),
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.medical_services_outlined,
+                                color: context.tono(LactoColors.azulTinta)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(
+                                      '${evento.tipo.etiqueta} · ${evento.animalNombre}',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w700)),
+                                  Text(evento.descripcion,
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          color: context
+                                              .tono(LactoColors.grisNeutro))),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                      evento.proximoEventoUtc == null
+                                          ? 'Registrado ${DateFormat('dd/MM/yyyy').format(evento.fechaUtc.toLocal())}'
+                                          : 'Próximo: ${DateFormat('dd/MM/yyyy').format(evento.proximoEventoUtc!.toLocal())}',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: context
+                                              .tono(LactoColors.azulTinta))),
+                                ])),
+                          ]),
+                    ),
+                if (animales.isEmpty && productorId.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: () => abrirNuevoAnimal(context, productorId),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Registrar primer animal'),
+                  ),
+                ] else if (animales.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  const Text('Añadir evento a un animal',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  for (final animal in animales)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () =>
+                            _abrirNuevoEventoSanitario(context, animal),
+                        icon: const Icon(Icons.add_circle_outline),
+                        label: Text(
+                            '${animal.nombre} · ${animal.codigoIdentificacion}'),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          );
+        }
+
         return Scaffold(
-          backgroundColor: LactoColors.fondo,
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('fab_nuevo_animal'),
-            heroTag: 'fab_animal',
-            onPressed: productorId.isEmpty
-                ? null
-                : () => _abrirNuevoAnimal(context, productorId),
-            icon: const Icon(Icons.add),
-            label: const Text('Nuevo animal'),
-          ),
+          backgroundColor: context.tono(LactoColors.fondo),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              const Text(
-                'Hato y sanidad del ganado',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Control individual opcional, partos, vacunas y alertas de mastitis (CMT).',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 12.5,
-                  color: LactoColors.grisNeutro,
-                ),
-              ),
-              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: LactoDecor.card(),
+                decoration: LactoDecor.card(context),
                 child: Row(
                   children: [
                     Expanded(child: _stat('Total hato', '${animales.length}')),
@@ -136,22 +484,51 @@ class ProductorHatoScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                  key: const Key('fab_nuevo_animal'),
+                  onPressed: productorId.isEmpty
+                      ? null
+                      : () => abrirNuevoAnimal(context, productorId),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nuevo animal')),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                  onPressed: () => identificar(productorId, animales),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Identificar animal')),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: filtro,
+                  decoration: const InputDecoration(
+                      labelText: 'Nombre o arete',
+                      prefixIcon: Icon(Icons.search)),
+                  onChanged: (v) =>
+                      setState(() => buscar = v.trim().toLowerCase())),
+              const SizedBox(height: 12),
+              if (animales.isNotEmpty &&
+                  !animales.any((a) => '${a.nombre} ${a.codigoIdentificacion}'
+                      .toLowerCase()
+                      .contains(buscar)))
+                const Text('Sin coincidencias. Prueba otro nombre o arete.'),
               if (animales.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: LactoDecor.card(),
-                  child: const Text(
+                  decoration: LactoDecor.card(context),
+                  child: Text(
                     'Aún no hay animales registrados en tu hato. Toca «Nuevo animal» para añadir tu primera vaca o vaquilla.',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 13.5,
-                      color: LactoColors.grisNeutro,
+                      color: context.tono(LactoColors.grisNeutro),
                     ),
                   ),
                 )
               else
-                for (final animal in animales) ...[
+                for (final animal in animales.where((a) =>
+                    '${a.nombre} ${a.codigoIdentificacion}'
+                        .toLowerCase()
+                        .contains(buscar))) ...[
                   _buildAnimalCard(
                     context,
                     animal,
@@ -175,31 +552,44 @@ class ProductorHatoScreen extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              CircleAvatar(
+                  backgroundColor:
+                      Theme.of(context).colorScheme.secondaryContainer,
+                  child: const Icon(Icons.pets_outlined)),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${animal.nombre} · ${animal.codigoIdentificacion}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                     Text(
-                      'Raza ${animal.raza} · Edad ${animal.edadTexto} · ${animal.totalPartos} partos',
-                      style: const TextStyle(
+                      [
+                        'Raza ${animal.raza}',
+                        if (animal.sexo.isNotEmpty) animal.sexo,
+                        if (animal.nacimientoExacto)
+                          'Nacimiento ${DateFormat('dd/MM/yyyy').format(animal.fechaNacimientoUtc.toLocal())}',
+                        'Edad ${animal.edadTexto}',
+                        if (animal.sexo != 'Macho')
+                          '${animal.totalPartos} partos'
+                      ].join(' · '),
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
-                        color: LactoColors.grisNeutro,
+                        color: context.tono(LactoColors.grisNeutro),
                       ),
                     ),
                   ],
@@ -210,8 +600,8 @@ class ProductorHatoScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: esOrdeno
-                      ? LactoColors.verdeSuave
-                      : LactoColors.maizSuave,
+                      ? context.tono(LactoColors.verdeSuave)
+                      : context.tono(LactoColors.maizSuave),
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
@@ -221,8 +611,8 @@ class ProductorHatoScreen extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: esOrdeno
-                        ? LactoColors.verdeFuncional
-                        : LactoColors.maizTexto,
+                        ? context.tono(LactoColors.verdeFuncional)
+                        : context.tono(LactoColors.maizTexto),
                   ),
                 ),
               ),
@@ -232,26 +622,49 @@ class ProductorHatoScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Producción individual registrada: ${animal.produccionIndividualLitros!.toStringAsFixed(1)} L/día',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: LactoColors.azulTinta,
+                color: context.tono(LactoColors.azulTinta),
                 fontFeatures: AppTheme.cifras,
               ),
             ),
           ],
+          Wrap(children: [
+            FotoLocal('animal:${animal.id}', 'Animal'),
+            FotoLocal('arete:${animal.id}', 'Arete'),
+            TextButton.icon(
+                onPressed: () => historial(animal),
+                icon: const Icon(Icons.insights),
+                label: const Text('Producción e historial')),
+            TextButton.icon(
+                onPressed: () async {
+                  try {
+                    final pdf = ComprobantePdfService();
+                    await pdf.guardarOCompartir(await pdf.arete(animal),
+                        nombreArchivo: 'arete.pdf');
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('No se pudo compartir el código.')));
+                    }
+                  }
+                },
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('QR del arete'))
+          ]),
           if (eventosAnimal.isNotEmpty) ...[
             const Divider(height: 16),
-            for (final ev in eventosAnimal.take(2))
+            for (final ev in eventosAnimal)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   '${ev.tipo.etiqueta} (${DateFormat('dd/MM').format(ev.fechaUtc.toLocal())}): ${ev.descripcion}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
-                    color: LactoColors.grisNeutro,
+                    color: context.tono(LactoColors.grisNeutro),
                   ),
                 ),
               ),
@@ -276,19 +689,19 @@ class ProductorHatoScreen extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 11,
-            color: LactoColors.grisNeutro,
+            color: context.tono(LactoColors.grisNeutro),
           ),
         ),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: LactoColors.azulTinta,
+            color: context.tono(LactoColors.azulTinta),
             fontFeatures: AppTheme.cifras,
           ),
         ),
@@ -304,6 +717,8 @@ class _AnimalFormResult {
     required this.raza,
     required this.estado,
     required this.edadMeses,
+    required this.fecha,
+    required this.sexo,
     required this.partos,
     this.produccionIndividual,
     required this.notas,
@@ -314,26 +729,61 @@ class _AnimalFormResult {
   final String raza;
   final EstadoProductivoAnimal estado;
   final int edadMeses;
+  final DateTime? fecha;
+  final String sexo;
   final int partos;
   final double? produccionIndividual;
   final String notas;
 }
 
 class _AnimalModalForm extends StatefulWidget {
-  const _AnimalModalForm();
+  const _AnimalModalForm(this.finca);
+  final String finca;
 
   @override
   State<_AnimalModalForm> createState() => _AnimalModalFormState();
 }
 
-class _AnimalModalFormState extends State<_AnimalModalForm> {
+class _AnimalModalFormState extends State<_AnimalModalForm>
+    with BorradorCampo<_AnimalModalForm> {
+  DateTime? fecha;
+  String sexo = 'Hembra';
+  String? error;
+  @override
+  void initState() {
+    super.initState();
+    recuperar('animal:${widget.finca}', {
+      'codigo': _codigoCtrl,
+      'nombre': _nombreCtrl,
+      'edad': _edadMesesCtrl,
+      'partos': _partosCtrl,
+      'prod': _prodCtrl,
+      'notas': _notasCtrl
+    });
+  }
+
+  @override
+  Map<String, String> extras() => {
+        'fecha': fecha?.toIso8601String() ?? '',
+        'sexo': sexo,
+        'raza': _raza,
+        'estado': _estado.codigo
+      };
+  @override
+  void aplicarExtras(Map<String, String> datos) {
+    fecha = DateTime.tryParse(datos['fecha'] ?? '');
+    sexo = datos['sexo'] == 'Macho' ? 'Macho' : 'Hembra';
+    if (_razas.contains(datos['raza'])) _raza = datos['raza']!;
+    _estado = EstadoProductivoAnimal.fromCodigo(datos['estado'] ?? '');
+  }
+
   static const _razas = ['Holstein', 'Jersey', 'Criollo', 'Pardo Suizo'];
 
   final _codigoCtrl = TextEditingController();
   final _nombreCtrl = TextEditingController();
-  final _edadMesesCtrl = TextEditingController(text: '36');
+  final _edadMesesCtrl = TextEditingController();
   final _prodCtrl = TextEditingController();
-  final _partosCtrl = TextEditingController(text: '1');
+  final _partosCtrl = TextEditingController(text: '0');
   final _notasCtrl = TextEditingController();
   String _raza = _razas.first;
   EstadoProductivoAnimal _estado = EstadoProductivoAnimal.enOrdeno;
@@ -363,13 +813,13 @@ class _AnimalModalFormState extends State<_AnimalModalForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Registrar animal en el hato',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),
@@ -380,7 +830,7 @@ class _AnimalModalFormState extends State<_AnimalModalForm> {
                     key: const Key('animal_codigo_field'),
                     controller: _codigoCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Código / Arete *',
+                      labelText: 'Arete *',
                       hintText: 'Ej. TJ-05',
                     ),
                   ),
@@ -407,60 +857,122 @@ class _AnimalModalFormState extends State<_AnimalModalForm> {
                   .map((r) => DropdownMenuItem(value: r, child: Text(r)))
                   .toList(),
               onChanged: (v) {
-                if (v != null) setState(() => _raza = v);
+                if (v != null) {
+                  setState(() => _raza = v);
+                  anotar();
+                }
               },
             ),
             const SizedBox(height: 10),
-            DropdownButtonFormField<EstadoProductivoAnimal>(
-              isExpanded: true,
-              initialValue: _estado,
-              decoration: const InputDecoration(labelText: 'Estado productivo'),
-              items: EstadoProductivoAnimal.values
-                  .map(
-                    (e) => DropdownMenuItem(value: e, child: Text(e.etiqueta)),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => _estado = v);
-              },
-            ),
+            TextButton.icon(
+                onPressed: () => leerCodigo(context, _codigoCtrl),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Leer QR del arete')),
+            aviso,
+            SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'Hembra', label: Text('Hembra')),
+                  ButtonSegment(value: 'Macho', label: Text('Macho'))
+                ],
+                selected: {
+                  sexo
+                },
+                onSelectionChanged: (v) {
+                  setState(() => sexo = v.first);
+                  anotar();
+                }),
+            Wrap(children: [
+              TextButton.icon(
+                  icon: const Icon(Icons.event),
+                  label: Text(fecha == null
+                      ? 'Sé la fecha de nacimiento'
+                      : DateFormat('dd/MM/yyyy').format(fecha!)),
+                  onPressed: () async {
+                    final hoy = DateTime.now();
+                    final f = await showDatePicker(
+                        context: context,
+                        initialDate: fecha ?? hoy,
+                        firstDate: DateTime(hoy.year - 40),
+                        lastDate: hoy);
+                    if (mounted && f != null) {
+                      setState(() => fecha = f);
+                      anotar();
+                    }
+                  }),
+              if (fecha != null)
+                TextButton(
+                    onPressed: () {
+                      setState(() => fecha = null);
+                      anotar();
+                    },
+                    child: const Text('Usar edad aproximada'))
+            ]),
+            if (sexo == 'Hembra')
+              DropdownButtonFormField<EstadoProductivoAnimal>(
+                isExpanded: true,
+                initialValue: _estado,
+                decoration:
+                    const InputDecoration(labelText: 'Estado productivo'),
+                items: EstadoProductivoAnimal.values
+                    .where((e) => e != EstadoProductivoAnimal.macho)
+                    .map(
+                      (e) =>
+                          DropdownMenuItem(value: e, child: Text(e.etiqueta)),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) {
+                    setState(() => _estado = v);
+                    anotar();
+                  }
+                },
+              ),
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _edadMesesCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Edad aprox. (meses)'),
+                if (fecha == null)
+                  Expanded(
+                    child: TextField(
+                      controller: _edadMesesCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Edad (meses)'),
+                    ),
                   ),
-                ),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _partosCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Partos'),
+                if (sexo == 'Hembra')
+                  Expanded(
+                    child: TextField(
+                      controller: _partosCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Partos'),
+                    ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 10),
-            TextField(
-              controller: _prodCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Litros/día individual (opcional)',
-                hintText: 'Puedes dejarlo vacío',
+            if (sexo == 'Hembra')
+              TextField(
+                controller: _prodCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Litros/día individual (opcional)',
+                  hintText: 'Puedes dejarlo vacío',
+                ),
               ),
-            ),
             const SizedBox(height: 10),
             TextField(
               controller: _notasCtrl,
               decoration: const InputDecoration(labelText: 'Notas (opcional)'),
             ),
             const SizedBox(height: 14),
+            if (error != null)
+              Semantics(
+                  liveRegion: true,
+                  child: Text(error!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error))),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -469,15 +981,43 @@ class _AnimalModalFormState extends State<_AnimalModalForm> {
                   final prodInd = _prodCtrl.text.trim().isEmpty
                       ? null
                       : double.tryParse(_prodCtrl.text.replaceAll(',', '.'));
+                  final edad = int.tryParse(_edadMesesCtrl.text);
+                  final partos = int.tryParse(_partosCtrl.text);
+                  if (_codigoCtrl.text.trim().isEmpty ||
+                      _nombreCtrl.text.trim().isEmpty) {
+                    setState(() => error = 'Escribe el arete y el nombre.');
+                    return;
+                  }
+                  if (fecha == null &&
+                      (edad == null || edad < 0 || edad > 480)) {
+                    setState(() => error =
+                        'Indica la edad en meses o elige la fecha de nacimiento.');
+                    return;
+                  }
+                  if (sexo == 'Hembra' &&
+                      (partos == null ||
+                          partos < 0 ||
+                          (_prodCtrl.text.trim().isNotEmpty &&
+                              (prodInd == null ||
+                                  !prodInd.isFinite ||
+                                  prodInd < 0)))) {
+                    setState(
+                        () => error = 'Revisa la cantidad de partos y litros.');
+                    return;
+                  }
                   Navigator.of(context).pop(
                     _AnimalFormResult(
                       codigo: _codigoCtrl.text,
                       nombre: _nombreCtrl.text,
                       raza: _raza,
-                      estado: _estado,
-                      edadMeses: int.tryParse(_edadMesesCtrl.text) ?? 24,
-                      partos: int.tryParse(_partosCtrl.text) ?? 0,
-                      produccionIndividual: prodInd,
+                      estado: sexo == 'Macho'
+                          ? EstadoProductivoAnimal.macho
+                          : _estado,
+                      fecha: fecha,
+                      sexo: sexo,
+                      edadMeses: edad ?? 0,
+                      partos: sexo == 'Macho' ? 0 : partos!,
+                      produccionIndividual: sexo == 'Macho' ? null : prodInd,
                       notas: _notasCtrl.text,
                     ),
                   );
@@ -542,11 +1082,11 @@ class _EventoSanitarioModalFormState extends State<_EventoSanitarioModalForm> {
           children: [
             Text(
               'Evento sanitario · ${widget.animal.nombre} (${widget.animal.codigoIdentificacion})',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),
@@ -599,5 +1139,40 @@ class _EventoSanitarioModalFormState extends State<_EventoSanitarioModalForm> {
         ),
       ),
     );
+  }
+}
+
+Future<void> abrirNuevoAnimal(
+  BuildContext context,
+  String productorId,
+) async {
+  final res = await showModalBottomSheet<_AnimalFormResult>(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (_) => _AnimalModalForm(productorId),
+  );
+
+  if (res != null && context.mounted) {
+    context.read<GestionGanaderaBloc>().add(
+          RegistrarAnimalEvent(
+            productorId: productorId,
+            codigoIdentificacion: res.codigo,
+            nombre: res.nombre,
+            raza: res.raza,
+            sexo: res.sexo,
+            nacimientoExacto: res.fecha != null,
+            fechaNacimientoUtc: res.fecha?.toUtc() ??
+                DateTime.now()
+                    .toUtc()
+                    .subtract(Duration(days: res.edadMeses * 30)),
+            estadoProductivo: res.estado,
+            produccionIndividualLitros: res.produccionIndividual,
+            totalPartos: res.partos,
+            notas: res.notas,
+          ),
+        );
   }
 }

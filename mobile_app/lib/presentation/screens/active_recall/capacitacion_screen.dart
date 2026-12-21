@@ -32,7 +32,7 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Verificación Operativa de Calidad'),
+        title: const Text('Práctica sin internet'),
         actions: [
           IconButton(
             tooltip: 'Reiniciar verificación',
@@ -70,26 +70,27 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: LactoColors.verdeSuave,
+                    color: context.tono(LactoColors.verdeSuave),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: LactoColors.verdePrincipal),
+                    border: Border.all(
+                        color: context.tono(LactoColors.verdePrincipal)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_circle_outline,
                         size: 18,
-                        color: LactoColors.verdeProfundo,
+                        color: context.tono(LactoColors.verdeProfundo),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           state.ultimoMensajeGuardado!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: LactoColors.verdeProfundo,
+                            color: context.tono(LactoColors.verdeProfundo),
                           ),
                         ),
                       ),
@@ -116,13 +117,13 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
                 ),
               if (state.historialReciente.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                const Text(
-                  'Historial reciente de ejercicios (SQLite)',
+                Text(
+                  'Últimos ejercicios',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
+                    color: context.tono(LactoColors.textoPrincipal),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -131,9 +132,10 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: LactoColors.superficie,
+                          color: context.tono(LactoColors.superficie),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: LactoColors.borde),
+                          border: Border.all(
+                              color: context.tono(LactoColors.borde)),
                         ),
                         child: Row(
                           children: [
@@ -143,11 +145,12 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
                                 children: [
                                   Text(
                                     '${h.categoria} · ${DateFormat('dd/MM HH:mm').format(h.fechaUtc.toLocal())}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTheme.fontFamily,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: LactoColors.textoSecundario,
+                                      color: context
+                                          .tono(LactoColors.textoSecundario),
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -155,10 +158,11 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
                                     h.respuestaUsuario,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTheme.fontFamily,
                                       fontSize: 13,
-                                      color: LactoColors.textoPrincipal,
+                                      color: context
+                                          .tono(LactoColors.textoPrincipal),
                                     ),
                                   ),
                                 ],
@@ -171,16 +175,17 @@ class _CapacitacionScreenState extends State<CapacitacionScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: LactoColors.verdeSuave,
+                                color: context.tono(LactoColors.verdeSuave),
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Text(
                                 h.autoevaluacion,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: LactoColors.verdeProfundo,
+                                  color:
+                                      context.tono(LactoColors.verdeProfundo),
                                 ),
                               ),
                             ),
@@ -215,9 +220,9 @@ class _SituacionOperativaCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LactoColors.superficie,
+        color: context.tono(LactoColors.superficie),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LactoColors.borde),
+        border: Border.all(color: context.tono(LactoColors.borde)),
         boxShadow: LactoShadows.card,
       ),
       child: Column(
@@ -230,21 +235,23 @@ class _SituacionOperativaCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                   decoration: BoxDecoration(
-                    color: LactoColors.azulSuave,
+                    color: context.tono(LactoColors.azulSuave),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: LactoColors.azulInformativo.withValues(alpha: 0.25),
+                      color: context
+                          .tono(LactoColors.azulInformativo)
+                          .withValues(alpha: 0.25),
                     ),
                   ),
                   child: Text(
                     tarjeta.categoria,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.azulInformativo,
+                      color: context.tono(LactoColors.azulInformativo),
                     ),
                   ),
                 ),
@@ -252,11 +259,11 @@ class _SituacionOperativaCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Caso ${state.indiceActual + 1}/${state.tarjetas.length}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: LactoColors.textoSecundario,
+                  color: context.tono(LactoColors.textoSecundario),
                 ),
               ),
             ],
@@ -267,38 +274,38 @@ class _SituacionOperativaCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (state.indiceActual + 1) / state.tarjetas.length,
               minHeight: 5,
-              backgroundColor: LactoColors.fondo,
-              color: LactoColors.verdeProfundo,
+              backgroundColor: context.tono(LactoColors.fondo),
+              color: context.tono(LactoColors.verdeProfundo),
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Situación operativa de recepción',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: LactoColors.textoSecundario,
+              color: context.tono(LactoColors.textoSecundario),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             tarjeta.pregunta,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 16,
               fontWeight: FontWeight.w700,
               height: 1.35,
-              color: LactoColors.textoPrincipal,
+              color: context.tono(LactoColors.textoPrincipal),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'Dominio: ${tarjeta.nivelDominio}/5 · Repasos: ${tarjeta.vecesRepasada}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
-              color: LactoColors.textoSecundario,
+              color: context.tono(LactoColors.textoSecundario),
             ),
           ),
           const SizedBox(height: 14),
@@ -308,30 +315,33 @@ class _SituacionOperativaCard extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: LactoColors.azulSuave.withValues(alpha: 0.65),
+                color:
+                    context.tono(LactoColors.azulSuave).withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: LactoColors.azulInformativo.withValues(alpha: 0.22),
+                  color: context
+                      .tono(LactoColors.azulInformativo)
+                      .withValues(alpha: 0.22),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.lock_outline_rounded,
                     size: 14,
-                    color: LactoColors.azulInformativo,
+                    color: context.tono(LactoColors.azulInformativo),
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Criterio oculto · Escribe tu respuesta para contrastar',
+                      'Escribe tu respuesta y luego mira la solución',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: LactoColors.azulInformativo,
+                        color: context.tono(LactoColors.azulInformativo),
                       ),
                     ),
                   ),
@@ -344,25 +354,25 @@ class _SituacionOperativaCard extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: LactoColors.advertenciaSuave,
+                  color: context.tono(LactoColors.advertenciaSuave),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.lightbulb_outline_rounded,
                       size: 18,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         tarjeta.pista,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 13,
-                          color: LactoColors.textoPrincipal,
+                          color: context.tono(LactoColors.textoPrincipal),
                         ),
                       ),
                     ),
@@ -383,10 +393,10 @@ class _SituacionOperativaCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 state.errorMessage!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12,
-                  color: LactoColors.error,
+                  color: context.tono(LactoColors.error),
                 ),
               ),
             ],
@@ -413,7 +423,7 @@ class _SituacionOperativaCard extends StatelessWidget {
                     ? () => bloc.add(const RevelarRespuestaRecallEvent())
                     : null,
                 icon: const Icon(Icons.visibility_outlined, size: 18),
-                label: const Text('Revelar criterio de referencia'),
+                label: const Text('Ver solución'),
               ),
             ),
           ] else ...[
@@ -421,29 +431,29 @@ class _SituacionOperativaCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: LactoColors.fondo,
+                color: context.tono(LactoColors.fondo),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: LactoColors.borde),
+                border: Border.all(color: context.tono(LactoColors.borde)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Tu respuesta registrada',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.textoSecundario,
+                      color: context.tono(LactoColors.textoSecundario),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     state.respuestaUsuario,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 14,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                   ),
                 ],
@@ -454,19 +464,20 @@ class _SituacionOperativaCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: LactoColors.verdeSuave,
+                color: context.tono(LactoColors.verdeSuave),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: LactoColors.verdePrincipal),
+                border:
+                    Border.all(color: context.tono(LactoColors.verdePrincipal)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.verified_outlined,
                         size: 17,
-                        color: LactoColors.verdeProfundo,
+                        color: context.tono(LactoColors.verdeProfundo),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -474,11 +485,11 @@ class _SituacionOperativaCard extends StatelessWidget {
                           tarjeta.esEjemploDemostracion
                               ? 'Criterio de referencia (ejemplo configurable)'
                               : 'Criterio de referencia',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: LactoColors.verdeProfundo,
+                            color: context.tono(LactoColors.verdeProfundo),
                           ),
                         ),
                       ),
@@ -487,43 +498,43 @@ class _SituacionOperativaCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     tarjeta.respuestaOficial,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     tarjeta.explicacionCampo,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 13,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Nota técnica: ${tarjeta.fuente}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 11,
                       fontStyle: FontStyle.italic,
-                      color: LactoColors.textoSecundario,
+                      color: context.tono(LactoColors.textoSecundario),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Autoevaluación del ejercicio',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 10),
@@ -538,8 +549,8 @@ class _SituacionOperativaCard extends StatelessWidget {
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: LactoColors.error,
-                      side: const BorderSide(color: LactoColors.error),
+                      foregroundColor: context.tono(LactoColors.error),
+                      side: BorderSide(color: context.tono(LactoColors.error)),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 4,
                         vertical: 12,
@@ -561,8 +572,8 @@ class _SituacionOperativaCard extends StatelessWidget {
                       ),
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: LactoColors.advertencia,
-                      foregroundColor: LactoColors.textoPrincipal,
+                      backgroundColor: context.tono(LactoColors.advertencia),
+                      foregroundColor: context.tono(LactoColors.textoPrincipal),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 4,
                         vertical: 12,
@@ -584,8 +595,8 @@ class _SituacionOperativaCard extends StatelessWidget {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: LactoColors.verdePrincipal,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tono(LactoColors.verdePrincipal),
+                      foregroundColor: context.tono(Colors.white),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 4,
                         vertical: 12,
@@ -622,32 +633,32 @@ class _ResumenCompletadoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: LactoColors.superficie,
+        color: context.tono(LactoColors.superficie),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LactoColors.borde),
+        border: Border.all(color: context.tono(LactoColors.borde)),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: LactoColors.verdeSuave,
+            decoration: BoxDecoration(
+              color: context.tono(LactoColors.verdeSuave),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.verified_rounded,
               size: 36,
-              color: LactoColors.verdeProfundo,
+              color: context.tono(LactoColors.verdeProfundo),
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Verificación completada',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: LactoColors.textoPrincipal,
+              color: context.tono(LactoColors.textoPrincipal),
             ),
           ),
           const SizedBox(height: 6),
@@ -655,10 +666,10 @@ class _ResumenCompletadoCard extends StatelessWidget {
             'Completaste ${state.repasadasEnSesion} ejercicios en esta sesión '
             '(${state.olvidadasEnSesion} marcados para reforzar). Dominio general: $pct %.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 13,
-              color: LactoColors.textoSecundario,
+              color: context.tono(LactoColors.textoSecundario),
             ),
           ),
           const SizedBox(height: 16),
@@ -667,7 +678,7 @@ class _ResumenCompletadoCard extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: onReiniciar,
               icon: const Icon(Icons.replay_rounded),
-              label: const Text('Realizar nueva verificación'),
+              label: const Text('Practicar de nuevo'),
             ),
           ),
         ],

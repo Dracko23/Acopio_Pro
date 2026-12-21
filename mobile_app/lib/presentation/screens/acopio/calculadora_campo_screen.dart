@@ -1,11 +1,12 @@
+import 'package:lactoruta_tarija/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/usecases/calculadora/calculadora_campo_usecase.dart';
 
 class CalculadoraCampoScreen extends StatefulWidget {
-  const CalculadoraCampoScreen({super.key, this.precioReferencia = 3.8});
+  const CalculadoraCampoScreen({super.key, this.precioReferencia});
 
-  final double precioReferencia;
+  final double? precioReferencia;
 
   @override
   State<CalculadoraCampoScreen> createState() => _CalculadoraCampoScreenState();
@@ -29,8 +30,8 @@ class _CalculadoraCampoScreenState extends State<CalculadoraCampoScreen>
   @override
   void initState() {
     super.initState();
-    _precio.text = widget.precioReferencia.toStringAsFixed(2);
-    _precioLeche.text = widget.precioReferencia.toStringAsFixed(2);
+    _precio.text = widget.precioReferencia?.toStringAsFixed(2) ?? '';
+    _precioLeche.text = widget.precioReferencia?.toStringAsFixed(2) ?? '';
   }
 
   @override
@@ -71,11 +72,12 @@ class _CalculadoraCampoScreenState extends State<CalculadoraCampoScreen>
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: const Color(0xFF17324A),
+          color: LactoColors.azulTinta,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(titulo, style: const TextStyle(color: Color(0xFFD7E2E8))),
+          Text(titulo,
+              style: const TextStyle(color: LactoColors.textoSobreOscuroSuave)),
           const SizedBox(height: 4),
           Text(valor,
               style: const TextStyle(
@@ -84,17 +86,19 @@ class _CalculadoraCampoScreenState extends State<CalculadoraCampoScreen>
                   fontWeight: FontWeight.w800)),
           if (detalle != null) ...[
             const SizedBox(height: 4),
-            Text(detalle, style: const TextStyle(color: Color(0xFFD7E2E8))),
+            Text(detalle,
+                style:
+                    const TextStyle(color: LactoColors.textoSobreOscuroSuave)),
           ],
         ]),
       );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F8F6),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Column(children: [
           Material(
-            color: Colors.white,
+            color: context.tono(Colors.white),
             child: TabBar(
               controller: _tabs,
               isScrollable: true,

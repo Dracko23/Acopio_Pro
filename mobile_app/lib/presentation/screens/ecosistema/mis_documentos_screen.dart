@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ecosistema_rural_models.dart';
 import '../../../domain/usecases/asistente/asistente_rural_usecase.dart';
-import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/ecosistema/ecosistema_rural_bloc.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
@@ -43,20 +42,20 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
 
   (Color bg, Color fg) _coloresEstado(EstadoDocumentoPredio e) => switch (e) {
         EstadoDocumentoPredio.vigente => (
-            LactoColors.verdeSuave,
-            LactoColors.verdeFuncional,
+            context.tono(LactoColors.verdeSuave),
+            context.tono(LactoColors.verdeFuncional),
           ),
         EstadoDocumentoPredio.porVencer => (
-            LactoColors.maizSuave,
-            LactoColors.maizTexto,
+            context.tono(LactoColors.maizSuave),
+            context.tono(LactoColors.maizTexto),
           ),
         EstadoDocumentoPredio.vencido => (
-            LactoColors.rojoSuave,
-            LactoColors.rojoAlerta,
+            context.tono(LactoColors.rojoSuave),
+            context.tono(LactoColors.rojoAlerta),
           ),
         EstadoDocumentoPredio.enTramite => (
-            LactoColors.azulTintaSuave,
-            LactoColors.azulTinta,
+            context.tono(LactoColors.azulTintaSuave),
+            context.tono(LactoColors.azulTinta),
           ),
       };
 
@@ -70,13 +69,9 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
       builder: (context, ecoState) {
         return BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
           builder: (context, gState) {
-            final acopioState = context.watch<AcopioBloc>().state;
-            final productorId = gState.productorActivoId ??
-                (acopioState.productores.isNotEmpty
-                    ? acopioState.productores.first.id
-                    : '');
+            final productorId = gState.productorActivoId ?? '';
             return Scaffold(
-              backgroundColor: LactoColors.fondo,
+              backgroundColor: context.tono(LactoColors.fondo),
               floatingActionButton: FloatingActionButton.extended(
                 key: const Key('btn_nuevo_documento_normativo'),
                 heroTag: 'fab_documentos_v4',
@@ -111,7 +106,7 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12,
                             height: 1.35,
-                            color: Color(0xFFE7DFCF),
+                            color: LactoColors.textoSobreOscuroSuave,
                           ),
                         ),
                       ],
@@ -123,18 +118,18 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: LactoDecor.banner(
-                      fondo: LactoColors.maizSuave,
-                      acento: LactoColors.maizTexto,
+                      fondo: context.tono(LactoColors.maizSuave),
+                      acento: context.tono(LactoColors.maizTexto),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.gavel_outlined,
                           size: 18,
-                          color: LactoColors.maizTexto,
+                          color: context.tono(LactoColors.maizTexto),
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Módulo informativo y organizador personal. No emite certificados oficiales ni sustituye trámites ante SENASAG o INRA. El Proyecto de Ley N.º 267 «Mi Bolivia Lechera» figura remitido al Órgano Ejecutivo en dic. 2026 (no se declara vigente hasta promulgación oficial).',
@@ -142,7 +137,7 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 11.5,
                               height: 1.35,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                         ),
@@ -154,11 +149,11 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                   // Carpeta personal de documentos registrados
                   Text(
                     'Mi carpeta de documentos (${ecoState.documentos.length})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.azulTinta,
+                      color: context.tono(LactoColors.azulTinta),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -166,13 +161,13 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                   if (ecoState.documentos.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(14),
-                      decoration: LactoDecor.card(),
-                      child: const Text(
+                      decoration: LactoDecor.card(context),
+                      child: Text(
                         'Aún no guardaste respaldos de tus documentos. Usa "Guardar documento" para registrar RUNSA, certificados de vacunación o tenencia agraria.',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 13,
-                          color: LactoColors.grisNeutro,
+                          color: context.tono(LactoColors.grisNeutro),
                         ),
                       ),
                     )
@@ -185,13 +180,13 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                   const SizedBox(height: 16),
 
                   // Asistente normativo por tipo de actividad
-                  const Text(
+                  Text(
                     'Asistente de requisitos por actividad (Bolivia)',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: LactoColors.azulTinta,
+                      color: context.tono(LactoColors.azulTinta),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -215,58 +210,58 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(14),
-                      decoration: LactoDecor.card(),
+                      decoration: LactoDecor.card(context),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             req.documentoRequerido,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.azulTinta,
+                              color: context.tono(LactoColors.azulTinta),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '${req.autoridadCompetente} · ${req.fundamentoNormativo}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: LactoColors.terracota,
+                              color: context.tono(LactoColors.terracota),
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             req.requisitosClave,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12.5,
                               height: 1.38,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                           if (req.notaAclaratoria.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             Text(
                               req.notaAclaratoria,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 11.5,
                                 fontStyle: FontStyle.italic,
-                                color: LactoColors.grisNeutro,
+                                color: context.tono(LactoColors.grisNeutro),
                               ),
                             ),
                           ],
                           const SizedBox(height: 6),
                           Text(
                             'Consulta: ${req.fechaConsulta} · Fuente oficial: ${req.enlaceOficial}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 10.5,
-                              color: LactoColors.piedra,
+                              color: context.tono(LactoColors.piedra),
                             ),
                           ),
                         ],
@@ -290,11 +285,12 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
       key: Key('doc_card_${doc.id}'),
       padding: const EdgeInsets.all(14),
       decoration: LactoDecor.card(
+        context,
         borderColor: estado == EstadoDocumentoPredio.vencido
-            ? LactoColors.rojoAlerta.withValues(alpha: 0.5)
+            ? context.tono(LactoColors.rojoAlerta).withValues(alpha: 0.5)
             : estado == EstadoDocumentoPredio.porVencer
                 ? LactoColors.maiz
-                : LactoColors.borde,
+                : context.tono(LactoColors.borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,11 +301,11 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
               Expanded(
                 child: Text(
                   doc.tipoDocumento,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
+                    color: context.tono(LactoColors.textoPrincipal),
                   ),
                 ),
               ),
@@ -335,31 +331,31 @@ class _MisDocumentosScreenState extends State<MisDocumentosScreen> {
           const SizedBox(height: 4),
           Text(
             'Ref: ${doc.codigoReferencia} · ${doc.autoridad}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: LactoColors.azulTinta,
+              color: context.tono(LactoColors.azulTinta),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Emisión: ${DateFormat('dd/MM/yyyy').format(doc.fechaEmisionUtc.toLocal())}'
             '${doc.fechaVencimientoUtc != null ? ' · Vence: ${DateFormat('dd/MM/yyyy').format(doc.fechaVencimientoUtc!.toLocal())}' : ' · Sin fecha de vencimiento'}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11.5,
-              color: LactoColors.grisNeutro,
+              color: context.tono(LactoColors.grisNeutro),
             ),
           ),
           if (doc.observaciones.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               doc.observaciones,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,
-                color: LactoColors.piedra,
+                color: context.tono(LactoColors.piedra),
               ),
             ),
           ],
@@ -421,13 +417,13 @@ class _NuevoDocumentoSheetState extends State<_NuevoDocumentoSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Guardar respaldo documental personal',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),
@@ -470,8 +466,8 @@ class _NuevoDocumentoSheetState extends State<_NuevoDocumentoSheet> {
                     decoration: const InputDecoration(labelText: 'Estado'),
                     items: EstadoDocumentoPredio.values
                         .map(
-                          (e) =>
-                              DropdownMenuItem(value: e, child: Text(e.etiqueta)),
+                          (e) => DropdownMenuItem(
+                              value: e, child: Text(e.etiqueta)),
                         )
                         .toList(),
                     onChanged: (v) {
@@ -521,9 +517,8 @@ class _NuevoDocumentoSheetState extends State<_NuevoDocumentoSheet> {
                           autoridad: _autoridad,
                           estadoDeclarado: _estado,
                           fechaEmisionUtc: ahora,
-                          fechaVencimientoUtc: dias > 0
-                              ? ahora.add(Duration(days: dias))
-                              : null,
+                          fechaVencimientoUtc:
+                              dias > 0 ? ahora.add(Duration(days: dias)) : null,
                           observaciones: _obsCtrl.text,
                         ),
                       );

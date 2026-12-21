@@ -43,7 +43,8 @@ class AsistenteRuralScreen extends StatelessWidget {
           builder: (context, gState) {
             return BlocBuilder<AcopioBloc, AcopioState>(
               builder: (context, aState) {
-                final municipio = ecoState.recursoActual?.municipio ?? 'San Lorenzo';
+                final municipio =
+                    ecoState.recursoActual?.municipio ?? 'San Lorenzo';
                 final recomendaciones =
                     AsistenteRuralUseCase.generarRecomendaciones(
                   resumen: gState.resumenProductor,
@@ -77,12 +78,12 @@ class AsistenteRuralScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Orientación explicable en 3 niveles basada en tus registros reales del predio, conocimiento comunitario moderado y analítica opcional.',
+                            'Revisa tus registros y las prácticas compartidas por tu comunidad.',
                             style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12,
                               height: 1.35,
-                              color: Color(0xFFE7DFCF),
+                              color: LactoColors.textoSobreOscuroSuave,
                             ),
                           ),
                         ],
@@ -94,18 +95,18 @@ class AsistenteRuralScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: LactoDecor.banner(
-                        fondo: LactoColors.maizSuave,
-                        acento: LactoColors.maizTexto,
+                        fondo: context.tono(LactoColors.maizSuave),
+                        acento: context.tono(LactoColors.maizTexto),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.health_and_safety_outlined,
                             size: 18,
-                            color: LactoColors.maizTexto,
+                            color: context.tono(LactoColors.maizTexto),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               AsistenteRuralUseCase.avisoEticoAsistente,
@@ -113,7 +114,7 @@ class AsistenteRuralScreen extends StatelessWidget {
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 12,
                                 height: 1.35,
-                                color: LactoColors.textoPrincipal,
+                                color: context.tono(LactoColors.textoPrincipal),
                               ),
                             ),
                           ),
@@ -124,13 +125,13 @@ class AsistenteRuralScreen extends StatelessWidget {
 
                     // Control explícito de privacidad Opt-in / Opt-out para Nivel 3
                     Material(
-                      color: LactoColors.superficie,
+                      color: context.tono(LactoColors.superficie),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(LactoRadius.card),
                         side: BorderSide(
                           color: ecoState.consentimientoAnalitica
-                              ? LactoColors.azulTinta
-                              : LactoColors.borde,
+                              ? context.tono(LactoColors.azulTinta)
+                              : context.tono(LactoColors.borde),
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -141,25 +142,25 @@ class AsistenteRuralScreen extends StatelessWidget {
                           vertical: 4,
                         ),
                         value: ecoState.consentimientoAnalitica,
-                        activeThumbColor: LactoColors.terracota,
+                        activeThumbColor: context.tono(LactoColors.terracota),
                         onChanged: (v) => context
                             .read<EcosistemaRuralBloc>()
                             .add(CambiarConsentimientoAnaliticaEvent(v)),
-                        title: const Text(
+                        title: Text(
                           'Analítica contextual Nivel 3 (Opt-in)',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: LactoColors.textoPrincipal,
+                            color: context.tono(LactoColors.textoPrincipal),
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Actívalo solo si deseas cruzar localmente tu volumen mensual, reserva de forraje y gasto de diésel. Puedes desactivarlo en cualquier momento (Opt-out).',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12,
-                            color: LactoColors.grisNeutro,
+                            color: context.tono(LactoColors.grisNeutro),
                           ),
                         ),
                       ),
@@ -168,11 +169,11 @@ class AsistenteRuralScreen extends StatelessWidget {
 
                     Text(
                       'Recomendaciones activas (${recomendaciones.length})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.azulTinta,
+                        color: context.tono(LactoColors.azulTinta),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -180,19 +181,19 @@ class AsistenteRuralScreen extends StatelessWidget {
                     if (recomendaciones.isEmpty)
                       Container(
                         padding: const EdgeInsets.all(16),
-                        decoration: LactoDecor.card(),
-                        child: const Text(
+                        decoration: LactoDecor.card(context),
+                        child: Text(
                           'Tus indicadores registrados no presentan alertas críticas en este momento. Sigue anotando tus ordeños, gastos y reservas de forraje.',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13,
-                            color: LactoColors.grisNeutro,
+                            color: context.tono(LactoColors.grisNeutro),
                           ),
                         ),
                       )
                     else
                       for (final rec in recomendaciones) ...[
-                        _tarjetaRecomendacion(rec),
+                        _tarjetaRecomendacion(context, rec),
                         const SizedBox(height: 10),
                       ],
                   ],
@@ -205,13 +206,15 @@ class AsistenteRuralScreen extends StatelessWidget {
     );
   }
 
-  Widget _tarjetaRecomendacion(RecomendacionRuralModel rec) {
+  Widget _tarjetaRecomendacion(
+      BuildContext context, RecomendacionRuralModel rec) {
     final (bg, fg) = _coloresNivel(rec.nivel);
 
     return Container(
       key: Key('rec_card_${rec.id}'),
       padding: const EdgeInsets.all(14),
       decoration: LactoDecor.card(
+        context,
         borderColor: rec.esPrioritaria
             ? LactoColors.terracota.withValues(alpha: 0.5)
             : LactoColors.borde,
@@ -230,7 +233,13 @@ class AsistenteRuralScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
-                  rec.nivel.etiqueta,
+                  switch (rec.nivel) {
+                    NivelRecomendacionRural.nivel1Reglas => 'De tus registros',
+                    NivelRecomendacionRural.nivel2Comunidad =>
+                      'De la comunidad',
+                    NivelRecomendacionRural.nivel3Analitica =>
+                      'Según tu actividad'
+                  },
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11,
@@ -302,7 +311,7 @@ class AsistenteRuralScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Fuente: ${rec.fuente} · Confianza: ${rec.nivelConfianza} · ${DateFormat('dd/MM/yyyy').format(rec.fechaActualizacionUtc.toLocal())}',
+                  'Fuente: ${rec.fuente} · ${DateFormat('dd/MM/yyyy').format(rec.fechaActualizacionUtc.toLocal())}',
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11,

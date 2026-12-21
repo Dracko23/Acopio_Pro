@@ -1,3 +1,4 @@
+import '../../widgets/captura_campo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -26,13 +27,19 @@ class PlantaQueseriaScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => const _NuevaElaboracionModal(),
+      builder: (_) => _NuevaElaboracionModal(context
+          .read<GestionGanaderaBloc>()
+          .state
+          .ordenosProductorActivo
+          .where((o) => o.libres > 0)
+          .toList()),
     );
 
     if (res != null && context.mounted) {
       context.read<GestionGanaderaBloc>().add(
             RegistrarElaboracionQueseriaEvent(
               producto: res.producto,
+              origenOrdenoId: res.origen,
               litrosLecheUsados: res.litros,
               cantidadObtenida: res.obtenida,
               costoLecheBs: res.costoLeche,
@@ -75,7 +82,7 @@ class PlantaQueseriaScreen extends StatelessWidget {
         final lotes = state.elaboraciones;
 
         return Scaffold(
-          backgroundColor: LactoColors.fondo,
+          backgroundColor: context.tono(LactoColors.fondo),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('fab_nueva_elaboracion'),
             heroTag: 'fab_queseria',
@@ -86,33 +93,34 @@ class PlantaQueseriaScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              const Text(
+              Text(
                 'Quesería artesanal y derivados',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'Queso criollo, queso fresco, yogurt y dulce de leche: costos reales, mermas e inventario.',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12.5,
-                  color: LactoColors.grisNeutro,
+                  color: context.tono(LactoColors.grisNeutro),
                 ),
               ),
               const SizedBox(height: 12),
               if (lotes.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: LactoDecor.card(),
-                  child: const Text(
+                  decoration: LactoDecor.card(context),
+                  child: Text(
                     'Aún no hay lotes de quesería registrados. Toca «Nuevo lote» para calcular costo unitario y margen real.',
                     style: TextStyle(
-                        fontSize: 13.5, color: LactoColors.grisNeutro),
+                        fontSize: 13.5,
+                        color: context.tono(LactoColors.grisNeutro)),
                   ),
                 )
               else
@@ -128,34 +136,35 @@ class PlantaQueseriaScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          FotoLocal('producto:${e.id}', 'Foto del producto'),
           Row(
             children: [
               Expanded(
                 child: Text(
                   e.producto.etiqueta,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
+                    color: context.tono(LactoColors.textoPrincipal),
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: LactoColors.terracotaSuave,
+                  color: context.tono(LactoColors.terracotaSuave),
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
                   'Stock: ${e.inventarioDisponible.toStringAsFixed(1)} ${e.unidad}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.terracota,
+                    color: context.tono(LactoColors.terracota),
                     fontFeatures: AppTheme.cifras,
                   ),
                 ),
@@ -164,9 +173,9 @@ class PlantaQueseriaScreen extends StatelessWidget {
           ),
           Text(
             '${DateFormat('dd/MM/yyyy').format(e.fechaUtc.toLocal())} · ${e.litrosLecheUsados.toStringAsFixed(1)} L -> ${e.cantidadObtenida.toStringAsFixed(2)} ${e.unidad} (merma ${e.mermasCantidad.toStringAsFixed(1)} ${e.unidad})',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: LactoColors.grisNeutro,
+              color: context.tono(LactoColors.grisNeutro),
               fontFeatures: AppTheme.cifras,
             ),
           ),
@@ -211,8 +220,8 @@ class PlantaQueseriaScreen extends StatelessWidget {
                 'Margen por unidad',
                 'Bs ${e.margenUnitarioBs.toStringAsFixed(2)}/${e.unidad}',
                 color: e.margenUnitarioBs >= 0
-                    ? LactoColors.verdeFuncional
-                    : LactoColors.rojoAlerta,
+                    ? context.tono(LactoColors.verdeFuncional)
+                    : context.tono(LactoColors.rojoAlerta),
               ),
             ),
             SizedBox(
@@ -221,8 +230,8 @@ class PlantaQueseriaScreen extends StatelessWidget {
                 'Resultado del lote',
                 'Bs ${e.resultadoLoteBs.toStringAsFixed(2)}',
                 color: e.resultadoLoteBs >= 0
-                    ? LactoColors.verdeFuncional
-                    : LactoColors.rojoAlerta,
+                    ? context.tono(LactoColors.verdeFuncional)
+                    : context.tono(LactoColors.rojoAlerta),
               ),
             ),
           ]),
@@ -331,6 +340,7 @@ class PlantaQueseriaScreen extends StatelessWidget {
 class _ElaboracionFormResult {
   const _ElaboracionFormResult({
     required this.producto,
+    this.origen,
     required this.litros,
     required this.rendimiento,
     required this.obtenida,
@@ -346,6 +356,7 @@ class _ElaboracionFormResult {
   });
 
   final TipoDerivadoLacteo producto;
+  final String? origen;
   final double litros;
   final double rendimiento;
   final double obtenida;
@@ -361,7 +372,8 @@ class _ElaboracionFormResult {
 }
 
 class _NuevaElaboracionModal extends StatefulWidget {
-  const _NuevaElaboracionModal();
+  const _NuevaElaboracionModal(this.ordenos);
+  final List<RegistroOrdenoModel> ordenos;
 
   @override
   State<_NuevaElaboracionModal> createState() => _NuevaElaboracionModalState();
@@ -369,17 +381,18 @@ class _NuevaElaboracionModal extends StatefulWidget {
 
 class _NuevaElaboracionModalState extends State<_NuevaElaboracionModal> {
   TipoDerivadoLacteo _producto = TipoDerivadoLacteo.quesoCriollo;
-  final _litrosCtrl = TextEditingController(text: '90');
+  String? _origen;
+  final _litrosCtrl = TextEditingController();
   late final TextEditingController _rendCtrl;
-  final _obtenidaCtrl = TextEditingController(text: '10.0');
-  final _mermasCtrl = TextEditingController(text: '0.3');
-  final _costoLecheCtrl = TextEditingController(text: '342');
-  final _cuajoCtrl = TextEditingController(text: '15');
-  final _salCtrl = TextEditingController(text: '12');
-  final _envasesCtrl = TextEditingController(text: '14');
-  final _manoObraCtrl = TextEditingController(text: '45');
-  final _energiaCtrl = TextEditingController(text: '20');
-  final _precioVentaCtrl = TextEditingController(text: '44');
+  final _obtenidaCtrl = TextEditingController();
+  final _mermasCtrl = TextEditingController();
+  final _costoLecheCtrl = TextEditingController();
+  final _cuajoCtrl = TextEditingController();
+  final _salCtrl = TextEditingController();
+  final _envasesCtrl = TextEditingController();
+  final _manoObraCtrl = TextEditingController();
+  final _energiaCtrl = TextEditingController();
+  final _precioVentaCtrl = TextEditingController();
   final _notasCtrl = TextEditingController();
 
   @override
@@ -441,13 +454,34 @@ class _NuevaElaboracionModalState extends State<_NuevaElaboracionModal> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Los rendimientos (L/unidad) son configurables según tu medición real de taller.',
-              style: TextStyle(fontSize: 12, color: LactoColors.grisNeutro),
+              style: TextStyle(
+                  fontSize: 12, color: context.tono(LactoColors.grisNeutro)),
             ),
             const SizedBox(height: 12),
             const _FormSectionTitle('1', 'Leche y rendimiento'),
             const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: '',
+                decoration:
+                    const InputDecoration(labelText: 'Origen de la leche'),
+                items: [
+                  const DropdownMenuItem(
+                      value: '', child: Text('Compra externa')),
+                  for (final o in widget.ordenos)
+                    DropdownMenuItem(
+                        value: o.id,
+                        child: Text(
+                            '${DateFormat('dd/MM HH:mm').format(o.fechaUtc.toLocal())} · ${o.libres} L libres'))
+                ],
+                onChanged: (id) {
+                  final o = widget.ordenos.where((o) => o.id == id).firstOrNull;
+                  _origen = o?.id;
+                  _litrosCtrl.text = o?.libres.toString() ?? '';
+                }),
+            const SizedBox(height: 12),
             DropdownButtonFormField<TipoDerivadoLacteo>(
               isExpanded: true,
               initialValue: _producto,
@@ -623,6 +657,7 @@ class _NuevaElaboracionModalState extends State<_NuevaElaboracionModal> {
                   Navigator.of(context).pop(
                     _ElaboracionFormResult(
                       producto: _producto,
+                      origen: _origen,
                       litros: _p(_litrosCtrl),
                       rendimiento: _p(_rendCtrl),
                       obtenida: _p(_obtenidaCtrl),
@@ -705,10 +740,11 @@ class _FormSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
         CircleAvatar(
           radius: 13,
-          backgroundColor: const Color(0xFFEAF1EC),
+          backgroundColor: context.tono(LactoColors.azulTintaSuave),
           child: Text(number,
-              style: const TextStyle(
-                  color: Color(0xFF17324A), fontWeight: FontWeight.w800)),
+              style: TextStyle(
+                  color: context.tono(LactoColors.azulTinta),
+                  fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: 9),
         Text(title,

@@ -22,18 +22,21 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     required EliminarEntregaUseCase eliminarEntrega,
     required RegistrarControlCalidadUseCase registrarControlCalidad,
     required GestionarProductoresUseCase gestionarProductores,
+    CrearJornadaUseCase? crearJornada,
   })  : _obtenerEntregas = obtenerEntregas,
         _registrarEntrega = registrarEntrega,
         _actualizarEntrega = actualizarEntrega,
         _eliminarEntrega = eliminarEntrega,
         _registrarControlCalidad = registrarControlCalidad,
         _gestionarProductores = gestionarProductores,
+        _crearJornada = crearJornada,
         super(const AcopioState()) {
     on<CargarAcopioEvent>(_onCargar);
     on<BuscarEntregasEvent>(_onBuscar);
     on<BuscarProductoresEvent>(_onBuscarProductores);
     on<CambiarFiltroAcopioEvent>(_onCambiarFiltro);
     on<CambiarFiltroFechaEvent>(_onCambiarFiltroFecha);
+    on<CrearJornadaEvent>(_onCrearJornada);
     on<CrearEntregaEvent>(_onCrearEntrega);
     on<ActualizarEntregaEvent>(_onActualizarEntrega);
     on<RegistrarControlCalidadEvent>(_onRegistrarControlCalidad);
@@ -48,6 +51,7 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
   final EliminarEntregaUseCase _eliminarEntrega;
   final RegistrarControlCalidadUseCase _registrarControlCalidad;
   final GestionarProductoresUseCase _gestionarProductores;
+  final CrearJornadaUseCase? _crearJornada;
 
   Future<void> _onCargar(
     CargarAcopioEvent event,
@@ -101,6 +105,54 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
     emit(state.copyWith(filtroFecha: event.filtroFecha));
   }
 
+  Future<void> _onCrearJornada(
+    CrearJornadaEvent event,
+    Emitter<AcopioState> emit,
+  ) async {
+    emit(state.copyWith(
+      status: AcopioStatus.guardando,
+      clearError: true,
+      clearSuccess: true,
+    ));
+    try {
+      final crear = _crearJornada;
+      if (crear == null) {
+        throw StateError('La creación de jornadas no está disponible.');
+      }
+      await crear(
+        rutaAcopioId: event.rutaAcopioId,
+        recolectorId: event.recolectorId,
+        fechaJornada: event.fechaJornada,
+        turno: event.turno,
+      );
+      final snapshot = await _obtenerEntregas();
+      if (isClosed) return;
+      emit(state.copyWith(
+        status: AcopioStatus.cargado,
+        entregas: snapshot.entregas,
+        centros: snapshot.centros,
+        rutas: snapshot.rutas,
+        jornadas: snapshot.jornadas,
+        productores: snapshot.productores,
+        recolectores: snapshot.recolectores,
+        successMessage: 'Jornada abierta y guardada en este equipo.',
+        clearError: true,
+      ));
+    } on DomainValidationException catch (error) {
+      emit(state.copyWith(
+          status: AcopioStatus.error, errorMessage: error.message));
+    } on ArgumentError catch (error) {
+      emit(state.copyWith(
+          status: AcopioStatus.error,
+          errorMessage:
+              error.message?.toString() ?? 'Revisa los datos de la jornada.'));
+    } catch (_) {
+      emit(state.copyWith(
+          status: AcopioStatus.error,
+          errorMessage: 'No se pudo crear la jornada. Intenta de nuevo.'));
+    }
+  }
+
   Future<void> _onCrearEntrega(
     CrearEntregaEvent event,
     Emitter<AcopioState> emit,
@@ -117,6 +169,9 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
           productorId: event.productorId,
           recolectorId: event.recolectorId,
           codigoLoteTrazabilidad: event.codigoLoteTrazabilidad,
+          origenOrdenoId: event.origenOrdenoId,
+          declaracionId: event.declaracionId,
+          litrosRechazados: event.litrosRechazados,
           cantidadLitros: event.cantidadLitros,
           tipoEnvase: event.tipoEnvase,
           estadoOperativo: event.estadoOperativo,
@@ -132,8 +187,7 @@ class AcopioBloc extends Bloc<AcopioEvent, AcopioState> {
       emit(state.copyWith(
         status: AcopioStatus.cargado,
         entregas: entregas,
-        successMessage:
-            'Entrega ${event.codigoLoteTrazabilidad} guardada en SQLite (PENDIENTE).',
+        successMessage: 'Entrega guardada en este dispositivo.',
         clearError: true,
       ));
     } on DomainValidationException catch (e) {

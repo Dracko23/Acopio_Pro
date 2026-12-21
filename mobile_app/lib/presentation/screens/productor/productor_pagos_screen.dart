@@ -1,7 +1,10 @@
+import '../../widgets/captura_campo.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/borrador_campo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:uuid/uuid.dart';
+import '../../../domain/models/entrega_con_calidad.dart';
+import '../../../domain/models/declaracion_entrega_model.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ganaderia_models.dart';
@@ -16,32 +19,29 @@ class ProductorPagosScreen extends StatelessWidget {
   Future<void> _abrirNuevaLiquidacion(
     BuildContext context,
     String productorId,
-    List<CatalogoCompradorModel> compradores,
   ) async {
-    if (compradores.isEmpty) return;
-    final res = await showModalBottomSheet<_LiquidacionFormResult>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _NuevaLiquidacionModal(compradores: compradores),
-    );
-
-    if (res != null && context.mounted) {
-      context.read<GestionGanaderaBloc>().add(
-            CrearLiquidacionEntregaEvent(
-              entregaId: const Uuid().v4(),
-              productorId: productorId,
-              compradorId: res.compradorId,
-              fechaEntregaUtc: DateTime.now().toUtc(),
-              litros: res.litros,
-              precioPactadoBs: res.precio,
-              descuentosBs: res.descuentos,
-              observaciones: res.observaciones,
-            ),
-          );
+    final g = context.read<GestionGanaderaBloc>();
+    final pendientes = context
+        .read<AcopioBloc>()
+        .state
+        .entregas
+        .where((e) =>
+            e.productorId == productorId &&
+            e.litrosAceptados > 0 &&
+            !g.state.liquidaciones.any((l) => l.entregaId == e.id))
+        .toList();
+    if (pendientes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Sin recepciones aceptadas por liquidar.')));
+      return;
     }
+    final event = await showModalBottomSheet<CrearLiquidacionEntregaEvent>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (_) => _Liquidar(pendientes, g.state.declaracionesEntrega));
+    if (event != null && context.mounted) g.add(event);
   }
 
   Future<void> _abrirRegistrarPago(
@@ -73,16 +73,12 @@ class ProductorPagosScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
       builder: (context, state) {
-        final acopioState = context.watch<AcopioBloc>().state;
-        final productorId = state.productorActivoId ??
-            (acopioState.productores.isNotEmpty
-                ? acopioState.productores.first.id
-                : '');
+        final productorId = state.productorActivoId ?? '';
         final liquidaciones = state.liquidacionesProductorActivo;
         final res = state.resumenProductor;
 
         return Scaffold(
-          backgroundColor: LactoColors.fondo,
+          backgroundColor: context.tono(LactoColors.fondo),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('fab_nueva_liquidacion'),
             heroTag: 'fab_pagos',
@@ -91,91 +87,155 @@ class ProductorPagosScreen extends StatelessWidget {
                 : () => _abrirNuevaLiquidacion(
                       context,
                       productorId,
-                      state.compradores,
                     ),
             icon: const Icon(Icons.add),
-            label: const Text('Registrar entrega'),
+            label: const Text('Liquidar recepción'),
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              const Text(
+              Text(
                 'Entregas y cuentas por cobrar',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 '¿Cuánto me deben y desde cuándo? Nunca mezclamos dinero estimado con dinero pagado.',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12.5,
-                  color: LactoColors.grisNeutro,
+                  color: context.tono(LactoColors.grisNeutro),
                 ),
               ),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: LactoDecor.card(
-                  color: res.dineroPendienteCobroBs > 0
-                      ? LactoColors.maizSuave
-                      : LactoColors.verdeSuave,
-                  borderColor: res.dineroPendienteCobroBs > 0
-                      ? LactoColors.maiz
-                      : LactoColors.verdeFuncional.withValues(alpha: 0.4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Total pendiente de cobro',
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 12,
-                        color: LactoColors.textoPrincipal,
-                      ),
+              Builder(
+                builder: (_) {
+                  final totalLiquidado = liquidaciones.fold<double>(
+                    0,
+                    (sum, l) => sum + l.totalEsperadoBs,
+                  );
+                  final totalCobrado = liquidaciones.fold<double>(
+                    0,
+                    (sum, l) => sum + l.totalPagadoBs,
+                  );
+                  final fechas = liquidaciones
+                      .map((l) => l.fechaEntregaUtc.toLocal())
+                      .toList()
+                    ..sort();
+                  final periodo = fechas.isEmpty
+                      ? 'Sin liquidaciones confirmadas aún'
+                      : 'Período: ${DateFormat('dd/MM/yyyy').format(fechas.first)} al ${DateFormat('dd/MM/yyyy').format(fechas.last)}';
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: LactoDecor.card(
+                      context,
+                      color: res.dineroPendienteCobroBs > 0
+                          ? context.tono(LactoColors.maizSuave)
+                          : context.tono(LactoColors.verdeSuave),
+                      borderColor: res.dineroPendienteCobroBs > 0
+                          ? LactoColors.maiz
+                          : context
+                              .tono(LactoColors.verdeFuncional)
+                              .withValues(alpha: 0.4),
                     ),
-                    Text(
-                      'Bs ${res.dineroPendienteCobroBs.toStringAsFixed(2)}',
-                      key: const Key('pagos_total_por_cobrar'),
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: res.dineroPendienteCobroBs > 0
-                            ? LactoColors.terracota
-                            : LactoColors.verdeFuncional,
-                        fontFeatures: AppTheme.cifras,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total pendiente de cobro',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: context.tono(LactoColors.textoPrincipal),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Bs ${res.dineroPendienteCobroBs.toStringAsFixed(2)}',
+                          key: const Key('pagos_total_por_cobrar'),
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: res.dineroPendienteCobroBs > 0
+                                ? context.tono(LactoColors.terracota)
+                                : context.tono(LactoColors.verdeFuncional),
+                            fontFeatures: AppTheme.cifras,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          res.dineroPendienteCobroBs > 0
+                              ? 'Antigüedad máxima sin cancelar: ${res.diasMayorAntiguedadDeuda} días'
+                              : 'Todas las entregas liquidadas están al día.',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 12,
+                            color: context.tono(LactoColors.grisNeutro),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Divider(height: 1),
+                        const SizedBox(height: 8),
+                        Text(
+                          '$periodo\nOrigen: ${liquidaciones.length} liquidación(es) confirmada(s) — excluye declaraciones pendientes.',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 11.5,
+                            height: 1.35,
+                            color: context.tono(LactoColors.textoSecundario),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              'Liquidado: Bs ${totalLiquidado.toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: context.tono(LactoColors.textoPrincipal),
+                                fontFeatures: AppTheme.cifras,
+                              ),
+                            ),
+                            Text(
+                              'Cobrado: Bs ${totalCobrado.toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: context.tono(LactoColors.verdeFuncional),
+                                fontFeatures: AppTheme.cifras,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    Text(
-                      res.dineroPendienteCobroBs > 0
-                          ? 'Antigüedad máxima sin cancelar: ${res.diasMayorAntiguedadDeuda} días'
-                          : 'Todas las entregas registradas están al día.',
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 12,
-                        color: LactoColors.grisNeutro,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 14),
               if (liquidaciones.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: LactoDecor.card(),
-                  child: const Text(
-                    'No hay entregas ni liquidaciones registradas. Toca «Registrar entrega» para llevar el control de tus cobros.',
+                  decoration: LactoDecor.card(context),
+                  child: Text(
+                    'Usa «Liquidar recepción» para calcular el importe de la leche aceptada.',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 13.5,
-                      color: LactoColors.grisNeutro,
+                      color: context.tono(LactoColors.grisNeutro),
                     ),
                   ),
                 )
@@ -190,16 +250,16 @@ class ProductorPagosScreen extends StatelessWidget {
 
   Widget _buildLiqCard(BuildContext context, LiquidacionEntregaModel liq) {
     final colorEstado = switch (liq.estado) {
-      EstadoLiquidacion.pagado => LactoColors.verdeFuncional,
-      EstadoLiquidacion.pagadoParcialmente => LactoColors.cobalto,
-      EstadoLiquidacion.observado => LactoColors.rojoAlerta,
-      _ => LactoColors.terracota,
+      EstadoLiquidacion.pagado => context.tono(LactoColors.verdeFuncional),
+      EstadoLiquidacion.pagadoParcialmente => context.tono(LactoColors.cobalto),
+      EstadoLiquidacion.observado => context.tono(LactoColors.rojoAlerta),
+      _ => context.tono(LactoColors.terracota),
     };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -208,11 +268,11 @@ class ProductorPagosScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   liq.compradorNombre,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.textoPrincipal,
+                    color: context.tono(LactoColors.textoPrincipal),
                   ),
                 ),
               ),
@@ -237,10 +297,10 @@ class ProductorPagosScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${DateFormat('dd/MM/yyyy').format(liq.fechaEntregaUtc.toLocal())} (hace ${liq.diasDesdeEntrega} días) · ${liq.comprobanteLocal}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
-              color: LactoColors.grisNeutro,
+              color: context.tono(LactoColors.grisNeutro),
             ),
           ),
           const SizedBox(height: 8),
@@ -259,11 +319,11 @@ class ProductorPagosScreen extends StatelessWidget {
               ),
               Text(
                 'Esperado: Bs ${liq.totalEsperadoBs.toStringAsFixed(2)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.azulTinta,
+                  color: context.tono(LactoColors.azulTinta),
                   fontFeatures: AppTheme.cifras,
                 ),
               ),
@@ -271,19 +331,21 @@ class ProductorPagosScreen extends StatelessWidget {
           ),
           if (liq.movimientos.isNotEmpty) ...[
             const Divider(height: 16),
-            for (final m in liq.movimientos)
+            for (final m in liq.movimientos) ...[
+              FotoLocal('pago:${m.id}', 'Foto del recibo'),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  'Pagado efectivo: Bs ${m.montoBs.toStringAsFixed(2)} · ${m.metodoPago} · Recibo ${m.referenciaComprobante}',
-                  style: const TextStyle(
+                  'Cobrado: Bs ${m.montoBs.toStringAsFixed(2)} · ${m.metodoPago} · Recibo ${m.referenciaComprobante}',
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
-                    color: LactoColors.verdeFuncional,
+                    color: context.tono(LactoColors.verdeFuncional),
                     fontFeatures: AppTheme.cifras,
                   ),
                 ),
               ),
+            ],
           ],
           const SizedBox(height: 8),
           Row(
@@ -298,8 +360,8 @@ class ProductorPagosScreen extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: liq.saldoPendienteBs > 0
-                        ? LactoColors.terracota
-                        : LactoColors.verdeFuncional,
+                        ? context.tono(LactoColors.terracota)
+                        : context.tono(LactoColors.verdeFuncional),
                     fontFeatures: AppTheme.cifras,
                   ),
                 ),
@@ -318,184 +380,112 @@ class ProductorPagosScreen extends StatelessWidget {
   }
 }
 
-class _LiquidacionFormResult {
-  const _LiquidacionFormResult({
-    required this.compradorId,
-    required this.litros,
-    required this.precio,
-    required this.descuentos,
-    required this.observaciones,
-  });
-
-  final String compradorId;
-  final double litros;
-  final double precio;
-  final double descuentos;
-  final String observaciones;
-}
-
-class _NuevaLiquidacionModal extends StatefulWidget {
-  const _NuevaLiquidacionModal({required this.compradores});
-
-  final List<CatalogoCompradorModel> compradores;
-
+class _Liquidar extends StatefulWidget {
+  const _Liquidar(this.entregas, this.declaraciones);
+  final List<EntregaConCalidad> entregas;
+  final List<DeclaracionEntregaModel> declaraciones;
   @override
-  State<_NuevaLiquidacionModal> createState() => _NuevaLiquidacionModalState();
+  State<_Liquidar> createState() => _LiquidarState();
 }
 
-class _NuevaLiquidacionModalState extends State<_NuevaLiquidacionModal> {
-  late CatalogoCompradorModel _comprador;
-  final _litrosCtrl = TextEditingController();
-  late final TextEditingController _precioCtrl;
-  final _descCtrl = TextEditingController(text: '0');
-  final _obsCtrl = TextEditingController();
+class _LiquidarState extends State<_Liquidar> {
+  late EntregaConCalidad entrega;
+  final comprador = TextEditingController(),
+      precio = TextEditingController(),
+      descuento = TextEditingController();
+  void seleccionar(EntregaConCalidad e) {
+    entrega = e;
+    final d =
+        widget.declaraciones.where((d) => d.id == e.declaracionId).firstOrNull;
+    comprador.text = d?.compradorNombre ?? '';
+    precio.text = d?.precioPactadoBs?.toString() ?? '';
+    descuento.clear();
+  }
 
   @override
   void initState() {
     super.initState();
-    _comprador = widget.compradores.first;
-    _precioCtrl = TextEditingController(
-      text: _comprador.tarifaReferenciaBs.toStringAsFixed(2),
-    );
+    seleccionar(widget.entregas.first);
   }
 
   @override
   void dispose() {
-    _litrosCtrl.dispose();
-    _precioCtrl.dispose();
-    _descCtrl.dispose();
-    _obsCtrl.dispose();
+    comprador.dispose();
+    precio.dispose();
+    descuento.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Registrar entrega para liquidación',
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'El precio pactado queda fijo para esta entrega aunque cambien tarifas futuras.',
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
-                color: LactoColors.grisNeutro,
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<CatalogoCompradorModel>(
+    final p = double.tryParse(precio.text.replaceAll(',', '.')) ?? 0;
+    final d = descuento.text.trim().isEmpty
+        ? 0.0
+        : double.tryParse(descuento.text.replaceAll(',', '.')) ?? double.nan;
+    final total = entrega.litrosAceptados * p - d;
+    final valido = total.isFinite &&
+        total >= 0.005 &&
+        d >= 0 &&
+        comprador.text.trim().isNotEmpty;
+    return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            20, 4, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Liquidar recepción',
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<EntregaConCalidad>(
+              initialValue: entrega,
               isExpanded: true,
-              initialValue: _comprador,
-              decoration: const InputDecoration(labelText: 'Comprador *'),
-              items: widget.compradores
-                  .map(
-                    (c) => DropdownMenuItem(
-                      value: c,
+              decoration: const InputDecoration(labelText: 'Lote recibido'),
+              items: [
+                for (final e in widget.entregas)
+                  DropdownMenuItem(
+                      value: e,
                       child: Text(
-                        '${c.nombre} (ref. Bs ${c.tarifaReferenciaBs.toStringAsFixed(2)}/L)',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  setState(() {
-                    _comprador = v;
-                    _precioCtrl.text = v.tarifaReferenciaBs.toStringAsFixed(2);
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('liq_litros_field'),
-                    controller: _litrosCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Litros *'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    key: const Key('liq_precio_field'),
-                    controller: _precioCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Precio pactado Bs/L *',
-                    ),
-                  ),
-                ),
+                          '${DateFormat('dd/MM').format(e.fechaHoraEntrega.toLocal())} · ${e.codigoLoteTrazabilidad}'))
               ],
-            ),
-            const SizedBox(height: 10),
+              onChanged: (e) {
+                if (e != null) setState(() => seleccionar(e));
+              }),
+          const SizedBox(height: 12),
+          Text(
+              '${entrega.litrosAceptados} L aceptados · ${entrega.rechazoTotal} L rechazados'),
+          for (final (c, label) in [
+            (comprador, 'Comprador'),
+            (precio, 'Precio acordado (Bs/L)'),
+            (descuento, 'Descuento (Bs, opcional)')
+          ]) ...[
+            const SizedBox(height: 12),
             TextField(
-              controller: _descCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Descuentos (Bs, opcional)',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _obsCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Nota o quincena (opcional)',
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const Key('btn_guardar_liquidacion'),
-                onPressed: () {
-                  Navigator.of(context).pop(
-                    _LiquidacionFormResult(
-                      compradorId: _comprador.id,
-                      litros: double.tryParse(
-                              _litrosCtrl.text.replaceAll(',', '.')) ??
-                          0,
-                      precio: double.tryParse(
-                              _precioCtrl.text.replaceAll(',', '.')) ??
-                          0,
-                      descuentos: double.tryParse(
-                              _descCtrl.text.replaceAll(',', '.')) ??
-                          0,
-                      observaciones: _obsCtrl.text,
-                    ),
-                  );
-                },
-                child: const Text('Guardar entrega pendiente de cobro'),
-              ),
-            ),
+                controller: c,
+                onChanged: (_) => setState(() {}),
+                keyboardType: c == comprador
+                    ? TextInputType.text
+                    : const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: label))
           ],
-        ),
-      ),
-    );
+          const SizedBox(height: 16),
+          FilledButton(
+              onPressed: !valido
+                  ? null
+                  : () => Navigator.pop(
+                      context,
+                      CrearLiquidacionEntregaEvent(
+                          entregaId: entrega.id,
+                          productorId: entrega.productorId,
+                          compradorId: '',
+                          nombreComprador: comprador.text.trim(),
+                          fechaEntregaUtc: entrega.fechaHoraEntrega.toUtc(),
+                          litros: entrega.litrosAceptados,
+                          precioPactadoBs: p,
+                          descuentosBs: d,
+                          observaciones: '')),
+              child: Text(valido
+                  ? 'Confirmar Bs ${total.toStringAsFixed(2)}'
+                  : 'Completa comprador y precio'))
+        ]));
   }
 }
 
@@ -520,7 +510,19 @@ class _RegistrarPagoModal extends StatefulWidget {
   State<_RegistrarPagoModal> createState() => _RegistrarPagoModalState();
 }
 
-class _RegistrarPagoModalState extends State<_RegistrarPagoModal> {
+class _RegistrarPagoModalState extends State<_RegistrarPagoModal>
+    with BorradorCampo<_RegistrarPagoModal> {
+  String? error;
+  @override
+  Map<String, String> extras() => {'metodo': _metodo};
+  @override
+  void aplicarExtras(Map<String, String> datos) {
+    if (['Transferencia bancaria', 'Efectivo con recibo', 'QR / Depósito']
+        .contains(datos['metodo'])) {
+      _metodo = datos['metodo']!;
+    }
+  }
+
   late final TextEditingController _montoCtrl;
   final _refCtrl = TextEditingController();
   String _metodo = 'Transferencia bancaria';
@@ -531,6 +533,8 @@ class _RegistrarPagoModalState extends State<_RegistrarPagoModal> {
     _montoCtrl = TextEditingController(
       text: widget.liq.saldoPendienteBs.toStringAsFixed(2),
     );
+    recuperar(
+        'pago:${widget.liq.id}', {'monto': _montoCtrl, 'referencia': _refCtrl});
   }
 
   @override
@@ -554,25 +558,37 @@ class _RegistrarPagoModalState extends State<_RegistrarPagoModal> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            aviso,
             Text(
               'Registrar cobro · ${widget.liq.compradorNombre}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Saldo pendiente actual: Bs ${widget.liq.saldoPendienteBs.toStringAsFixed(2)} (permite abono parcial o total).',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
-                color: LactoColors.grisNeutro,
+                color: context.tono(LactoColors.grisNeutro),
               ),
             ),
             const SizedBox(height: 12),
+            Wrap(children: [
+              TextButton.icon(
+                  onPressed: () => leerCodigo(context, _refCtrl,
+                      monto: _montoCtrl, ocr: true),
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  label: const Text('Leer recibo')),
+              TextButton.icon(
+                  onPressed: () => leerCodigo(context, _refCtrl),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Leer QR'))
+            ]),
             TextField(
               key: const Key('pago_monto_field'),
               controller: _montoCtrl,
@@ -584,6 +600,7 @@ class _RegistrarPagoModalState extends State<_RegistrarPagoModal> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               isExpanded: true,
+              key: ValueKey(_metodo),
               initialValue: _metodo,
               decoration: const InputDecoration(labelText: 'Forma de pago'),
               items: const [
@@ -601,7 +618,10 @@ class _RegistrarPagoModalState extends State<_RegistrarPagoModal> {
                 ),
               ],
               onChanged: (v) {
-                if (v != null) setState(() => _metodo = v);
+                if (v != null) {
+                  setState(() => _metodo = v);
+                  anotar();
+                }
               },
             ),
             const SizedBox(height: 10),
@@ -614,11 +634,35 @@ class _RegistrarPagoModalState extends State<_RegistrarPagoModal> {
               ),
             ),
             const SizedBox(height: 14),
+            if (error != null)
+              Semantics(
+                  liveRegion: true,
+                  child: Text(error!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error))),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
                 key: const Key('btn_confirmar_pago'),
                 onPressed: () {
+                  final monto =
+                      double.tryParse(_montoCtrl.text.replaceAll(',', '.'));
+                  if (monto == null ||
+                      !monto.isFinite ||
+                      monto <= 0 ||
+                      monto > widget.liq.saldoPendienteBs + .000001) {
+                    setState(() => error =
+                        'El monto debe ser mayor a cero y no superar el saldo.');
+                    return;
+                  }
+                  if (_refCtrl.text.trim().isEmpty ||
+                      widget.liq.movimientos.any((p) =>
+                          p.referenciaComprobante.trim().toLowerCase() ==
+                          _refCtrl.text.trim().toLowerCase())) {
+                    setState(() =>
+                        error = 'Escribe un número de comprobante nuevo.');
+                    return;
+                  }
                   Navigator.of(context).pop(
                     _PagoFormResult(
                       montoBs: double.tryParse(

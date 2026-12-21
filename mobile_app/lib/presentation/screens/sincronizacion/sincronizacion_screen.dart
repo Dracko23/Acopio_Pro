@@ -189,7 +189,8 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
   }
 
   /// Indicador visual Bento de la topología distribuida de 3 nodos.
-  Widget _buildTopologiaTresNodos(EstadoSincronizacionCola estado, bool enCurso) {
+  Widget _buildTopologiaTresNodos(
+      EstadoSincronizacionCola estado, bool enCurso) {
     final conectado = estado.fase == FaseSincronizacion.sincronizado;
     final sinRed = estado.fase == FaseSincronizacion.sinConexion ||
         estado.fase == FaseSincronizacion.error;
@@ -202,7 +203,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Row(
         children: [
           Expanded(
@@ -313,7 +314,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -344,8 +345,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: esAlDia
                       ? LactoColors.verdeSuave
@@ -391,7 +391,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
   Widget _buildConfiguracionServidor(bool enCurso) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -491,7 +491,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
   Widget _buildResultadosUltimoCiclo(EstadoSincronizacionCola estado) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -592,7 +592,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

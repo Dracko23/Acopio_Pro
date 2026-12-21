@@ -19,7 +19,7 @@ class RecallProgresoCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -28,13 +28,13 @@ class RecallProgresoCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: LactoColors.azulSuave,
+                  color: context.tono(LactoColors.azulSuave),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.verified_user_outlined,
                   size: 20,
-                  color: LactoColors.azulInformativo,
+                  color: context.tono(LactoColors.azulInformativo),
                 ),
               ),
               const SizedBox(width: 10),
@@ -42,21 +42,21 @@ class RecallProgresoCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Verificación Operativa de Calidad',
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                     Text(
                       '${state.tarjetasDominadas} de ${state.tarjetas.length} criterios dominados · ${state.totalRepasosAcumulados} ejercicios',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
-                        color: LactoColors.textoSecundario,
+                        color: context.tono(LactoColors.textoSecundario),
                       ),
                     ),
                   ],
@@ -66,16 +66,16 @@ class RecallProgresoCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: LactoColors.cobaltoSuave,
+                  color: context.tono(LactoColors.cobaltoSuave),
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
                   '$pct %',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: LactoColors.cobalto,
+                    color: context.tono(LactoColors.cobalto),
                     fontFeatures: AppTheme.cifras,
                   ),
                 ),
@@ -88,8 +88,8 @@ class RecallProgresoCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: state.porcentajeDominio,
               minHeight: 6,
-              backgroundColor: LactoColors.neutroSuave,
-              color: LactoColors.cobalto,
+              backgroundColor: context.tono(LactoColors.neutroSuave),
+              color: context.tono(LactoColors.cobalto),
             ),
           ),
           if (onPracticar != null) ...[

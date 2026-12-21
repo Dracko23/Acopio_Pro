@@ -35,6 +35,7 @@ enum TurnoOrdeno {
 }
 
 enum DestinoOrdeno {
+  porAsignar('POR_ASIGNAR', 'Por asignar'),
   entregaPlanta('ENTREGA_PLANTA', 'Entrega a acopiador / planta'),
   queseriaPropia('QUESERIA_PROPIA', 'Quesería propia'),
   consumoTerneros('CONSUMO_TERNEROS', 'Consumo familiar / terneros');
@@ -48,7 +49,7 @@ enum DestinoOrdeno {
     for (final d in values) {
       if (d.codigo == v) return d;
     }
-    return DestinoOrdeno.entregaPlanta;
+    return DestinoOrdeno.porAsignar;
   }
 }
 
@@ -59,6 +60,7 @@ class RegistroOrdenoModel {
     required this.fechaUtc,
     required this.turno,
     required this.litros,
+    this.disponible,
     required this.vacasEnOrdeno,
     required this.destino,
     this.observaciones = '',
@@ -70,6 +72,8 @@ class RegistroOrdenoModel {
   final DateTime fechaUtc;
   final TurnoOrdeno turno;
   final double litros;
+  final double? disponible;
+  double get libres => (disponible ?? litros).clamp(0.0, litros);
   final int vacasEnOrdeno;
   final DestinoOrdeno destino;
   final String observaciones;
@@ -79,7 +83,8 @@ class RegistroOrdenoModel {
 enum EstadoProductivoAnimal {
   enOrdeno('EN_ORDENO', 'En ordeño'),
   seca('SECA', 'Seca'),
-  terneraVaquilla('TERNERA_VAQUILLA', 'Ternera / Vaquilla');
+  terneraVaquilla('TERNERA_VAQUILLA', 'Ternera / Vaquilla'),
+  macho('MACHO', 'Macho');
 
   const EstadoProductivoAnimal(this.codigo, this.etiqueta);
   final String codigo;
@@ -102,6 +107,8 @@ class AnimalHatoModel {
     required this.nombre,
     required this.raza,
     required this.fechaNacimientoUtc,
+    this.sexo = '',
+    this.nacimientoExacto = false,
     required this.estadoProductivo,
     this.produccionIndividualLitros,
     this.totalPartos = 0,
@@ -115,6 +122,8 @@ class AnimalHatoModel {
   final String nombre;
   final String raza;
   final DateTime fechaNacimientoUtc;
+  final String sexo;
+  final bool nacimientoExacto;
   final EstadoProductivoAnimal estadoProductivo;
   final double? produccionIndividualLitros;
   final int totalPartos;
@@ -308,7 +317,7 @@ class LiquidacionEntregaModel {
 
   double get saldoPendienteBs {
     final restante = totalEsperadoBs - totalPagadoBs;
-    return restante < 0.01 ? 0.0 : double.parse(restante.toStringAsFixed(2));
+    return restante < 0 ? 0 : (restante * 100).round() / 100;
   }
 
   DateTime? get fechaUltimoPagoUtc =>

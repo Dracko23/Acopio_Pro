@@ -1,44 +1,59 @@
 import 'dart:async';
+import '../comunidad_campo.dart';
+import '../mapa_campo.dart';
+import '../tiempo_campo.dart';
+import '../../../data/repositories/red_campo.dart';
+import '../../widgets/captura_campo.dart';
+import '../productor/productor_hato_screen.dart';
+import '../trabajo_campo.dart';
+import '../../../data/repositories/trabajo_campo.dart';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/services/clima_service.dart';
 import '../../../data/services/comprobante_pdf_service.dart';
 import '../../../data/services/noticias_agro_service.dart';
 import '../../../domain/models/clima_agro_model.dart';
 import '../../../domain/models/configuracion_inicial_model.dart';
 import '../../../domain/models/entrega_con_calidad.dart';
+import '../../../domain/models/estado_operativo.dart';
+import '../../../domain/models/ganaderia_models.dart';
 import '../../../domain/models/perfil_usuario.dart';
 import '../../../domain/repositories/acopio_repository.dart';
 import '../../../domain/repositories/gestion_ganadera_repository.dart';
 import '../../../domain/repositories/importacion_repository.dart';
 import '../../../domain/repositories/queseria_repository.dart';
-import '../../../domain/repositories/sincronizacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
 import '../../bloc/acopio/acopio_state.dart';
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 import '../../widgets/perfil_header_bar.dart';
-import '../acopiador/acopiador_ruta_screen.dart';
+import '../../widgets/campo_visual.dart';
+import '../../bloc/cuaderno_cubit.dart';
+import '../cuaderno_screen.dart';
+import 'entrega_detail_screen.dart';
+import '../active_recall/capacitacion_screen.dart';
 import '../aprende/aprende_screen.dart';
+import 'actividad_screen.dart';
 import '../ecosistema/asistente_rural_screen.dart';
 import '../ecosistema/comunidad_rural_screen.dart';
 import '../ecosistema/mis_documentos_screen.dart';
 import '../ecosistema/territorio_recursos_screen.dart';
-import '../planta/planta_queseria_screen.dart';
+import '../productor/declarar_entrega_screen.dart';
 import '../productor/productor_gastos_screen.dart';
-import '../productor/productor_hato_screen.dart';
 import '../productor/productor_ordeno_screen.dart';
-import '../productor/productor_pagos_screen.dart';
-import '../sincronizacion/sincronizacion_screen.dart';
+import '../sincronizacion/cuenta_jornada.dart';
+import '../../../data/services/jornada_sync.dart';
+import '../../../data/services/captura_campo.dart';
 import 'calculadora_campo_screen.dart';
 import 'entrega_form_screen.dart';
 import 'inicio_rapido_screen.dart';
 import 'noticias_agro_screen.dart';
-import 'registros_screen.dart';
+import '../mi_negocio_screen.dart';
 
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({
@@ -47,7 +62,6 @@ class MainShellScreen extends StatefulWidget {
     required this.gestionRepository,
     required this.importacionRepository,
     required this.queseriaRepository,
-    required this.crearSincronizacionService,
     required this.climaService,
     required this.noticiasService,
     required this.comprobanteService,
@@ -57,7 +71,6 @@ class MainShellScreen extends StatefulWidget {
   final GestionGanaderaRepository gestionRepository;
   final ImportacionRepository importacionRepository;
   final QueseriaRepository queseriaRepository;
-  final SincronizacionRepository Function() crearSincronizacionService;
   final ClimaService climaService;
   final NoticiasAgroService noticiasService;
   final ComprobantePdfService comprobanteService;
@@ -72,28 +85,49 @@ class _MainShellScreenState extends State<MainShellScreen> {
   static const _municipalityKey = 'lactoruta.setup.municipio.v1';
   static const _priceKey = 'lactoruta.setup.precio.v1';
   static const _producerKey = 'lactoruta.setup.productor.v1';
+  static const _operationKey = 'lactoruta.setup.operacion.v1';
 
   final _tabs = const [
     _Section('Inicio', Icons.home_outlined, Icons.home_rounded),
-    _Section('Mi Finca', Icons.agriculture_outlined, Icons.agriculture_rounded),
-    _Section(
-        'Acopio', Icons.local_shipping_outlined, Icons.local_shipping_rounded),
-    _Section('Quesería', Icons.storefront_outlined, Icons.storefront_rounded),
-    _Section('Más', Icons.grid_view_outlined, Icons.grid_view_rounded),
+    _Section('Actividad', Icons.history_outlined, Icons.history_rounded),
+    _Section('Negocio', Icons.storefront_outlined, Icons.storefront_rounded),
+    _Section('Mi campo', Icons.grass_outlined, Icons.grass_rounded),
+    _Section('Comunidad', Icons.groups_outlined, Icons.groups_rounded),
   ];
 
   bool _loading = true;
+  late final JornadaSync _sync;
+  bool _revisarEntrega = false;
+  late final AppLifecycleListener _lifecycle;
   bool _connected = true;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   ConfiguracionInicialModel? _config;
   int _section = 0;
-  final Map<int, int> _subTabs = {1: 0, 2: 0};
+  int _businessInitialArea = 0;
   String? _morePage;
+  String _activityQuery = '';
   late Future<ClimaAgroModel> _weather;
 
   @override
   void initState() {
     super.initState();
+    _sync = JornadaSync(context.read<CapturaCampo>().db)
+      ..onRecepcion = () {
+        if (!mounted) return;
+        context.read<CuadernoCubit>().cargar(_config?.productorId ?? "");
+        context
+            .read<GestionGanaderaBloc>()
+            .add(const CargarGestionGanaderaEvent());
+        context.read<AcopioBloc>().add(const CargarAcopioEvent());
+      };
+    _sync.addListener(() {
+      final revisar = _sync.diferencia != null;
+      if (mounted && _revisarEntrega != revisar) {
+        setState(() => _revisarEntrega = revisar);
+      }
+    });
+    _lifecycle = AppLifecycleListener(onResume: _sync.actualizar);
+    unawaited(_sync.restaurar());
     _watchConnectivity();
     _abrirAplicacion();
   }
@@ -111,6 +145,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           if (!mounted) return;
           setState(() => _connected =
               results.any((result) => result != ConnectivityResult.none));
+          if (_connected) _sync.actualizar();
         },
       );
     } catch (_) {
@@ -121,6 +156,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
   @override
   void dispose() {
     _connectivitySubscription?.cancel();
+    _lifecycle.dispose();
+    _sync.dispose();
     super.dispose();
   }
 
@@ -130,10 +167,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ConfiguracionInicialModel? config;
       final complete = prefs.getBool(_setupKey) ?? false;
       if (complete) {
+        final operation = prefs.getString(_operationKey);
         config = ConfiguracionInicialModel(
           nombreFinca: prefs.getString(_nameKey) ?? 'Mi finca',
           municipio: prefs.getString(_municipalityKey) ?? 'San Lorenzo',
-          precioReferenciaBs: prefs.getDouble(_priceKey) ?? 3.8,
+          precioReferenciaBs: prefs.getDouble(_priceKey),
+          tipoOperacion: TipoOperacion.values.firstWhere(
+            (tipo) => tipo.name == operation,
+            orElse: () => TipoOperacion.finca,
+          ),
           productorId: prefs.getString(_producerKey),
         );
       } else {
@@ -142,16 +184,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
           await widget.gestionRepository.activarModoRealLimpio();
         }
         final producers = await widget.acopioRepository.getProductores();
-        if (producers.isNotEmpty) {
-          final producer = producers.firstWhere(
-            (p) => p.id == stored.productorActivoId,
-            orElse: () => producers.first,
-          );
+        final matched = stored.productorActivoId == null
+            ? null
+            : producers
+                .where((p) => p.id == stored.productorActivoId)
+                .firstOrNull;
+        if (matched != null) {
           config = ConfiguracionInicialModel(
-            nombreFinca: producer.nombreCompleto,
-            municipio: producer.comunidad,
-            precioReferenciaBs: 3.8,
-            productorId: producer.id,
+            nombreFinca: matched.nombreCompleto,
+            municipio: matched.comunidad,
+            precioReferenciaBs: null,
+            productorId: matched.id,
           );
           await _guardarPreferencias(prefs, config);
         }
@@ -178,9 +221,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
     await prefs.setBool(_setupKey, true);
     await prefs.setString(_nameKey, config.nombreFinca);
     await prefs.setString(_municipalityKey, config.municipio);
-    await prefs.setDouble(_priceKey, config.precioReferenciaBs);
+    if (config.precioReferenciaBs case final precio?) {
+      await prefs.setDouble(_priceKey, precio);
+    } else {
+      await prefs.remove(_priceKey);
+    }
+    await prefs.setString(_operationKey, config.tipoOperacion.name);
     if (config.productorId != null) {
       await prefs.setString(_producerKey, config.productorId!);
+    } else {
+      await prefs.remove(_producerKey);
     }
   }
 
@@ -193,6 +243,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       nombreFinca: input.nombreFinca,
       municipio: input.municipio,
       precioReferenciaBs: input.precioReferenciaBs,
+      tipoOperacion: input.tipoOperacion,
       productorId: productorId,
     );
     final prefs = await SharedPreferences.getInstance();
@@ -207,44 +258,296 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _aplicarConfiguracion(config);
   }
 
+  Future<void> _omitirInicio(ConfiguracionInicialModel config) async {
+    final prefs = await SharedPreferences.getInstance();
+    await _guardarPreferencias(prefs, config);
+    await widget.gestionRepository.guardarConfiguracionPerfil(
+      perfil: PerfilUsuario.productor,
+      modo: ModoOperacion.real,
+    );
+    if (!mounted) return;
+    setState(() => _config = config);
+    _aplicarConfiguracion(config);
+  }
+
   void _aplicarConfiguracion(ConfiguracionInicialModel config) {
+    context.read<CuadernoCubit>().cargar(config.productorId ?? '');
     final ganaderia = context.read<GestionGanaderaBloc>();
     if (config.productorId != null) {
       ganaderia.add(CambiarProductorActivoEvent(config.productorId!));
     }
-    ganaderia.add(const CambiarPerfilActivoEvent(PerfilUsuario.productor));
+    _businessInitialArea = switch (config.tipoOperacion) {
+      TipoOperacion.centroAcopio => 1,
+      TipoOperacion.queseria => 2,
+      _ => 0
+    };
+    ganaderia.add(CambiarPerfilActivoEvent(switch (_businessInitialArea) {
+      1 => PerfilUsuario.acopiador,
+      2 => PerfilUsuario.plantaQueseria,
+      _ => PerfilUsuario.productor
+    }));
     ganaderia.add(const CargarGestionGanaderaEvent());
     context.read<AcopioBloc>().add(const CargarAcopioEvent());
     _weather = widget.climaService.obtenerClima(config.municipio);
   }
 
-  void _irASeccion(int section, {int? subTab}) {
+  void _irASeccion(int section) {
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     setState(() {
       _section = section;
       _morePage = null;
-      if (subTab != null && (section == 1 || section == 2)) {
-        _subTabs[section] = subTab;
-      }
     });
-    final perfil = switch (section) {
-      2 => PerfilUsuario.acopiador,
-      3 => PerfilUsuario.plantaQueseria,
-      4 => PerfilUsuario.ecosistemaRural,
+    if (section == 2) {
+      final perfil = switch (_businessInitialArea) {
+        1 => PerfilUsuario.acopiador,
+        2 => PerfilUsuario.plantaQueseria,
+        _ => PerfilUsuario.productor,
+      };
+      context.read<GestionGanaderaBloc>().add(CambiarPerfilActivoEvent(perfil));
+    }
+  }
+
+  void _cambiarAreaNegocio(int area) {
+    if (_businessInitialArea != area) {
+      setState(() => _businessInitialArea = area);
+    }
+    final perfil = switch (area) {
+      1 => PerfilUsuario.acopiador,
+      2 => PerfilUsuario.plantaQueseria,
       _ => PerfilUsuario.productor,
     };
     context.read<GestionGanaderaBloc>().add(CambiarPerfilActivoEvent(perfil));
   }
 
-  Future<void> _abrirNuevaEntrega() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const EntregaFormScreen()),
+  Future<void> _abrirNuevaEntrega({
+    String? productorId,
+    double? litros,
+    String? origenOrdenoId,
+  }) async {
+    final entregaId = await Navigator.of(context).push<String?>(
+      MaterialPageRoute<String?>(
+        builder: (_) => EntregaFormScreen(
+          productorInicialId: productorId,
+          litrosIniciales: litros,
+          origenOrdenoId: origenOrdenoId,
+        ),
+      ),
     );
+    if (!mounted || entregaId == null) return;
+    context.read<GestionGanaderaBloc>().add(const CargarGestionGanaderaEvent());
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntregaDetailScreen(entregaId: entregaId),
+      ),
+    );
+  }
+
+  Future<void> _abrirDeclaracion({
+    RegistroOrdenoModel? ordeno,
+  }) async {
+    final productorId = _config?.productorId;
+    if (productorId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Configura la finca para guardar una declaración.'),
+      ));
+      return;
+    }
+    final id = await Navigator.of(context).push<String?>(
+      MaterialPageRoute<String?>(
+        builder: (_) => DeclararEntregaScreen(
+          productorId: productorId,
+          ordenoIdInicial: ordeno?.id,
+          litrosIniciales: ordeno?.litros,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (id != null) _irASeccion(0);
+  }
+
+  Future<void> _abrirAccionesRegistrar() async {
+    final perfil = context.read<GestionGanaderaBloc>().state.perfilActivo;
+    final propias = switch (perfil) {
+      PerfilUsuario.productor => const [
+          ('Ordeño', 'ordeno', Icons.water_drop_outlined),
+          ('Declarar entrega', 'declarar', Icons.local_shipping_outlined),
+          ('Gasto', 'gasto', Icons.receipt_long_outlined),
+        ],
+      PerfilUsuario.acopiador => const [
+          ('Recibir leche', 'recibir', Icons.scale_outlined),
+          ('Abrir ruta', 'ruta', Icons.route_outlined),
+        ],
+      PerfilUsuario.plantaQueseria => const [
+          ('Registrar recepción', 'recibir', Icons.fact_check_outlined),
+          ('Elaborar producto', 'elaborar', Icons.factory_outlined),
+        ],
+      _ => const <(String, String, IconData)>[],
+    };
+    final acciones = [
+      ...propias.where((a) =>
+          a.$2 != 'recibir' || _sync.rol == null || _sync.rol != 'productor'),
+      if (perfil == PerfilUsuario.productor)
+        ('Añadir animal', 'animal', Icons.pets_outlined),
+      if (['administrador', 'centro', 'queseria', 'acopiador']
+              .contains(_sync.rol) &&
+          perfil == PerfilUsuario.productor)
+        ('Recibir leche', 'recibir', Icons.scale_outlined),
+      if ((_sync.rol == null && perfil != PerfilUsuario.acopiador) ||
+          ['administrador', 'centro', 'productor'].contains(_sync.rol))
+        ('Registrar cobro', 'pago', Icons.payments_outlined),
+      ('Tomar fotografía', 'foto', Icons.add_a_photo_outlined),
+      ('Grabar video', 'video', Icons.videocam_outlined),
+      ('Escanear QR', 'qr', Icons.qr_code_scanner),
+      ('Registrar incidencia', 'incidencia', Icons.campaign_outlined),
+    ];
+    if (acciones.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Elige un área de trabajo en Mi negocio para registrar.'),
+      ));
+      return;
+    }
+    final accion = await showModalBottomSheet<String>(
+      isScrollControlled: true,
+      useSafeArea: true,
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 4, 8, 10),
+              child: Text('¿Qué vas a registrar?',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            AccionesCampo(acciones, (item) => Navigator.pop(sheetContext, item),
+                compacto: true),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || accion == null) return;
+    final productorId = _config?.productorId;
+    switch (accion) {
+      case 'animal':
+        if (productorId != null) await abrirNuevoAnimal(context, productorId);
+      case 'pago':
+        _cambiarAreaNegocio(3);
+        _irASeccion(2);
+      case 'foto':
+      case 'video':
+      case 'incidencia':
+        final ok = await nuevaHistoria(context, _sync, _config!.municipio,
+            inicio: accion);
+        if (mounted && ok == true) {
+          _irASeccion(0);
+          _irASeccion(4);
+          _sync.cambiosRed.value++;
+        }
+      case 'qr':
+        final valor = await capturar<String>(context, 'qr');
+        if (mounted && valor != null) await _resolverQr(valor);
+      case 'ordeno':
+        if (productorId == null) {
+          setState(() => _config = null);
+        } else {
+          await abrirFormularioOrdeno(context, productorId);
+        }
+      case 'declarar':
+        await _abrirDeclaracion();
+      case 'gasto':
+        if (productorId == null) {
+          setState(() => _config = null);
+        } else {
+          await abrirFormularioGasto(context, productorId);
+        }
+      case 'recibir':
+        await _abrirNuevaEntrega();
+      case 'recepcion':
+        _cambiarAreaNegocio(1);
+        _irASeccion(2);
+      case 'ruta':
+        _cambiarAreaNegocio(1);
+        _irASeccion(2);
+      case 'elaborar':
+        _cambiarAreaNegocio(2);
+        _irASeccion(2);
+    }
+  }
+
+  Future<void> _resolverQr(String codigo) async {
+    final partes = codigo.trim().split('/');
+    String detalle =
+        'Código desconocido en este dispositivo. Revisa el arete o el comprobante.';
+    if (_config?.productorId == null) return;
+    if (partes.length == 3 && partes.first == 'lr7') {
+      final id = partes.last;
+      if (partes[1] == 'a') {
+        final a = (await widget.gestionRepository
+                .getAnimales(productorId: _config?.productorId))
+            .where((a) => a.id == id)
+            .firstOrNull;
+        if (a != null) {
+          detalle =
+              'Arete ${a.codigoIdentificacion} · ${a.nombre}\n${a.raza} · ${a.estadoProductivo.etiqueta}';
+        }
+      } else if (partes[1] == 'r') {
+        final e = context
+            .read<AcopioBloc>()
+            .state
+            .entregas
+            .where((e) => e.id == id && e.productorId == _config!.productorId)
+            .firstOrNull;
+        if (e != null) {
+          if (mounted) {
+            await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => EntregaDetailScreen(entregaId: e.id)));
+          }
+          return;
+        }
+      } else if (partes[1] == 'l') {
+        final r = await _sync.db
+            .customSelect(
+                "SELECT elaboracion_id AS id,productor_id FROM finca_lote")
+            .get();
+        if (r.any((e) =>
+            e.data['id'] == id &&
+            e.data['productor_id'] == _config?.productorId)) {
+          detalle =
+              'Lote registrado. Consulta su ficha en Negocio · Transformar.';
+        }
+      }
+    }
+    if (mounted) {
+      await showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+                  title: const Text('Consulta local'),
+                  content: Text(detalle),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('Cerrar'))
+                  ]));
+    }
+  }
+
+  void _prepararEntregaDesdeOrdeno(RegistroOrdenoModel ordeno) {
+    _abrirDeclaracion(ordeno: ordeno);
   }
 
   Future<void> _abrirBoletaEntrega(EntregaConCalidad? entrega) async {
     if (entrega == null || _config == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Todavía no hay una entrega para generar la boleta.'),
+      ));
+      return;
+    }
+    final restringido = _productorRestringidoPara(context);
+    if (restringido != null && entrega.productorId != restringido) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('No tienes permiso para ver la boleta de otra finca.'),
       ));
       return;
     }
@@ -299,22 +602,114 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
   }
 
+  List<
+      ({
+        String title,
+        String detalle,
+        int area,
+        String? pagina,
+        IconData icon
+      })> _avisos(GestionGanaderaState g) {
+    final lista = context.read<CuadernoCubit>().state;
+    final hoy = DateUtils.dateOnly(DateTime.now());
+    final prev = hoy.subtract(const Duration(days: 1));
+    double litros(DateTime fecha) => g.ordenosProductorActivo
+        .where((o) => DateUtils.isSameDay(o.fechaUtc.toLocal(), fecha))
+        .fold<double>(0, (s, o) => s + o.litros);
+    final ayer = litros(prev), actual = litros(hoy);
+    return [
+      if (_revisarEntrega)
+        (
+          title: 'Revisar declaración',
+          detalle:
+              'Hay dos versiones de la misma entrega. Elige cuál conservar.',
+          area: 0,
+          pagina: 'sync',
+          icon: Icons.compare_arrows
+        ),
+      for (final t in lista.tareas.where((t) =>
+          !t.hecha && t.fecha.isBefore(hoy.add(const Duration(days: 3)))))
+        (
+          title: t.fecha.isBefore(DateTime.now())
+              ? '${t.tipo} · vencimiento pasado'
+              : t.tipo,
+          detalle: t.titulo,
+          area: 0,
+          pagina: 'agenda',
+          icon: Icons.event_available_outlined
+        ),
+      if (lista.ventas.any((v) => v.cobrada == null))
+        (
+          title: 'Ventas por cobrar',
+          detalle: 'Revisar salidas de quesería',
+          area: 3,
+          pagina: 'balance',
+          icon: Icons.payments_outlined
+        ),
+      if (g.elaboraciones
+          .any((e) => e.inventarioDisponible <= e.cantidadVendible * .1))
+        (
+          title: 'Inventario bajo',
+          detalle: 'Hay lotes con 10 % o menos de su cantidad vendible.',
+          area: 2,
+          pagina: null,
+          icon: Icons.inventory_2_outlined
+        ),
+      if (ayer > 0 && actual > 0 && (actual - ayer).abs() / ayer >= .2)
+        (
+          title: 'Cambio de producción',
+          detalle:
+              'Hoy $actual L · ayer $ayer L. Revisa los turnos registrados.',
+          area: 0,
+          pagina: null,
+          icon: Icons.show_chart
+        ),
+    ];
+  }
+
   void _abrirAlertas(AcopioState acopio, GestionGanaderaState ganaderia) {
-    final alerts = <({String title, String detail, IconData icon, int tab})>[];
-    if (acopio.totalRechazadas > 0) {
+    final alerts = <({
+      String title,
+      String detail,
+      IconData icon,
+      int tab,
+      int? businessArea,
+      String? morePage
+    })>[];
+    final pendientes = ganaderia.declaracionesEntrega.where((d) => d.pendiente);
+    if (pendientes.isNotEmpty) {
       alerts.add((
-        title: '${acopio.totalRechazadas} entregas rechazadas',
-        detail: 'Revisa la calidad y el motivo registrado.',
-        icon: Icons.report_gmailerrorred_outlined,
-        tab: 2
+        title: 'Entregas sin confirmar',
+        detail:
+            '${pendientes.length} ${pendientes.length == 1 ? 'pendiente' : 'pendientes'} · ${pendientes.fold<double>(0, (s, d) => s + d.litros).toStringAsFixed(1)} L',
+        icon: Icons.pending_actions_rounded,
+        tab: 1,
+        businessArea: null,
+        morePage: null
       ));
     }
-    if (acopio.totalSinEnviar > 0) {
+    for (final a in _avisos(ganaderia)) {
       alerts.add((
-        title: '${acopio.totalSinEnviar} registros por enviar',
-        detail: 'Quedaron guardados en este equipo.',
-        icon: Icons.cloud_upload_outlined,
-        tab: 4
+        title: a.title,
+        detail: a.detalle,
+        icon: a.icon,
+        tab: a.pagina == null ? 2 : 3,
+        businessArea: a.pagina == null ? a.area : null,
+        morePage: a.pagina
+      ));
+    }
+    final rechazadas = acopio.entregas.where((e) => e.rechazoTotal > 0);
+    if (rechazadas.isNotEmpty) {
+      alerts.add((
+        title: rechazadas.length == 1
+            ? 'Una entrega con rechazo'
+            : '${rechazadas.length} entregas con rechazo',
+        detail:
+            '${rechazadas.fold<double>(0, (s, e) => s + e.rechazoTotal).toStringAsFixed(1)} L de diferencia entre lo entregado y lo aceptado. Revisa los controles.',
+        icon: Icons.report_gmailerrorred_outlined,
+        tab: 1,
+        businessArea: null,
+        morePage: null,
       ));
     }
     if (ganaderia.resumenProductor.dineroPendienteCobroBs > 0) {
@@ -323,7 +718,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
         detail:
             'Bs ${ganaderia.resumenProductor.dineroPendienteCobroBs.toStringAsFixed(2)} pendiente.',
         icon: Icons.account_balance_wallet_outlined,
-        tab: 2
+        tab: 2,
+        businessArea: 3,
+        morePage: null,
       ));
     }
     if (ganaderia.proximasActividadesSanitarias.isNotEmpty) {
@@ -332,7 +729,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
         detail:
             '${ganaderia.proximasActividadesSanitarias.length} actividades próximas para el hato.',
         icon: Icons.vaccines_outlined,
-        tab: 1
+        tab: 3,
+        businessArea: null,
+        morePage: 'agenda',
       ));
     }
     showModalBottomSheet<void>(
@@ -365,7 +764,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   detail: alert.detail,
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _irASeccion(alert.tab, subTab: alert.tab == 2 ? 2 : 2);
+                    if (alert.businessArea != null) {
+                      _businessInitialArea = alert.businessArea!;
+                    }
+                    _irASeccion(alert.tab);
+                    if (alert.morePage != null) _openMore(alert.morePage!);
                   },
                 ),
             ],
@@ -375,79 +778,125 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
   }
 
-  void _openMore(String page) => setState(() => _morePage = page);
+  int _numeroAlertas(AcopioState acopio, GestionGanaderaState ganaderia) =>
+      _avisos(ganaderia).length +
+      (ganaderia.declaracionesEntrega.any((d) => d.pendiente) ? 1 : 0) +
+      (acopio.entregas.any((e) => e.rechazoTotal > 0) ? 1 : 0) +
+      (ganaderia.resumenProductor.dineroPendienteCobroBs > 0 ? 1 : 0) +
+      (ganaderia.proximasActividadesSanitarias.isNotEmpty ? 1 : 0);
+
+  void _openMore(String page) {
+    if (page == 'actividad') {
+      _irASeccion(1);
+      return;
+    }
+    setState(() {
+      _section = 3;
+      _morePage = page;
+    });
+  }
 
   Future<void> _onSearch(String query) async {
     if (query.trim().isEmpty) return;
-    _irASeccion(2, subTab: 1);
-    context.read<AcopioBloc>().add(BuscarEntregasEvent(query));
+    setState(() => _activityQuery = query.trim());
+    _irASeccion(1);
+  }
+
+  /// Denegación por defecto: el rol remoto manda sobre el perfil local, y la
+  /// ausencia de una finca configurada nunca concede acceso multi-finca.
+  String? _productorRestringidoPara(BuildContext context) {
+    final rolRemoto = _sync.rol;
+    if (rolRemoto == 'administrador' ||
+        rolRemoto == 'acopiador' ||
+        rolRemoto == 'centro' ||
+        rolRemoto == 'queseria') {
+      return null;
+    }
+    if (rolRemoto != null) {
+      return _config?.productorId ?? '';
+    }
+    final productorId = _config?.productorId;
+    if (productorId == null || productorId.isEmpty) {
+      return '';
+    }
+    final perfilLocal = context.read<GestionGanaderaBloc>().state.perfilActivo;
+    return perfilLocal == PerfilUsuario.productor ? productorId : null;
   }
 
   Widget _buildBody({required bool desktop}) {
     final config = _config!;
-    if (_section == 0) {
-      return _InicioDashboard(
-        config: config,
-        clima: _weather,
-        onActualizarClima: () => setState(() =>
-            _weather = widget.climaService.obtenerClima(config.municipio)),
-        onOrdeno: () => _irASeccion(1, subTab: 0),
-        onEntrega: _abrirNuevaEntrega,
-        onCalculadora: () => _openMore('calculadora'),
-        onBoleta: (entrega) => _abrirBoletaEntrega(entrega),
-        onAlertas: _abrirAlertas,
-      );
-    }
-    if (_section == 1) {
-      return _SubSectionFrame(
-        title: 'Mi Finca',
-        labels: const ['Ordeño', 'Ganado', 'Sanidad', 'Gastos'],
-        selected: _subTabs[1] ?? 0,
-        onSelected: (index) => setState(() => _subTabs[1] = index),
-        children: const [
-          ProductorOrdenoScreen(),
-          ProductorHatoScreen(),
-          ProductorHatoScreen(),
-          ProductorGastosScreen(),
-        ],
-      );
-    }
-    if (_section == 2) {
-      return _SubSectionFrame(
-        title: 'Acopio',
-        labels: const ['Ruta', 'Entregas', 'Cuentas por cobrar'],
-        selected: _subTabs[2] ?? 0,
-        onSelected: (index) => setState(() => _subTabs[2] = index),
-        children: [
-          const AcopiadorRutaScreen(),
-          RegistrosScreen(
-            onNuevaEntrega: _abrirNuevaEntrega,
-            onGenerarBoleta: _abrirBoletaEntrega,
-            importacionRepository: widget.importacionRepository,
-          ),
-          const ProductorPagosScreen(),
-        ],
-      );
-    }
-    if (_section == 3) {
-      return PlantaQueseriaScreen(
-        nombreFinca: config.nombreFinca,
-        comprobanteService: widget.comprobanteService,
-      );
-    }
-    if (_morePage != null) return _moreBody(_morePage!);
-    return _MasGrid(
-      onOpen: _openMore,
-      onSync: () => _openMore('sync'),
-    );
+    return switch (_section) {
+      0 => _InicioDashboard(
+          config: config,
+          clima: _weather,
+          onActualizarClima: () => setState(() =>
+              _weather = widget.climaService.obtenerClima(config.municipio)),
+          onCampo: _openMore,
+          admin: _sync.rol == 'administrador',
+          onHistorial: () => _irASeccion(1),
+          onOrdeno: () {
+            final productorId = config.productorId;
+            if (productorId == null) {
+              setState(() => _config = null);
+            } else {
+              abrirFormularioOrdeno(context, productorId);
+            }
+          },
+          onDinero: () {
+            _cambiarAreaNegocio(3);
+            _irASeccion(2);
+          },
+          onRecibir: () => _abrirNuevaEntrega(),
+          onNegocio: () => _irASeccion(2),
+          onEntrega: () => _abrirDeclaracion(),
+          onBoleta: _abrirBoletaEntrega,
+          onConfigurarFinca: () => setState(() => _config = null),
+        ),
+      4 => BlocProvider(
+          create: (_) => ComunidadCubit(RedCampo(_sync.db), _sync),
+          child: ComunidadCampo(config.municipio)),
+      1 => ActividadScreen(
+          key: const ValueKey('actividad_screen'),
+          productorId: config.productorId,
+          initialQuery: _activityQuery,
+          onRegistrarOrdeno: () {
+            final productorId = config.productorId;
+            if (productorId != null) {
+              abrirFormularioOrdeno(context, productorId);
+            }
+          },
+          onDeclararEntrega: () => _abrirDeclaracion(),
+        ),
+      2 => MiNegocioScreen(
+          nombreFinca: config.nombreFinca,
+          comprobanteService: widget.comprobanteService,
+          importacionRepository: widget.importacionRepository,
+          initialArea: _businessInitialArea,
+          onAreaChanged: _cambiarAreaNegocio,
+          onNuevaRecepcion: () => _abrirNuevaEntrega(),
+          onGenerarBoleta: _abrirBoletaEntrega,
+          onPrepararDeclaracion: _prepararEntregaDesdeOrdeno,
+          onConfigurarFinca: () => setState(() => _config = null),
+          productorIdRestringido: _productorRestringidoPara(context),
+        ),
+      _ =>
+        _morePage != null ? _moreBody(_morePage!) : _MasGrid(onOpen: _openMore),
+    };
   }
 
   Widget _moreBody(String page) {
     final title = switch (page) {
+      'mapa' => 'Mapa de campo',
+      'trabajo' => 'Trabajo de campo',
+      'clima' => 'Tiempo y pronóstico',
+      'agenda' => 'Agenda de campo',
+      'balance' => 'Estado de cuenta',
+      'sync' => 'Mi organización',
       'calculadora' => 'Calculadora de campo',
       'noticias' => 'Noticias y comunidad',
       'comunidad' => 'Comunidad rural',
       'documentos' => 'Trámites y documentos',
+      'ganado' => 'Ganado',
       'aprende' => 'Capacitación',
       'territorio' => 'Territorio y recursos',
       'asistente' => 'Asistente rural',
@@ -459,6 +908,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
         child: Row(children: [
           IconButton(
               onPressed: () => setState(() => _morePage = null),
+              tooltip: "Volver",
               icon: const Icon(Icons.arrow_back)),
           Expanded(
               child: Text(title,
@@ -468,16 +918,40 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ),
       Expanded(
         child: switch (page) {
+          'mapa' => MapaCampo(finca: _config!.productorId ?? ''),
+          'trabajo' => _config?.productorId == null
+              ? const Center(
+                  child: Text('Configura tu finca para guardar recorridos.'))
+              : TrabajoCampo(
+                  TrabajoRepository(_sync.db, _config!.productorId!)),
+          'clima' => TiempoCampo(widget.climaService, _config!.municipio),
+          'agenda' => const AgendaCampo(),
+          'balance' => const BalanceCampo(),
           'calculadora' => CalculadoraCampoScreen(
-              precioReferencia: _config?.precioReferenciaBs ?? 3.8),
-          'noticias' => NoticiasAgroScreen(service: widget.noticiasService),
+              precioReferencia: _config?.precioReferenciaBs),
+          'noticias' => NoticiasAgroScreen(
+              service: widget.noticiasService, conectado: _connected),
           'comunidad' => const ComunidadRuralScreen(),
           'documentos' => const MisDocumentosScreen(),
-          'aprende' => const AprendeScreen(subTabIndex: 0),
+          'ganado' => const ProductorHatoScreen(),
+          'aprende' =>
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: FilledButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => const CapacitacionScreen())),
+                      icon: const Icon(Icons.school_outlined),
+                      label: const Text('Practicar sin internet'))),
+              const Expanded(child: AprendeScreen(subTabIndex: 0))
+            ]),
           'territorio' => const TerritorioRecursosScreen(),
           'asistente' => const AsistenteRuralScreen(),
-          'sync' => SincronizacionScreen(
-              crearServicio: widget.crearSincronizacionService),
+          'sync' => CuentaJornada(
+              sync: _sync,
+              productor: _config?.productorId,
+              finca: _config!.nombreFinca),
           _ => const SizedBox.shrink(),
         },
       ),
@@ -486,7 +960,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   Widget _sidebar() => Container(
         width: 236,
-        color: const Color(0xFF17324A),
+        color: LactoColors.azulTinta,
         child: SafeArea(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -494,7 +968,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               padding: const EdgeInsets.fromLTRB(20, 20, 18, 24),
               child: Row(children: [
                 const Icon(Icons.agriculture_rounded,
-                    color: Color(0xFFD9A441), size: 30),
+                    color: LactoColors.maiz, size: 30),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -507,12 +981,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                 fontSize: 16)),
                         Text(_config?.municipio ?? 'Valle Central',
                             style: const TextStyle(
-                                color: Color(0xFFCBD6DC), fontSize: 12)),
+                                color: LactoColors.textoSobreOscuroSuave,
+                                fontSize: 12)),
                       ]),
                 ),
               ]),
             ),
-            for (var i = 0; i < _tabs.length; i++)
+            for (final i in [0, 3, 1, 2, 4])
               Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
@@ -534,25 +1009,21 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 child: Row(children: [
                   Icon(
                     _connected
-                        ? Icons.cloud_done_outlined
+                        ? Icons.phone_android_outlined
                         : Icons.cloud_off_outlined,
-                    color: const Color(0xFFD9A441),
+                    color: LactoColors.maiz,
                     size: 19,
                   ),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: BlocBuilder<AcopioBloc, AcopioState>(
-                      builder: (context, state) => Text(
-                        !_connected
-                            ? 'Sin señal · Guardado en el equipo'
-                            : state.totalSinEnviar > 0
-                                ? 'Pendiente de envío'
-                                : 'Datos al día',
-                        style: const TextStyle(
-                            color: Color(0xFFE4EBEF),
-                            fontSize: 11,
-                            height: 1.3),
-                      ),
+                    child: Text(
+                      !_connected
+                          ? 'Sin señal · puedes seguir trabajando'
+                          : 'Guardado en este dispositivo',
+                      style: const TextStyle(
+                          color: LactoColors.textoSobreOscuroSuave,
+                          fontSize: 11,
+                          height: 1.3),
                     ),
                   ),
                 ]),
@@ -566,12 +1037,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
       BlocBuilder<AcopioBloc, AcopioState>(
         builder: (context, acopio) {
           if (!desktop) {
+            final ganaderia = context.read<GestionGanaderaBloc>().state;
             return PerfilHeaderBar(
               titulo: _tabs[_section].label,
               municipio: _config?.municipio ?? 'Tarija',
-              alertas: acopio.totalSinEnviar + acopio.totalRechazadas,
-              onAbrirAlertas: () => _abrirAlertas(
-                  acopio, context.read<GestionGanaderaBloc>().state),
+              alertas: _numeroAlertas(acopio, ganaderia),
+              onAbrirAlertas: () => _abrirAlertas(acopio, ganaderia),
+              onActividad: () => _irASeccion(1),
             );
           }
           return LayoutBuilder(
@@ -580,28 +1052,41 @@ class _MainShellScreenState extends State<MainShellScreen> {
               return Container(
                 height: 76,
                 padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 26),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: context.tono(Colors.white),
                   border: Border(
-                    bottom: BorderSide(color: Color(0xFFE3E8E4)),
+                    bottom: BorderSide(color: context.tono(LactoColors.borde)),
                   ),
                 ),
                 child: Row(children: [
+                  if (!compact) ...[
+                    SizedBox(
+                      width: 118,
+                      child: Text(
+                        _tabs[_section].label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: TextField(
                       onSubmitted: _onSearch,
                       decoration: InputDecoration(
                         hintText: compact
-                            ? 'Buscar…'
-                            : 'Buscar finca, productor o lote…',
+                            ? 'Buscar actividad…'
+                            : 'Buscar productor, comprador o recibo…',
                         prefixIcon: const Icon(Icons.search_rounded),
                         isDense: true,
                         filled: true,
-                        fillColor: const Color(0xFFF6F8F6),
+                        fillColor: context.tono(LactoColors.fondo),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide:
-                              const BorderSide(color: Color(0xFFE3E8E4)),
+                          borderSide: BorderSide(
+                              color: context.tono(LactoColors.borde)),
                         ),
                       ),
                     ),
@@ -623,12 +1108,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF6F8F6),
+                          color: context.tono(LactoColors.fondo),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.wb_sunny_outlined,
-                              color: Color(0xFFD9A441), size: 16),
+                              color: LactoColors.maiz, size: 16),
                           if (!compact) ...[
                             const SizedBox(width: 5),
                             Text(label,
@@ -643,45 +1128,43 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   if (compact)
                     Tooltip(
                       message: !_connected
-                          ? 'Sin señal · Guardado en el equipo'
-                          : acopio.totalSinEnviar > 0
-                              ? 'Pendiente de envío'
-                              : 'Datos al día',
+                          ? 'Sin señal · puedes seguir trabajando'
+                          : 'Guardado en este dispositivo',
                       child: Icon(
                         !_connected
                             ? Icons.cloud_off_outlined
-                            : acopio.totalSinEnviar > 0
-                                ? Icons.cloud_upload_outlined
-                                : Icons.cloud_done_outlined,
+                            : Icons.wifi_rounded,
                         color: !_connected
-                            ? const Color(0xFF5A6B75)
-                            : acopio.totalSinEnviar > 0
-                                ? const Color(0xFF9B711F)
-                                : const Color(0xFF287A55),
+                            ? context.tono(LactoColors.grisNeutro)
+                            : context.tono(LactoColors.verdeFuncional),
                       ),
                     )
                   else
                     _ConnectionBadge(
-                      pending: acopio.totalSinEnviar,
                       connected: _connected,
                     ),
                   if (compact)
                     IconButton.filled(
-                      tooltip: 'Nuevo registro',
-                      onPressed: _abrirNuevaEntrega,
+                      tooltip: 'Registrar',
+                      onPressed: _abrirAccionesRegistrar,
                       style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xFFC66A43),
-                          foregroundColor: Colors.white),
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onPrimary),
                       icon: const Icon(Icons.add_rounded),
                     )
                   else ...[
                     const SizedBox(width: 10),
                     FilledButton.icon(
-                      onPressed: _abrirNuevaEntrega,
+                      onPressed: _abrirAccionesRegistrar,
                       style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFC66A43)),
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onPrimary),
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Nuevo registro'),
+                      label: const Text('Registrar'),
                     ),
                   ],
                   IconButton(
@@ -689,8 +1172,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     onPressed: () => _abrirAlertas(
                         acopio, context.read<GestionGanaderaBloc>().state),
                     icon: Badge(
-                      isLabelVisible: acopio.totalSinEnviar > 0 ||
-                          acopio.totalRechazadas > 0,
+                      isLabelVisible: _numeroAlertas(acopio,
+                              context.read<GestionGanaderaBloc>().state) >
+                          0,
+                      label: Text(
+                          '${_numeroAlertas(acopio, context.read<GestionGanaderaBloc>().state)}'),
                       child: const Icon(Icons.notifications_none_rounded),
                     ),
                   ),
@@ -703,49 +1189,137 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<CuadernoCubit>();
     if (_loading) {
-      return const Scaffold(
-          backgroundColor: Color(0xFFF6F8F6),
-          body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          body: const Center(child: CircularProgressIndicator()));
     }
     if (_config == null) {
-      return InicioRapidoScreen(onGuardar: _completarInicio);
+      return InicioRapidoScreen(
+        onGuardar: _completarInicio,
+        onOmitir: _omitirInicio,
+      );
     }
 
     return LayoutBuilder(builder: (context, constraints) {
       final desktop = constraints.maxWidth >= 960;
-      final content = BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
-        builder: (context, state) => Column(children: [
-          _topBar(desktop: desktop),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1480),
-                child: _buildBody(desktop: desktop),
+      final content = MultiBlocListener(
+        listeners: [
+          BlocListener<AcopioBloc, AcopioState>(
+            listenWhen: (previous, current) =>
+                previous.successMessage != current.successMessage ||
+                previous.errorMessage != current.errorMessage,
+            listener: (context, state) {
+              final message = state.errorMessage ?? state.successMessage;
+              if (message == null || !mounted) return;
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(
+                  content: Text(message),
+                  backgroundColor: state.errorMessage == null
+                      ? context.tono(LactoColors.verdeFuncional)
+                      : context.tono(LactoColors.rojoAlerta),
+                ));
+            },
+          ),
+          BlocListener<GestionGanaderaBloc, GestionGanaderaState>(
+            listenWhen: (previous, current) =>
+                previous.mensajeExito != current.mensajeExito ||
+                previous.mensajeError != current.mensajeError,
+            listener: (context, state) {
+              if (state.mensajeExito != null) {
+                context
+                    .read<CuadernoCubit>()
+                    .cargar(_config?.productorId ?? '');
+              }
+              final message = state.mensajeError ?? state.mensajeExito;
+              if (message == null || !mounted) return;
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(
+                  content: Text(message),
+                  backgroundColor: state.mensajeError == null
+                      ? context.tono(LactoColors.verdeFuncional)
+                      : context.tono(LactoColors.rojoAlerta),
+                ));
+            },
+          ),
+        ],
+        child: BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
+          builder: (context, state) => Column(children: [
+            _topBar(desktop: desktop),
+            if (!desktop && !_connected)
+              Semantics(
+                  liveRegion: true,
+                  child: ColoredBox(
+                      color: context.tono(LactoColors.maizSuave),
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 6),
+                          child: Row(children: [
+                            Icon(Icons.cloud_off_outlined,
+                                size: 18,
+                                color: context.tono(LactoColors.maizTexto)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: Text(
+                                    'Sin conexión, puedes seguir trabajando.',
+                                    style: TextStyle(
+                                        color:
+                                            context.tono(LactoColors.maizTexto),
+                                        fontSize: 13)))
+                          ])))),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1480),
+                  child: _buildBody(desktop: desktop),
+                ),
               ),
             ),
-          ),
-        ]),
+          ]),
+        ),
       );
 
       return Scaffold(
-        backgroundColor: const Color(0xFFF6F8F6),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: desktop
             ? Row(children: [_sidebar(), Expanded(child: content)])
-            : content,
+            : SafeArea(bottom: false, child: content),
         bottomNavigationBar: desktop
             ? null
             : NavigationBar(
                 key: const Key('unified_bottom_navigation'),
-                selectedIndex: _section,
-                onDestinationSelected: _irASeccion,
+                selectedIndex: _section == 1
+                    ? 1
+                    : const [0, 3, -1, 2, 4].indexOf(_section),
+                onDestinationSelected: (n) {
+                  if (n == 2) {
+                    _abrirAccionesRegistrar();
+                  } else {
+                    _irASeccion(const [0, 3, -1, 2, 4][n]);
+                  }
+                },
                 destinations: [
-                  for (final tab in _tabs)
-                    NavigationDestination(
-                      icon: Icon(tab.icon),
-                      selectedIcon: Icon(tab.activeIcon),
-                      label: tab.label,
-                    ),
+                  for (final i in [0, 3, -1, 2, 4])
+                    if (i == -1)
+                      NavigationDestination(
+                          key: const Key('registrar_action_button'),
+                          icon: Container(
+                              decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  shape: BoxShape.circle),
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(Icons.add_rounded,
+                                  color:
+                                      Theme.of(context).colorScheme.onPrimary)),
+                          label: 'Registrar')
+                    else
+                      NavigationDestination(
+                          icon: Icon(_tabs[i].icon),
+                          selectedIcon: Icon(_tabs[i].activeIcon),
+                          label: _tabs[i].label),
                 ],
               ),
       );
@@ -760,62 +1334,34 @@ class _Section {
   final IconData activeIcon;
 }
 
-class _SubSectionFrame extends StatelessWidget {
-  const _SubSectionFrame({
-    required this.title,
-    required this.labels,
-    required this.selected,
-    required this.onSelected,
-    required this.children,
-  });
-
-  final String title;
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: SegmentedButton<int>(
-              showSelectedIcon: false,
-              segments: [
-                for (var i = 0; i < labels.length; i++)
-                  ButtonSegment(value: i, label: Text(labels[i])),
-              ],
-              selected: {selected.clamp(0, labels.length - 1)},
-              onSelectionChanged: (set) => onSelected(set.first),
-            ),
-          ),
-        ),
-        Expanded(child: IndexedStack(index: selected, children: children)),
-      ]);
-}
-
 class _InicioDashboard extends StatelessWidget {
   const _InicioDashboard({
     required this.config,
     required this.clima,
     required this.onActualizarClima,
+    required this.onCampo,
+    required this.admin,
+    required this.onHistorial,
     required this.onOrdeno,
+    required this.onDinero,
+    required this.onRecibir,
+    required this.onNegocio,
     required this.onEntrega,
-    required this.onCalculadora,
     required this.onBoleta,
-    required this.onAlertas,
+    required this.onConfigurarFinca,
   });
 
   final ConfiguracionInicialModel config;
   final Future<ClimaAgroModel> clima;
   final VoidCallback onActualizarClima;
+  final ValueChanged<String> onCampo;
+  final bool admin;
+  final VoidCallback onHistorial;
   final VoidCallback onOrdeno;
+  final VoidCallback onRecibir, onNegocio, onDinero;
   final VoidCallback onEntrega;
-  final VoidCallback onCalculadora;
-  final ValueChanged<EntregaConCalidad?> onBoleta;
-  final void Function(AcopioState, GestionGanaderaState) onAlertas;
+  final ValueChanged<EntregaConCalidad> onBoleta;
+  final VoidCallback onConfigurarFinca;
 
   bool _esHoy(DateTime date) {
     final local = date.toLocal();
@@ -830,31 +1376,59 @@ class _InicioDashboard extends StatelessWidget {
         builder: (context, acopio) =>
             BlocBuilder<GestionGanaderaBloc, GestionGanaderaState>(
           builder: (context, ganaderia) {
-            final ordenos = ganaderia.ordenosProductorActivo
-                .where((o) => _esHoy(o.fechaUtc))
-                .toList();
-            final entregas = acopio.entregas
-                .where((e) => _esHoy(e.fechaHoraEntrega))
-                .toList();
-            final litros = ordenos.fold<double>(0, (sum, o) => sum + o.litros);
-            final estimado = litros * config.precioReferenciaBs;
-            final cobrado = ganaderia.liquidacionesProductorActivo
-                .where((l) => _esHoy(l.fechaEntregaUtc))
-                .fold<double>(0, (sum, l) => sum + l.totalPagadoBs);
-            final pendiente = ganaderia.resumenProductor.dineroPendienteCobroBs;
+            final productorId = config.productorId;
+            final ruta = ganaderia.perfilActivo == PerfilUsuario.acopiador;
+            final planta =
+                ganaderia.perfilActivo == PerfilUsuario.plantaQueseria;
+            final operativo = ruta || planta;
+            final allOrdeos = ganaderia.ordenosProductorActivo;
+            final ordenos = allOrdeos
+                .where((o) => !o.esDemo && _esHoy(o.fechaUtc))
+                .toList()
+              ..sort((a, b) => b.fechaUtc.compareTo(a.fechaUtc));
+            final declaraciones = productorId == null
+                ? const []
+                : ganaderia.declaracionesEntrega
+                    .where((declaracion) =>
+                        (operativo || declaracion.productorId == productorId) &&
+                        declaracion.pendiente &&
+                        _esHoy(declaracion.fechaHoraUtc))
+                    .toList();
+            final entregas = productorId == null
+                ? <EntregaConCalidad>[]
+                : acopio.entregas
+                    .where((e) =>
+                        (operativo || e.productorId == productorId) &&
+                        _esHoy(e.fechaHoraEntrega))
+                    .toList();
+            final litrosOrdenados =
+                ordenos.fold<double>(0, (sum, o) => sum + o.litros);
+            final litrosEntregados = entregas
+                .where(
+                    (e) => e.estadoOperativo == EstadoOperativoEntrega.aceptada)
+                .fold<double>(0, (sum, e) => sum + e.litrosAceptados);
+            final litrosDeclarados = declaraciones.fold<double>(
+                0, (sum, declaracion) => sum + declaracion.litros);
             final activity = <_Activity>[];
             for (final o in ordenos) {
               activity.add(_Activity(
                   o.fechaUtc,
-                  'Ordeño ${o.turno.etiqueta}',
-                  '${o.litros.toStringAsFixed(1)} L registrados',
+                  'Ordeño · ${o.turno.etiqueta}',
+                  '${o.litros.toStringAsFixed(1)} L · ${o.destino.etiqueta}',
                   Icons.water_drop_outlined));
+            }
+            for (final declaracion in declaraciones) {
+              activity.add(_Activity(
+                  declaracion.fechaHoraUtc,
+                  'Entrega declarada',
+                  '${declaracion.litros.toStringAsFixed(1)} L · espera confirmación',
+                  Icons.local_shipping_outlined));
             }
             for (final e in entregas) {
               activity.add(_Activity(
                   e.fechaHoraEntrega,
                   'Entrega · ${e.productorNombre}',
-                  '${e.cantidadLitros.toStringAsFixed(1)} L · ${e.estadoOperativo.etiqueta}',
+                  '${e.litrosAceptados} L aceptados · ${e.rechazoTotal} L rechazados',
                   Icons.local_shipping_outlined));
             }
             activity.sort((a, b) => b.date.compareTo(a.date));
@@ -864,95 +1438,188 @@ class _InicioDashboard extends StatelessWidget {
                       ..sort((a, b) =>
                           b.fechaHoraEntrega.compareTo(a.fechaHoraEntrega)))
                     .first;
+            final ordenosSemana = allOrdeos.where((o) {
+              if (o.esDemo) return false;
+              final fecha = o.fechaUtc.toLocal();
+              final inicio = DateTime.now().subtract(const Duration(days: 6));
+              final desde = DateTime(inicio.year, inicio.month, inicio.day);
+              return !fecha.isBefore(desde);
+            }).toList();
 
-            return ListView(
-              key: const Key('home_unified_dashboard'),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Buen día, ${config.nombreFinca}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF25333B))),
-                          Text(
-                              '${config.municipio} · ${DateFormat('dd/MM/yyyy').format(DateTime.now())}',
-                              style: const TextStyle(color: Color(0xFF5A6B75))),
-                        ]),
-                  ),
-                  IconButton.filledTonal(
-                    onPressed: () => onAlertas(acopio, ganaderia),
-                    icon: Badge(
-                      isLabelVisible:
-                          acopio.totalSinEnviar + acopio.totalRechazadas > 0,
-                      label: Text(
-                          '${acopio.totalSinEnviar + acopio.totalRechazadas}'),
-                      child: const Icon(Icons.notifications_none_rounded),
+            final saldo = ganaderia.resumenProductor.dineroPendienteCobroBs;
+            final izquierda = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _HeroMetrics(
+                      planta: planta,
+                      libres: ordenos.fold<double>(0, (n, o) => n + o.libres),
+                      ordenados: litrosOrdenados,
+                      declarados: litrosDeclarados,
+                      entregados: litrosEntregados,
+                      operativo: operativo,
+                      recibidos:
+                          entregas.fold(0.0, (n, e) => n + e.cantidadLitros),
+                      rechazo:
+                          entregas.fold(0.0, (n, e) => n + e.rechazoTotal)),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                      key: const Key('home_primary_action'),
+                      onPressed: operativo
+                          ? onRecibir
+                          : productorId == null
+                              ? onConfigurarFinca
+                              : onOrdeno,
+                      icon: Icon(operativo
+                          ? Icons.scale_outlined
+                          : Icons.water_drop_outlined),
+                      label: Text(operativo
+                          ? 'Recibir leche'
+                          : productorId == null
+                              ? 'Completar datos de la finca'
+                              : 'Anotar ordeño')),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                      onPressed: operativo ? onNegocio : onEntrega,
+                      icon: Icon(planta
+                          ? Icons.factory_outlined
+                          : Icons.local_shipping_outlined),
+                      label: Text(planta
+                          ? 'Ver lotes de quesería'
+                          : ruta
+                              ? 'Ver ruta y productores'
+                              : 'Registrar entrega de leche')),
+                  const SizedBox(height: 12),
+                  if (productorId != null) ...[
+                    AccionesCampo([
+                      if (admin)
+                        ('Indicadores', 'balance', Icons.insights_outlined)
+                      else if (ruta)
+                        ('Mapa de campo', 'mapa', Icons.map_outlined)
+                      else if (planta)
+                        ('Ventas', 'balance', Icons.sell_outlined)
+                      else
+                        ('Ganado', 'ganado', Icons.pets_outlined),
+                      if (admin)
+                        ('Gestión', 'sync', Icons.groups_outlined)
+                      else if (ruta)
+                        ('Actividad', 'actividad', Icons.history)
+                      else if (planta)
+                        ('Costos', 'calculadora', Icons.calculate_outlined)
+                      else
+                        (
+                          'Cobros',
+                          'cobros',
+                          Icons.account_balance_wallet_outlined
+                        )
+                    ], (key) {
+                      if (key == 'cobros') {
+                        onDinero();
+                      } else {
+                        onCampo(key);
+                      }
+                    }, compacto: true),
+                    if (!operativo)
+                      TextButton.icon(
+                          onPressed: onHistorial,
+                          icon: const Icon(Icons.history_rounded),
+                          label: const Text('Historial de ordeños'))
+                    else
+                      EspacioCampo.separador,
+                  ],
+                  _ClimaCard(clima: clima, onRefresh: onActualizarClima),
+                  if (saldo > 0) ...[
+                    const SizedBox(height: 12),
+                    _AlertCard(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Por cobrar · Bs ${saldo.toStringAsFixed(2)}',
+                        detail: 'Ver movimientos',
+                        onTap: onDinero)
+                  ]
+                ]);
+            final derecha = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!operativo)
+                    _TendenciaOrdeno(registros: ordenosSemana)
+                  else
+                    Card(
+                        child: ListTile(
+                            leading: Icon(planta
+                                ? Icons.inventory_2_outlined
+                                : Icons.route_outlined),
+                            title: Text(
+                                planta ? 'Lotes elaborados' : 'Visitas de hoy'),
+                            trailing: Text(
+                                '${planta ? ganaderia.elaboraciones.length : ganaderia.visitasRutaHoy.length}'),
+                            onTap: onNegocio)),
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    const Expanded(
+                        child: Text('Actividad de hoy',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w800))),
+                    Text('${activity.length}',
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: context.tono(LactoColors.piedra))),
+                  ]),
+                  const SizedBox(height: 8),
+                  if (activity.isEmpty)
+                    _AlertCard(
+                      icon: Icons.event_note_outlined,
+                      title: 'Aún no registraste leche hoy',
+                      detail: productorId == null
+                          ? 'Completa los datos básicos de la finca para guardar tus primeros registros.'
+                          : 'Anota el ordeño o declara una entrega con el botón de arriba.',
+                      onTap: productorId == null ? onConfigurarFinca : onOrdeno,
+                    )
+                  else
+                    for (final item in activity.take(5))
+                      _ActivityTile(item: item),
+                  if (latest != null) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => onBoleta(latest),
+                        icon:
+                            const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                        label: const Text('Boleta de la última entrega'),
+                      ),
                     ),
-                  ),
-                ]),
-                const SizedBox(height: 14),
-                _ClimaCard(clima: clima, onRefresh: onActualizarClima),
-                const SizedBox(height: 12),
-                _HeroMetrics(
-                  litros: litros,
-                  estimado: estimado,
-                  cobrado: cobrado,
-                  pendiente: pendiente,
-                ),
-                const SizedBox(height: 18),
-                const Text('Accesos rápidos',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 9),
-                LayoutBuilder(builder: (context, constraints) {
-                  final count = constraints.maxWidth < 420 ? 2 : 4;
-                  return GridView.count(
-                    crossAxisCount: count,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: count == 2 ? 2.8 : 1.7,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    children: [
-                      _QuickAccess(
-                          'Ordeño', Icons.water_drop_outlined, onOrdeno),
-                      _QuickAccess(
-                          'Entrega', Icons.local_shipping_outlined, onEntrega),
-                      _QuickAccess('Calculadora', Icons.calculate_outlined,
-                          onCalculadora),
-                      _QuickAccess('Boleta PDF', Icons.picture_as_pdf_outlined,
-                          () => onBoleta(latest)),
-                    ],
-                  );
-                }),
-                const SizedBox(height: 18),
-                Row(children: [
-                  const Expanded(
-                      child: Text('Actividad de hoy',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800))),
-                  Text('${activity.length} registros',
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF5A6B75))),
-                ]),
-                const SizedBox(height: 8),
-                if (activity.isEmpty)
-                  const _AlertCard(
-                    icon: Icons.event_note_outlined,
-                    title: 'Todavía no hay actividad',
-                    detail: 'Los ordeños y entregas de hoy aparecerán aquí.',
-                  )
-                else
-                  for (final item in activity) _ActivityTile(item: item),
-              ],
-            );
+                  ],
+                ]);
+            return LayoutBuilder(builder: (context, c) {
+              final wide = c.maxWidth >= 800 &&
+                  MediaQuery.textScalerOf(context).scale(14) < 21;
+              return ListView(
+                  key: const Key('home_unified_dashboard'),
+                  padding: EdgeInsets.fromLTRB(
+                      wide ? 26 : 16, 16, wide ? 26 : 16, 32),
+                  children: [
+                    Text('Buen día, ${config.nombreFinca}',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: context.tono(LactoColors.azulTinta))),
+                    Text(
+                        '${config.municipio}  ·  ${DateFormat('dd/MM/yyyy').format(DateTime.now())}  ·  ${ganaderia.perfilActivo.etiquetaCorta}',
+                        style:
+                            TextStyle(color: context.tono(LactoColors.piedra))),
+                    const SizedBox(height: 16),
+                    if (wide)
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: izquierda),
+                            const SizedBox(width: 20),
+                            Expanded(child: derecha)
+                          ])
+                    else ...[izquierda, const SizedBox(height: 16), derecha]
+                  ]);
+            });
           },
         ),
       );
@@ -968,80 +1635,73 @@ class _ClimaCard extends StatelessWidget {
         future: clima,
         builder: (context, snapshot) {
           final data = snapshot.data;
+          final minutos = data == null
+              ? 0
+              : DateTime.now()
+                  .toUtc()
+                  .difference(data.actualizadoUtc)
+                  .inMinutes;
+          if (data != null &&
+              data.desdeCache &&
+              (minutos >= 360 || minutos < 0)) {
+            return ListTile(
+                title: Text('${data.municipio} · Pronóstico vencido'),
+                subtitle: Text(
+                    'Open-Meteo · ${DateFormat('dd/MM HH:mm').format(data.actualizadoUtc.toLocal())} · ${minutos < 0 ? "Revisa la hora" : "Hace ${minutos ~/ 60} h"}'),
+                trailing: IconButton(
+                    onPressed: onRefresh,
+                    tooltip: 'Actualizar pronóstico',
+                    icon: const Icon(Icons.refresh)));
+          }
           return Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE3E8E4)),
-              borderRadius: BorderRadius.circular(16),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: LactoDecor.card(context),
             child: data == null
                 ? Row(children: [
-                    const Icon(Icons.cloud_outlined, color: Color(0xFF17324A)),
+                    Icon(Icons.cloud_outlined,
+                        color: context.tono(LactoColors.azulTinta)),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(snapshot.hasError
-                          ? 'Clima no disponible · ${snapshot.error}'
-                          : 'Consultando el clima de la zona…'),
-                    ),
+                        child: Text(snapshot.hasError
+                            ? 'Clima no disponible. Puedes reintentar.'
+                            : 'Consultando el pronóstico…')),
                     IconButton(
-                        onPressed: onRefresh, icon: const Icon(Icons.refresh)),
+                        onPressed: onRefresh,
+                        tooltip: 'Actualizar pronóstico',
+                        icon: const Icon(Icons.refresh)),
                   ])
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                        Row(children: [
-                          const Icon(Icons.wb_sunny_outlined,
-                              color: Color(0xFFD9A441)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: Text('${data.municipio} · Clima en vivo',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700))),
-                          Text('${data.temperaturaC.toStringAsFixed(0)}°',
-                              style: const TextStyle(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF17324A))),
-                          IconButton(
-                              onPressed: onRefresh,
-                              icon: const Icon(Icons.refresh, size: 19)),
-                        ]),
-                        const SizedBox(height: 6),
-                        Wrap(spacing: 12, runSpacing: 4, children: [
-                          Text('Humedad ${data.humedadRelativa}%',
-                              style: const TextStyle(color: Color(0xFF5A6B75))),
-                          Text('Lluvia ${data.probabilidadLluvia}%',
-                              style: const TextStyle(color: Color(0xFF5A6B75))),
-                          Text('ITH ${data.ith.toStringAsFixed(1)}',
-                              style: const TextStyle(
-                                  color: Color(0xFF17324A),
-                                  fontWeight: FontWeight.w700)),
-                        ]),
-                        const SizedBox(height: 6),
-                        Text(data.recomendacionGanado,
-                            style: const TextStyle(
-                                fontSize: 12, color: Color(0xFF5A6B75))),
-                        if (data.alertaHelada || data.avisoLluvia) ...[
-                          const SizedBox(height: 5),
+                : Row(children: [
+                    const Icon(Icons.wb_cloudy_outlined,
+                        color: LactoColors.maiz),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text('${data.municipio} · Pronóstico',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
                           Text(
-                              [
-                                if (data.alertaHelada)
-                                  'Alerta de helada (${data.minimaC.toStringAsFixed(0)}° mínima)',
-                                if (data.avisoLluvia)
-                                  'Aviso de lluvia (${data.probabilidadLluvia}%)',
-                              ].join(' · '),
-                              style: const TextStyle(
-                                  color: Color(0xFFB42318),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700)),
-                        ],
-                        const SizedBox(height: 5),
-                        Text(
-                            '${data.desdeCache ? 'Guardado' : 'Open-Meteo'} · ${DateFormat('HH:mm').format(data.actualizadoUtc.toLocal())}',
-                            style: const TextStyle(
-                                fontSize: 10, color: Color(0xFF80909A))),
-                      ]),
+                              'Humedad ${data.humedadRelativa}% · Lluvia ${data.probabilidadLluvia}%',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: context.tono(LactoColors.piedra))),
+                          Text(
+                              'Open-Meteo · ${DateFormat('HH:mm').format(data.actualizadoUtc.toLocal())}${data.desdeCache ? ' · Guardado hace $minutos min' : ''}',
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  color: context.tono(LactoColors.piedra))),
+                        ])),
+                    Text('${data.temperaturaC.toStringAsFixed(0)}°',
+                        style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: context.tono(LactoColors.azulTinta))),
+                    IconButton(
+                        onPressed: onRefresh,
+                        tooltip: 'Actualizar pronóstico',
+                        icon: const Icon(Icons.refresh, size: 19)),
+                  ]),
           );
         },
       );
@@ -1049,101 +1709,108 @@ class _ClimaCard extends StatelessWidget {
 
 class _HeroMetrics extends StatelessWidget {
   const _HeroMetrics(
-      {required this.litros,
-      required this.estimado,
-      required this.cobrado,
-      required this.pendiente});
-  final double litros;
-  final double estimado;
-  final double cobrado;
-  final double pendiente;
+      {required this.ordenados,
+      required this.declarados,
+      required this.entregados,
+      required this.operativo,
+      required this.recibidos,
+      required this.rechazo,
+      required this.planta,
+      required this.libres});
+  final double ordenados, declarados, entregados, recibidos, rechazo, libres;
+  final bool operativo, planta;
+  String l(double valor) => '${NumberFormat('0.##', 'es').format(valor)} L';
+  @override
+  Widget build(BuildContext context) => CabeceraCampo(
+          titulo: operativo ? 'Recepción de hoy' : 'Producción de hoy',
+          valor: l(operativo ? recibidos : ordenados),
+          imagen: planta ? 'assets/campo/queso.jpg' : 'assets/campo/hato.jpg',
+          datos: [
+            if (!operativo) ('Disponible', l(libres)),
+            ('Por confirmar', l(declarados)),
+            ('Aceptados', l(entregados)),
+            if (operativo || rechazo > 0) ('Rechazados', l(rechazo))
+          ]);
+}
+
+class _TendenciaOrdeno extends StatelessWidget {
+  const _TendenciaOrdeno({required this.registros});
+  final List<RegistroOrdenoModel> registros;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: const Color(0xFF17324A),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x1C17324A), blurRadius: 16, offset: Offset(0, 6))
-          ],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Resumen de hoy',
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final dias = List.generate(
+        7,
+        (index) => DateTime(now.year, now.month, now.day)
+            .subtract(Duration(days: 6 - index)));
+    final litros = dias
+        .map((dia) => registros.where((registro) {
+              final fecha = registro.fechaUtc.toLocal();
+              return fecha.year == dia.year &&
+                  fecha.month == dia.month &&
+                  fecha.day == dia.day;
+            }).fold<double>(0, (sum, registro) => sum + registro.litros))
+        .toList();
+    final maximo =
+        litros.fold<double>(0, (max, valor) => valor > max ? valor : max);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: LactoDecor.card(context),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Producción · últimos 7 días',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        if (maximo <= 0)
+          Text('Aún no hay registros suficientes para mostrar una tendencia.',
               style: TextStyle(
-                  color: Color(0xFFD7E2E8), fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 8,
-              children: [
-                Text('${litros.toStringAsFixed(1)} L',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 31,
-                        height: 1,
-                        fontWeight: FontWeight.w800)),
-                const Padding(
-                    padding: EdgeInsets.only(bottom: 2),
-                    child: Text('ordeñados',
-                        style: TextStyle(color: Color(0xFFD7E2E8)))),
-              ]),
-          const SizedBox(height: 16),
-          Wrap(spacing: 24, runSpacing: 10, children: [
-            _Metric('Ingreso estimado', 'Bs ${estimado.toStringAsFixed(2)}'),
-            _Metric('Cobrado', 'Bs ${cobrado.toStringAsFixed(2)}'),
-            _Metric('Pendiente', 'Bs ${pendiente.toStringAsFixed(2)}'),
+                  fontSize: 12, color: context.tono(LactoColors.piedra)))
+        else ...[
+          Text(
+              '${litros.reduce((a, b) => a + b).toStringAsFixed(1)} L en la semana',
+              style: TextStyle(color: context.tono(LactoColors.piedra))),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final (i, n) in litros.indexed)
+              Expanded(
+                  child: Semantics(
+                      label:
+                          '${DateFormat('dd/MM').format(dias[i])}, $n litros',
+                      excludeSemantics: true,
+                      child: Tooltip(
+                          message: '$n L',
+                          child: Column(children: [
+                            FittedBox(
+                                child: Text(n.toStringAsFixed(1),
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold))),
+                            const SizedBox(height: 6),
+                            Container(
+                                width: 24,
+                                height: n == 0 ? 2 : 100 * n / maximo,
+                                decoration: BoxDecoration(
+                                    color: i == 6
+                                        ? context.tono(LactoColors.terracota)
+                                        : context.tono(LactoColors.cobalto),
+                                    borderRadius: BorderRadius.circular(6))),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                                child: Text(const [
+                              'Lu',
+                              'Ma',
+                              'Mi',
+                              'Ju',
+                              'Vi',
+                              'Sá',
+                              'Do'
+                            ][dias[i].weekday - 1]))
+                          ]))))
           ]),
-        ]),
-      );
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.title, this.value);
-  final String title;
-  final String value;
-  @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title,
-            style: const TextStyle(fontSize: 11, color: Color(0xFFC7D4DC))),
-        const SizedBox(height: 2),
-        Text(value,
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, color: Colors.white)),
-      ]);
-}
-
-class _QuickAccess extends StatelessWidget {
-  const _QuickAccess(this.label, this.icon, this.onTap);
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: Color(0xFFE3E8E4)),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 19, color: const Color(0xFF17324A)),
-              const SizedBox(width: 7),
-              Flexible(
-                  child: Text(label,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700))),
-            ]),
-          ),
-        ),
-      );
+        ],
+      ]),
+    );
+  }
 }
 
 class _Activity {
@@ -1162,19 +1829,16 @@ class _ActivityTile extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 7),
         child: Container(
           padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE3E8E4)),
-              borderRadius: BorderRadius.circular(14)),
+          decoration: LactoDecor.card(context),
           child: Row(children: [
             Container(
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                    color: const Color(0xFFEAF1EC),
+                    color: context.tono(LactoColors.azulTintaSuave),
                     borderRadius: BorderRadius.circular(11)),
-                child:
-                    Icon(item.icon, size: 19, color: const Color(0xFF17324A))),
+                child: Icon(item.icon,
+                    size: 19, color: context.tono(LactoColors.azulTinta))),
             const SizedBox(width: 11),
             Expanded(
                 child: Column(
@@ -1183,98 +1847,51 @@ class _ActivityTile extends StatelessWidget {
                   Text(item.title,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(item.detail,
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF5A6B75))),
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: context.tono(LactoColors.piedra))),
                 ])),
             Text(DateFormat('HH:mm').format(item.date.toLocal()),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF5A6B75))),
+                style: TextStyle(
+                    fontSize: 11, color: context.tono(LactoColors.piedra))),
           ]),
         ),
       );
 }
 
 class _MasGrid extends StatelessWidget {
-  const _MasGrid({required this.onOpen, required this.onSync});
+  const _MasGrid({required this.onOpen});
   final ValueChanged<String> onOpen;
-  final VoidCallback onSync;
 
   @override
   Widget build(BuildContext context) {
     final items = const [
-      ('Noticias y comunidad', Icons.newspaper_outlined, 'noticias'),
-      ('Calculadora de campo', Icons.calculate_outlined, 'calculadora'),
-      ('Trámites y documentos', Icons.folder_open_outlined, 'documentos'),
-      ('Capacitación', Icons.menu_book_outlined, 'aprende'),
-      ('Territorio y recursos', Icons.terrain_outlined, 'territorio'),
-      ('Asistente rural', Icons.lightbulb_outline_rounded, 'asistente'),
-      ('Sincronización', Icons.sync_rounded, 'sync'),
+      ('Ganado', 'ganado', Icons.pets_outlined),
+      ('Mapa de campo', 'mapa', Icons.map_outlined),
+      ('Tiempo y pronóstico', 'clima', Icons.wb_cloudy_outlined),
+      ('Trabajo de campo', 'trabajo', Icons.explore_outlined),
+      ('Noticias y comunidad', 'noticias', Icons.newspaper_outlined),
+      ('Calculadora de campo', 'calculadora', Icons.calculate_outlined),
+      ('Agenda de campo', 'agenda', Icons.calendar_month_outlined),
+      ('Capacitación', 'aprende', Icons.menu_book_outlined),
+      ('Actividad', 'actividad', Icons.history_rounded),
+      ('Estado de cuenta', 'balance', Icons.account_balance_wallet_outlined),
+      ('Trámites y documentos', 'documentos', Icons.folder_open_outlined),
+      ('Territorio y recursos', 'territorio', Icons.terrain_outlined),
+      ('Asistente rural', 'asistente', Icons.lightbulb_outline_rounded),
+      ('Mi organización', 'sync', Icons.cloud_sync_outlined),
     ];
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Más herramientas',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 4),
-      const Text('Información útil para el trabajo de campo.',
-          style: TextStyle(color: Color(0xFF5A6B75))),
-      const SizedBox(height: 16),
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 850
-            ? 4
-            : (constraints.maxWidth >= 520 ? 3 : 2);
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.25),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return _ToolCard(
-                title: item.$1, icon: item.$2, onTap: () => onOpen(item.$3));
-          },
-        );
-      }),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: onSync,
-        icon: const Icon(Icons.sync_rounded),
-        label: const Text('Sincronización y servidor · Modo técnico'),
-      ),
+    return ListView(padding: EspacioCampo.margen, children: [
+      const TituloCampo('En la finca', subtitulo: 'Animales, terreno y tiempo'),
+      AccionesCampo(items.take(4).toList(), onOpen, compacto: true),
+      const SizedBox(height: 18),
+      const TituloCampo('Mi jornada'),
+      AccionesCampo(items.sublist(4, 8), onOpen, compacto: true),
+      const SizedBox(height: 18),
+      const TituloCampo('Gestión y recursos'),
+      AccionesCampo(items.sublist(8), onOpen, compacto: true),
     ]);
   }
-}
-
-class _ToolCard extends StatelessWidget {
-  const _ToolCard(
-      {required this.title, required this.icon, required this.onTap});
-  final String title;
-  final IconData icon;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-            side: const BorderSide(color: Color(0xFFE3E8E4)),
-            borderRadius: BorderRadius.circular(16)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(13),
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 27, color: const Color(0xFF17324A)),
-              const SizedBox(height: 8),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-        ),
-      );
 }
 
 class _NavItem extends StatelessWidget {
@@ -1297,12 +1914,15 @@ class _NavItem extends StatelessWidget {
                 const SizedBox(width: 14),
                 Icon(selected ? section.activeIcon : section.icon,
                     size: 19,
-                    color: selected ? Colors.white : const Color(0xFFBDCCD4)),
+                    color: selected
+                        ? Colors.white
+                        : LactoColors.textoSobreOscuroSuave),
                 const SizedBox(width: 12),
                 Text(section.label,
                     style: TextStyle(
-                        color:
-                            selected ? Colors.white : const Color(0xFFE1E8EC),
+                        color: selected
+                            ? Colors.white
+                            : LactoColors.oscuroTextoPrincipal,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500)),
               ])),
@@ -1311,39 +1931,24 @@ class _NavItem extends StatelessWidget {
 }
 
 class _ConnectionBadge extends StatelessWidget {
-  const _ConnectionBadge({required this.pending, required this.connected});
-  final int pending;
+  const _ConnectionBadge({required this.connected});
   final bool connected;
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-            color: !connected
-                ? const Color(0xFFEAF0F3)
-                : pending > 0
-                    ? const Color(0xFFFFF3DE)
-                    : const Color(0xFFE8F4ED),
+            color: connected
+                ? context.tono(LactoColors.verdeSuave)
+                : context.tono(LactoColors.neutroSuave),
             borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(
-              !connected
-                  ? Icons.cloud_off_outlined
-                  : pending > 0
-                      ? Icons.cloud_upload_outlined
-                      : Icons.cloud_done_outlined,
+          Icon(connected ? Icons.wifi_rounded : Icons.cloud_off_outlined,
               size: 16,
-              color: !connected
-                  ? const Color(0xFF5A6B75)
-                  : pending > 0
-                      ? const Color(0xFF9B711F)
-                      : const Color(0xFF287A55)),
+              color: connected
+                  ? context.tono(LactoColors.verdeFuncional)
+                  : context.tono(LactoColors.grisNeutro)),
           const SizedBox(width: 6),
-          Text(
-              !connected
-                  ? 'Sin señal · Guardado en el equipo'
-                  : pending > 0
-                      ? 'Pendiente de envío'
-                      : 'Datos al día',
+          Text(connected ? 'Red disponible' : 'Sin conexión',
               style:
                   const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
         ]),
@@ -1364,13 +1969,13 @@ class _AlertCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 9),
-        color: Colors.white,
+        color: context.tono(Colors.white),
         shape: RoundedRectangleBorder(
-            side: const BorderSide(color: Color(0xFFE3E8E4)),
+            side: BorderSide(color: context.tono(LactoColors.borde)),
             borderRadius: BorderRadius.circular(14)),
         child: ListTile(
           onTap: onTap,
-          leading: Icon(icon, color: const Color(0xFFC66A43)),
+          leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
           title:
               Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(detail),

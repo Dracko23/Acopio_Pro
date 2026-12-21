@@ -48,18 +48,17 @@ class ActualizarEntregaUseCase {
   final AcopioRepository _repository;
 
   Future<List<EntregaConCalidad>> call(ActualizarEntregaParams params) async {
+    final motivoError = params.estadoOperativo == EstadoOperativoEntrega.rechazada &&
+            (params.motivoRechazo == null || params.motivoRechazo!.trim().length < 5)
+        ? 'Describe la causa verificada del rechazo (mínimo 5 caracteres).'
+        : null;
     final error =
         LactoValidators.validateCodigoLote(params.codigoLoteTrazabilidad) ??
             LactoValidators.validateLitros(params.cantidadLitros) ??
             LactoValidators.validateTemperatura(params.temperaturaCelsius) ??
             LactoValidators.validateDensidad(params.densidad) ??
             LactoValidators.validateTipoEnvase(params.tipoEnvase) ??
-            LactoValidators.validateMotivoRechazo(
-              temperaturaC: params.temperaturaCelsius,
-              pruebaAlcoholAprobada: params.pruebaAlcoholAprobada,
-              motivo: params.motivoRechazo,
-              estadoOperativo: params.estadoOperativo,
-            );
+            motivoError;
 
     if (error != null) {
       throw DomainValidationException(error);

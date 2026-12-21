@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/models/ganaderia_models.dart';
+import '../../../domain/models/declaracion_entrega_model.dart';
 import '../../../domain/models/perfil_usuario.dart';
 import '../../../domain/repositories/gestion_ganadera_repository.dart';
 import '../../../domain/usecases/domain_validation_exception.dart';
@@ -84,12 +86,102 @@ class RegistrarOrdenoEvent extends GestionGanaderaEvent {
       [productorId, fechaUtc, turno, litros, vacasEnOrdeno, destino];
 }
 
+class _CambioOrdenos extends GestionGanaderaEvent {
+  const _CambioOrdenos();
+}
+
+class EditarOrdenoEvent extends GestionGanaderaEvent {
+  const EditarOrdenoEvent(this.orden, this.litros);
+  final RegistroOrdenoModel orden;
+  final double litros;
+  @override
+  List<Object?> get props => [orden, litros];
+}
+
 class EliminarOrdenoEvent extends GestionGanaderaEvent {
   const EliminarOrdenoEvent(this.ordenoId);
   final String ordenoId;
 
   @override
   List<Object?> get props => [ordenoId];
+}
+
+class RegistrarDeclaracionEntregaEvent extends GestionGanaderaEvent {
+  const RegistrarDeclaracionEntregaEvent({
+    required this.productorId,
+    required this.fechaHoraUtc,
+    required this.litros,
+    this.compradorNombre,
+    this.origenOrdenoId,
+    this.precioPactadoBs,
+    this.observaciones = '',
+  });
+
+  final String productorId;
+  final DateTime fechaHoraUtc;
+  final double litros;
+  final String? compradorNombre;
+  final String? origenOrdenoId;
+  final double? precioPactadoBs;
+  final String observaciones;
+
+  @override
+  List<Object?> get props => [
+        productorId,
+        fechaHoraUtc,
+        litros,
+        compradorNombre,
+        origenOrdenoId,
+        precioPactadoBs,
+        observaciones,
+      ];
+}
+
+class AnularDeclaracionEntregaEvent extends GestionGanaderaEvent {
+  const AnularDeclaracionEntregaEvent({
+    required this.declaracionId,
+    required this.productorId,
+  });
+
+  final String declaracionId;
+  final String productorId;
+
+  @override
+  List<Object?> get props => [declaracionId, productorId];
+}
+
+class ActualizarDeclaracionEntregaEvent extends GestionGanaderaEvent {
+  const ActualizarDeclaracionEntregaEvent({
+    required this.declaracionId,
+    required this.productorId,
+    required this.fechaHoraUtc,
+    required this.litros,
+    this.compradorNombre,
+    this.origenOrdenoId,
+    this.precioPactadoBs,
+    this.observaciones = '',
+  });
+
+  final String declaracionId;
+  final String productorId;
+  final DateTime fechaHoraUtc;
+  final double litros;
+  final String? compradorNombre;
+  final String? origenOrdenoId;
+  final double? precioPactadoBs;
+  final String observaciones;
+
+  @override
+  List<Object?> get props => [
+        declaracionId,
+        productorId,
+        fechaHoraUtc,
+        litros,
+        compradorNombre,
+        origenOrdenoId,
+        precioPactadoBs,
+        observaciones,
+      ];
 }
 
 class RegistrarAnimalEvent extends GestionGanaderaEvent {
@@ -99,6 +191,8 @@ class RegistrarAnimalEvent extends GestionGanaderaEvent {
     required this.nombre,
     required this.raza,
     required this.fechaNacimientoUtc,
+    this.sexo = '',
+    this.nacimientoExacto = false,
     required this.estadoProductivo,
     this.produccionIndividualLitros,
     this.totalPartos = 0,
@@ -110,6 +204,8 @@ class RegistrarAnimalEvent extends GestionGanaderaEvent {
   final String nombre;
   final String raza;
   final DateTime fechaNacimientoUtc;
+  final String sexo;
+  final bool nacimientoExacto;
   final EstadoProductivoAnimal estadoProductivo;
   final double? produccionIndividualLitros;
   final int totalPartos;
@@ -173,6 +269,7 @@ class CrearLiquidacionEntregaEvent extends GestionGanaderaEvent {
   const CrearLiquidacionEntregaEvent({
     required this.entregaId,
     required this.productorId,
+    this.nombreComprador,
     required this.compradorId,
     required this.fechaEntregaUtc,
     required this.litros,
@@ -183,6 +280,7 @@ class CrearLiquidacionEntregaEvent extends GestionGanaderaEvent {
 
   final String entregaId;
   final String productorId;
+  final String? nombreComprador;
   final String compradorId;
   final DateTime fechaEntregaUtc;
   final double litros;
@@ -191,7 +289,8 @@ class CrearLiquidacionEntregaEvent extends GestionGanaderaEvent {
   final String observaciones;
 
   @override
-  List<Object?> get props => [entregaId, productorId, compradorId, litros];
+  List<Object?> get props =>
+      [entregaId, productorId, compradorId, nombreComprador, litros];
 }
 
 class ActualizarEstadoLiquidacionEvent extends GestionGanaderaEvent {
@@ -243,6 +342,7 @@ class RegistrarLlegadaRutaEvent extends GestionGanaderaEvent {
 class RegistrarElaboracionQueseriaEvent extends GestionGanaderaEvent {
   const RegistrarElaboracionQueseriaEvent({
     required this.producto,
+    this.origenOrdenoId,
     required this.litrosLecheUsados,
     required this.cantidadObtenida,
     required this.costoLecheBs,
@@ -258,6 +358,7 @@ class RegistrarElaboracionQueseriaEvent extends GestionGanaderaEvent {
   });
 
   final TipoDerivadoLacteo producto;
+  final String? origenOrdenoId;
   final double litrosLecheUsados;
   final double cantidadObtenida;
   final double costoLecheBs;
@@ -272,7 +373,8 @@ class RegistrarElaboracionQueseriaEvent extends GestionGanaderaEvent {
   final String notas;
 
   @override
-  List<Object?> get props => [producto, litrosLecheUsados, cantidadObtenida];
+  List<Object?> get props =>
+      [producto, origenOrdenoId, litrosLecheUsados, cantidadObtenida];
 }
 
 class DescontarInventarioQueseriaEvent extends GestionGanaderaEvent {
@@ -303,6 +405,7 @@ class GestionGanaderaState extends Equatable {
     this.productorActivoId,
     this.compradores = const [],
     this.ordenos = const [],
+    this.declaracionesEntrega = const [],
     this.animales = const [],
     this.eventosSanitarios = const [],
     this.gastos = const [],
@@ -319,6 +422,7 @@ class GestionGanaderaState extends Equatable {
   final String? productorActivoId;
   final List<CatalogoCompradorModel> compradores;
   final List<RegistroOrdenoModel> ordenos;
+  final List<DeclaracionEntregaModel> declaracionesEntrega;
   final List<AnimalHatoModel> animales;
   final List<EventoSanitarioModel> eventosSanitarios;
   final List<GastoGanaderoModel> gastos;
@@ -334,29 +438,30 @@ class GestionGanaderaState extends Equatable {
       compradores.isEmpty ? 3.80 : compradores.first.tarifaReferenciaBs;
 
   List<RegistroOrdenoModel> get ordenosProductorActivo =>
-      productorActivoId == null
-          ? ordenos
+      productorActivoId == null || productorActivoId!.isEmpty
+          ? const []
           : ordenos.where((o) => o.productorId == productorActivoId).toList();
 
-  List<AnimalHatoModel> get animalesProductorActivo => productorActivoId == null
-      ? animales
-      : animales.where((a) => a.productorId == productorActivoId).toList();
+  List<AnimalHatoModel> get animalesProductorActivo =>
+      productorActivoId == null || productorActivoId!.isEmpty
+          ? const []
+          : animales.where((a) => a.productorId == productorActivoId).toList();
 
-  List<EventoSanitarioModel> get eventosProductorActivo => productorActivoId ==
-          null
-      ? eventosSanitarios
-      : eventosSanitarios
-          .where((e) => e.productorId == productorActivoId)
-          .toList();
+  List<EventoSanitarioModel> get eventosProductorActivo =>
+      productorActivoId == null || productorActivoId!.isEmpty
+          ? const []
+          : eventosSanitarios
+              .where((e) => e.productorId == productorActivoId)
+              .toList();
 
   List<GastoGanaderoModel> get gastosProductorActivo =>
-      productorActivoId == null
-          ? gastos
+      productorActivoId == null || productorActivoId!.isEmpty
+          ? const []
           : gastos.where((g) => g.productorId == productorActivoId).toList();
 
   List<LiquidacionEntregaModel> get liquidacionesProductorActivo =>
-      productorActivoId == null
-          ? liquidaciones
+      productorActivoId == null || productorActivoId!.isEmpty
+          ? const []
           : liquidaciones
               .where((l) => l.productorId == productorActivoId)
               .toList();
@@ -393,6 +498,7 @@ class GestionGanaderaState extends Equatable {
     String? productorActivoId,
     List<CatalogoCompradorModel>? compradores,
     List<RegistroOrdenoModel>? ordenos,
+    List<DeclaracionEntregaModel>? declaracionesEntrega,
     List<AnimalHatoModel>? animales,
     List<EventoSanitarioModel>? eventosSanitarios,
     List<GastoGanaderoModel>? gastos,
@@ -410,6 +516,7 @@ class GestionGanaderaState extends Equatable {
       productorActivoId: productorActivoId ?? this.productorActivoId,
       compradores: compradores ?? this.compradores,
       ordenos: ordenos ?? this.ordenos,
+      declaracionesEntrega: declaracionesEntrega ?? this.declaracionesEntrega,
       animales: animales ?? this.animales,
       eventosSanitarios: eventosSanitarios ?? this.eventosSanitarios,
       gastos: gastos ?? this.gastos,
@@ -431,6 +538,7 @@ class GestionGanaderaState extends Equatable {
         productorActivoId,
         compradores,
         ordenos,
+        declaracionesEntrega,
         animales,
         eventosSanitarios,
         gastos,
@@ -457,7 +565,33 @@ class GestionGanaderaBloc
     on<CargarModoDemoEvent>(_onCargarModoDemo);
     on<ActualizarTarifaCompradorEvent>(_onActualizarTarifa);
     on<RegistrarOrdenoEvent>(_onRegistrarOrdeno);
+    on<_CambioOrdenos>((e, emit) async {
+      try {
+        final datos = await _repository.getRegistrosOrdeno();
+        if (!emit.isDone) emit(state.copyWith(ordenos: datos));
+      } catch (_) {
+        if (!emit.isDone) {
+          emit(state.copyWith(
+              mensajeError: 'Vuelve a abrir el historial para actualizarlo.'));
+        }
+      }
+    });
+    _cambios = repository.observarOrdenos().listen((_) {
+      if (!isClosed) add(const _CambioOrdenos());
+    });
+    on<EditarOrdenoEvent>((event, emit) => _ejecutarSeguro(emit, () async {
+          final o = event.orden;
+          await _repository.editarOrdeno(
+              id: o.id,
+              productorId: o.productorId,
+              anteriores: o.litros,
+              litros: event.litros);
+          return 'Litros corregidos en este teléfono.';
+        }));
     on<EliminarOrdenoEvent>(_onEliminarOrdeno);
+    on<RegistrarDeclaracionEntregaEvent>(_onRegistrarDeclaracionEntrega);
+    on<ActualizarDeclaracionEntregaEvent>(_onActualizarDeclaracionEntrega);
+    on<AnularDeclaracionEntregaEvent>(_onAnularDeclaracionEntrega);
     on<RegistrarAnimalEvent>(_onRegistrarAnimal);
     on<RegistrarEventoSanitarioEvent>(_onRegistrarEventoSanitario);
     on<RegistrarGastoEvent>(_onRegistrarGasto);
@@ -474,6 +608,12 @@ class GestionGanaderaBloc
   }
 
   final GestionGanaderaRepository _repository;
+  late final StreamSubscription<void> _cambios;
+  @override
+  Future<void> close() async {
+    await _cambios.cancel();
+    return super.close();
+  }
 
   Future<void> _recargarTodo(
     Emitter<GestionGanaderaState> emit, {
@@ -482,6 +622,7 @@ class GestionGanaderaBloc
     final cfg = await _repository.getConfiguracionPerfil();
     final compradores = await _repository.getCompradores();
     final ordenos = await _repository.getRegistrosOrdeno();
+    final declaraciones = await _repository.getDeclaracionesEntrega();
     final animales = await _repository.getAnimales();
     final eventos = await _repository.getEventosSanitarios();
     final gastos = await _repository.getGastos();
@@ -497,6 +638,7 @@ class GestionGanaderaBloc
         productorActivoId: cfg.productorActivoId,
         compradores: compradores,
         ordenos: ordenos,
+        declaracionesEntrega: declaraciones,
         animales: animales,
         eventosSanitarios: eventos,
         gastos: gastos,
@@ -631,6 +773,56 @@ class GestionGanaderaBloc
     });
   }
 
+  Future<void> _onRegistrarDeclaracionEntrega(
+    RegistrarDeclaracionEntregaEvent event,
+    Emitter<GestionGanaderaState> emit,
+  ) async {
+    await _ejecutarSeguro(emit, () async {
+      final declaration = await _repository.registrarDeclaracionEntrega(
+        productorId: event.productorId,
+        fechaHoraUtc: event.fechaHoraUtc,
+        litros: event.litros,
+        compradorNombre: event.compradorNombre,
+        origenOrdenoId: event.origenOrdenoId,
+        precioPactadoBs: event.precioPactadoBs,
+        observaciones: event.observaciones,
+      );
+      return 'Declaración guardada en este teléfono · ${declaration.litros.toStringAsFixed(1)} L por confirmar.';
+    });
+  }
+
+  Future<void> _onAnularDeclaracionEntrega(
+    AnularDeclaracionEntregaEvent event,
+    Emitter<GestionGanaderaState> emit,
+  ) async {
+    await _ejecutarSeguro(emit, () async {
+      await _repository.anularDeclaracionEntrega(
+        declaracionId: event.declaracionId,
+        productorId: event.productorId,
+      );
+      return 'Declaración anulada; se conserva en la actividad.';
+    });
+  }
+
+  Future<void> _onActualizarDeclaracionEntrega(
+    ActualizarDeclaracionEntregaEvent event,
+    Emitter<GestionGanaderaState> emit,
+  ) async {
+    await _ejecutarSeguro(emit, () async {
+      final declaration = await _repository.actualizarDeclaracionEntrega(
+        declaracionId: event.declaracionId,
+        productorId: event.productorId,
+        fechaHoraUtc: event.fechaHoraUtc,
+        litros: event.litros,
+        compradorNombre: event.compradorNombre,
+        origenOrdenoId: event.origenOrdenoId,
+        precioPactadoBs: event.precioPactadoBs,
+        observaciones: event.observaciones,
+      );
+      return 'Declaración actualizada · ${declaration.litros.toStringAsFixed(1)} L.';
+    });
+  }
+
   Future<void> _onRegistrarAnimal(
     RegistrarAnimalEvent event,
     Emitter<GestionGanaderaState> emit,
@@ -642,6 +834,8 @@ class GestionGanaderaBloc
         nombre: event.nombre,
         raza: event.raza,
         fechaNacimientoUtc: event.fechaNacimientoUtc,
+        sexo: event.sexo,
+        nacimientoExacto: event.nacimientoExacto,
         estadoProductivo: event.estadoProductivo,
         produccionIndividualLitros: event.produccionIndividualLitros,
         totalPartos: event.totalPartos,
@@ -701,6 +895,7 @@ class GestionGanaderaBloc
   ) async {
     await _ejecutarSeguro(emit, () async {
       final liq = await _repository.crearLiquidacionEntrega(
+        nombreComprador: event.nombreComprador,
         entregaId: event.entregaId,
         productorId: event.productorId,
         compradorId: event.compradorId,
@@ -765,6 +960,7 @@ class GestionGanaderaBloc
     await _ejecutarSeguro(emit, () async {
       final elab = await _repository.registrarElaboracionQueseria(
         producto: event.producto,
+        origenOrdenoId: event.origenOrdenoId,
         litrosLecheUsados: event.litrosLecheUsados,
         cantidadObtenida: event.cantidadObtenida,
         costoLecheBs: event.costoLecheBs,

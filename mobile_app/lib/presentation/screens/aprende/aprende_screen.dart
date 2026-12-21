@@ -54,19 +54,20 @@ class _AprendeScreenState extends State<AprendeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        const Text(
+        Text(
           'Aprende y comienza en la ganadería',
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 19,
             fontWeight: FontWeight.w700,
-            color: LactoColors.textoPrincipal,
+            color: context.tono(LactoColors.textoPrincipal),
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           '14 guías prácticas offline con fuentes referenciales, pensadas para empezar con orden.',
-          style: TextStyle(fontSize: 12.5, color: LactoColors.grisNeutro),
+          style: TextStyle(
+              fontSize: 12.5, color: context.tono(LactoColors.grisNeutro)),
         ),
         const SizedBox(height: 10),
 
@@ -75,18 +76,18 @@ class _AprendeScreenState extends State<AprendeScreen> {
           key: const Key('aprende_aviso_veterinario'),
           padding: const EdgeInsets.all(12),
           decoration: LactoDecor.banner(
-            fondo: LactoColors.terracotaSuave,
-            acento: LactoColors.terracota,
+            fondo: context.tono(LactoColors.terracotaSuave),
+            acento: context.tono(LactoColors.terracota),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 Icons.medical_information_outlined,
                 size: 18,
-                color: LactoColors.terracota,
+                color: context.tono(LactoColors.terracota),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   SimuladorGanaderoUseCase.avisoVeterinarioObligatorio,
@@ -94,7 +95,7 @@ class _AprendeScreenState extends State<AprendeScreen> {
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     height: 1.35,
-                    color: LactoColors.textoPrincipal,
+                    color: context.tono(LactoColors.textoPrincipal),
                   ),
                 ),
               ),
@@ -124,7 +125,7 @@ class _AprendeScreenState extends State<AprendeScreen> {
         for (final g in filtradas)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
-            decoration: LactoDecor.card(),
+            decoration: LactoDecor.card(context),
             child: ExpansionTile(
               tilePadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -132,18 +133,18 @@ class _AprendeScreenState extends State<AprendeScreen> {
               shape: const Border(),
               title: Text(
                 '${g.numero}. ${g.titulo}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: LactoColors.textoPrincipal,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
               subtitle: Text(
                 '${g.categoria} · Revisión ${g.fechaRevision}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: LactoColors.grisNeutro,
+                  color: context.tono(LactoColors.grisNeutro),
                 ),
               ),
               children: [
@@ -151,10 +152,10 @@ class _AprendeScreenState extends State<AprendeScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     g.resumen,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.4,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                   ),
                 ),
@@ -165,17 +166,18 @@ class _AprendeScreenState extends State<AprendeScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '• ',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: LactoColors.verdeOscuro,
+                            color: context.tono(LactoColors.verdeOscuro),
                           ),
                         ),
                         Expanded(
                           child: Text(
                             paso,
-                            style: const TextStyle(fontSize: 12.5, height: 1.35),
+                            style:
+                                const TextStyle(fontSize: 12.5, height: 1.35),
                           ),
                         ),
                       ],
@@ -186,10 +188,10 @@ class _AprendeScreenState extends State<AprendeScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Fuente: ${g.fuenteReferencial}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontStyle: FontStyle.italic,
-                      color: LactoColors.grisNeutro,
+                      color: context.tono(LactoColors.grisNeutro),
                     ),
                   ),
                 ),
@@ -224,9 +226,10 @@ class _AprendeScreenState extends State<AprendeScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Términos clave explicados en lenguaje sencillo para el día a día en finca y quesería.',
-          style: TextStyle(fontSize: 12.5, color: LactoColors.grisNeutro),
+          style: TextStyle(
+              fontSize: 12.5, color: context.tono(LactoColors.grisNeutro)),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -242,16 +245,16 @@ class _AprendeScreenState extends State<AprendeScreen> {
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(14),
-            decoration: LactoDecor.card(),
+            decoration: LactoDecor.card(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   t.termino,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: LactoColors.verdeOscuro,
+                    color: context.tono(LactoColors.verdeOscuro),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -262,10 +265,10 @@ class _AprendeScreenState extends State<AprendeScreen> {
                 const SizedBox(height: 6),
                 Text(
                   'En campo: ${t.ejemploEnCampo}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontStyle: FontStyle.italic,
-                    color: LactoColors.grisNeutro,
+                    color: context.tono(LactoColors.grisNeutro),
                   ),
                 ),
               ],
@@ -298,9 +301,10 @@ class _AprendeScreenState extends State<AprendeScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Estima inversión inicial, ingresos, gastos mensuales y punto de equilibrio antes de invertir.',
-          style: TextStyle(fontSize: 12.5, color: LactoColors.grisNeutro),
+          style: TextStyle(
+              fontSize: 12.5, color: context.tono(LactoColors.grisNeutro)),
         ),
         const SizedBox(height: 12),
 
@@ -313,7 +317,8 @@ class _AprendeScreenState extends State<AprendeScreen> {
             children: [
               const Text(
                 'Resultado mensual estimado',
-                style: TextStyle(fontSize: 12, color: Color(0xFFE7DFCF)),
+                style: TextStyle(
+                    fontSize: 12, color: LactoColors.textoSobreOscuroSuave),
               ),
               Text(
                 '${res.resultadoMensualEstimadoBs >= 0 ? '+' : ''}Bs ${res.resultadoMensualEstimadoBs.toStringAsFixed(2)} / mes',
@@ -354,8 +359,8 @@ class _AprendeScreenState extends State<AprendeScreen> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: res.esRentable
-                      ? LactoColors.verdeProductivo
-                      : LactoColors.terracota,
+                      ? context.tono(LactoColors.verdeProductivo)
+                      : context.tono(LactoColors.terracota),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -377,7 +382,7 @@ class _AprendeScreenState extends State<AprendeScreen> {
         // Sliders configurables
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: LactoDecor.card(),
+          decoration: LactoDecor.card(context),
           child: Column(
             children: [
               _slider(
@@ -482,15 +487,16 @@ class _AprendeScreenState extends State<AprendeScreen> {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w500),
               ),
             ),
             Text(
               '${valor.toStringAsFixed(unidad == 'Bs/L' ? 2 : (unidad == 'L/día' ? 1 : 0))} $unidad',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.verdeOscuro,
+                color: context.tono(LactoColors.verdeOscuro),
                 fontFeatures: AppTheme.cifras,
               ),
             ),

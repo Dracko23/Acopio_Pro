@@ -11,6 +11,13 @@ abstract interface class AcopioRepository {
 
   Future<List<JornadaModel>> getJornadas();
 
+  Future<void> crearJornada({
+    required String rutaAcopioId,
+    required String recolectorId,
+    required DateTime fechaJornada,
+    required String turno,
+  });
+
   Future<List<ProductorModel>> getProductores();
 
   Future<List<RecolectorModel>> getRecolectores();
@@ -26,10 +33,10 @@ abstract interface class AcopioRepository {
     required String comunidad,
     required String documentoIdentidad,
     String telefono = '',
-    String razaPredominante = 'Holstein',
-    int totalCabezas = 18,
-    int vacasEnOrdeno = 12,
-    String estadoSanitarioHato = 'Sano · Libre de Mastitis',
+    String razaPredominante = 'Sin registrar',
+    int totalCabezas = 0,
+    int vacasEnOrdeno = 0,
+    String estadoSanitarioHato = 'Sin evaluación registrada',
   });
 
   Future<String> sugerirSiguienteCodigoLote();
@@ -41,6 +48,9 @@ abstract interface class AcopioRepository {
     required String productorId,
     required String recolectorId,
     required String codigoLoteTrazabilidad,
+    String? origenOrdenoId,
+    String? declaracionId,
+    double litrosRechazados = 0,
     required double cantidadLitros,
     required String tipoEnvase,
     required EstadoOperativoEntrega estadoOperativo,

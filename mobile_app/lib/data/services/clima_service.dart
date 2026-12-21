@@ -26,7 +26,9 @@ class ClimaService {
   final bool _ownsClient;
   final Future<SharedPreferences> Function() _preferencias;
 
-  static const Map<String, ({double lat, double lon})> _municipios = {
+  Future<List<String>> historial() async =>
+      (await _preferencias()).getStringList('tiempo.historial') ?? [];
+  static const Map<String, ({double lat, double lon})> municipios = {
     'San Lorenzo': (lat: -21.4167, lon: -64.7500),
     // Comunidades de instalaciones anteriores dentro de San Lorenzo.
     'Erquis': (lat: -21.4167, lon: -64.7500),
@@ -36,6 +38,70 @@ class ClimaService {
     'Entre Ríos': (lat: -21.5264, lon: -64.1731),
     'Villa Montes': (lat: -21.2625, lon: -63.4694),
   };
+
+  Future<({Map<String, dynamic> datos, DateTime guardado, bool cache})>
+      pronostico(double lat, double lon, {String? lugar}) async {
+    final prefs = await _preferencias();
+    final key =
+        'pronostico.${lat.toStringAsFixed(3)}.${lon.toStringAsFixed(3)}';
+    try {
+      final r = await _client
+          .get(Uri.https('api.open-meteo.com', '/v1/forecast', {
+            'latitude': lat.toStringAsFixed(3),
+            'longitude': lon.toStringAsFixed(3),
+            'timezone': 'America/La_Paz',
+            'past_days': '1',
+            'forecast_days': '7',
+            'current':
+                'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation',
+            'hourly':
+                'temperature_2m,precipitation_probability,precipitation,soil_temperature_0cm,soil_moisture_0_to_1cm',
+            'daily':
+                'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset'
+          }))
+          .timeout(const Duration(seconds: 12));
+      if (r.statusCode != 200) throw const FormatException();
+      final datos = jsonDecode(r.body) as Map<String, dynamic>;
+      if (datos['current']?['time'] == null ||
+          datos['daily']?['time'] is! List ||
+          datos['hourly']?['time'] is! List) {
+        throw const FormatException();
+      }
+      final ahora = DateTime.now();
+      final keys =
+          prefs.getKeys().where((s) => s.startsWith('pronostico.')).toList();
+      if (keys.length >= 12 && !keys.contains(key)) {
+        await prefs.remove(keys.first);
+      }
+      await prefs.setString(key,
+          jsonEncode({'hora': ahora.millisecondsSinceEpoch, 'datos': datos}));
+      try {
+        final municipio =
+            municipios.containsKey(lugar) ? lugar : 'Lugar consultado';
+        final temp = datos['current']['temperature_2m'];
+        final texto =
+            '$municipio · ${ahora.day}/${ahora.month}/${ahora.year} · ${ahora.hour.toString().padLeft(2, '0')}:${ahora.minute.toString().padLeft(2, '0')}${temp is num ? ' · $temp °C' : ''}';
+        final lista = await historial();
+        await prefs.setStringList('tiempo.historial',
+            [texto, ...lista.where((v) => v != texto)].take(12).toList());
+      } catch (_) {
+        /* La falta de espacio para el historial no invalida la lectura. */
+      }
+      return (datos: datos, guardado: ahora, cache: false);
+    } catch (_) {
+      final raw = prefs.getString(key);
+      if (raw == null) {
+        throw const ClimaServiceException(
+            'Conéctate para consultar este lugar por primera vez.');
+      }
+      final data = jsonDecode(raw);
+      return (
+        datos: data['datos'] as Map<String, dynamic>,
+        guardado: DateTime.fromMillisecondsSinceEpoch(data['hora']),
+        cache: true
+      );
+    }
+  }
 
   static const String fuente = 'Open-Meteo';
 
@@ -47,7 +113,7 @@ class ClimaService {
     String municipio, {
     Duration timeout = const Duration(seconds: 10),
   }) async {
-    final lugar = _municipios[municipio];
+    final lugar = municipios[municipio];
     if (lugar == null) {
       throw ClimaServiceException('No hay coordenadas para $municipio.');
     }

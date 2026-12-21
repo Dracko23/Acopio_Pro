@@ -9,20 +9,57 @@ import '../../domain/models/entrega_con_calidad.dart';
 import '../../domain/models/ganaderia_models.dart';
 
 class ComprobantePdfService {
+  /// Genera un estado de cuenta paginado para las fechas seleccionadas.
+  Future<Uint8List> estadoCuenta(
+      String desde, List<(String, String)> filas) async {
+    final fuente =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
+    final pdf = pw.Document();
+    pdf.addPage(pw.MultiPage(
+        theme: pw.ThemeData.withFont(base: fuente),
+        header: (_) => pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 20),
+            child: pw.Text('LactoRuta Tarija · Estado de cuenta desde $desde',
+                style: const pw.TextStyle(fontSize: 18))),
+        build: (_) => [
+              for (final f in filas)
+                pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 6),
+                    child: pw.Row(children: [
+                      pw.Expanded(child: pw.Text(f.$1, maxLines: 4)),
+                      pw.Text(f.$2)
+                    ])),
+              pw.Text(
+                  'Resumen interno. Los márgenes son estimaciones según costos registrados.')
+            ]));
+    return pdf.save();
+  }
+
+  Future<Uint8List> arete(AnimalHatoModel animal) => _crearDocumento(
+      titulo: 'Identificación del ganado',
+      subtitulo: animal.nombre,
+      codigo: animal.codigoIdentificacion,
+      claveQr: 'a/${animal.id}',
+      filas: [('Arete', animal.codigoIdentificacion), ('Raza', animal.raza)],
+      nota: 'Código de uso interno de la finca.');
+
   Future<Uint8List> generarBoletaAcopio(
     EntregaConCalidad entrega, {
     required String nombreFinca,
   }) async {
-    final precio = entrega.cantidadLitros <= 0
-        ? 0.0
-        : entrega.montoEstimadoBs / entrega.cantidadLitros;
     final codigo = _codigoLocal(entrega.id, entrega.codigoLoteTrazabilidad);
     return _crearDocumento(
       titulo: 'Comprobante de acopio de leche',
       subtitulo: 'Registro interno de recepción',
       codigo: codigo,
+      claveQr: 'r/${entrega.id}',
       filas: [
-        ('Finca / productor', '$nombreFinca · ${entrega.productorNombre}'),
+        (
+          'Finca / productor',
+          nombreFinca == entrega.productorNombre
+              ? nombreFinca
+              : '$nombreFinca · ${entrega.productorNombre}'
+        ),
         ('Comunidad', entrega.comunidad),
         ('Lote', entrega.codigoLoteTrazabilidad),
         (
@@ -42,8 +79,10 @@ class ComprobantePdfService {
               ? 'Aprobada'
               : 'No aprobada'
         ),
-        ('Precio de referencia', 'Bs ${precio.toStringAsFixed(2)}/L'),
-        ('Total estimado', 'Bs ${entrega.montoEstimadoBs.toStringAsFixed(2)}'),
+        ('Aceptados', '${entrega.litrosAceptados} L'),
+        ('Rechazados', '${entrega.rechazoTotal} L'),
+        if (entrega.rechazoTotal > 0)
+          ('Motivo', entrega.controlCalidad.motivoRechazo ?? 'Sin detalle'),
         ('Estado', entrega.estadoOperativo.etiqueta),
       ],
       nota:
@@ -60,6 +99,7 @@ class ComprobantePdfService {
       titulo: 'Boleta de lote de quesería',
       subtitulo: 'Registro interno de producción y venta estimada',
       codigo: codigo,
+      claveQr: 'l/${lote.id}',
       filas: [
         ('Finca / taller', nombreFinca),
         ('Producto', lote.producto.etiqueta),
@@ -107,6 +147,7 @@ class ComprobantePdfService {
     required String titulo,
     required String subtitulo,
     required String codigo,
+    required String claveQr,
     required List<(String, String)> filas,
     required String nota,
   }) async {
@@ -218,6 +259,12 @@ class ComprobantePdfService {
               ),
             ),
             pw.SizedBox(height: 12),
+            pw.BarcodeWidget(
+                barcode: pw.Barcode.qrCode(),
+                data: 'lr7/$claveQr',
+                width: 58,
+                height: 58),
+            pw.SizedBox(height: 6),
             pw.Text(
               'Código de verificación local: $codigo',
               style: const pw.TextStyle(

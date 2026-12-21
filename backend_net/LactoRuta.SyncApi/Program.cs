@@ -72,6 +72,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Swagger habilitado en entorno local para pruebas de Idempotencia y LWW
+if(app.Environment.IsDevelopment()){
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
@@ -80,6 +81,9 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseCors("LocalSyncPolicy");
-app.MapControllers();
+}
+app.MapJornada();
+// El protocolo histórico no autentica usuarios. Solo se habilita en un laboratorio local explícito.
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("LegacyLab")) app.MapControllers();
 
 app.Run();

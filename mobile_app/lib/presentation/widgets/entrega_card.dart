@@ -25,31 +25,31 @@ class EntregaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctl = entrega.controlCalidad;
     final destino = entrega.destinoSugerido;
-    final montoBs = entrega.montoEstimadoBs;
+    final aceptados = entrega.litrosAceptados;
     final fecha =
         DateFormat('dd/MM · HH:mm').format(entrega.fechaHoraEntrega.toLocal());
 
     final (Color destinoBg, Color destinoFg, IconData destinoIcon) =
         switch (destino) {
       DestinoLecheTarija.plantaIndustrial => (
-          LactoColors.verdeSuave,
-          LactoColors.acentoTexto,
+          context.tono(LactoColors.verdeSuave),
+          context.tono(LactoColors.acentoTexto),
           Icons.factory_outlined,
         ),
       DestinoLecheTarija.queseriaArtesanal => (
-          LactoColors.cobreSuave,
-          LactoColors.cobre,
+          context.tono(LactoColors.cobreSuave),
+          context.tono(LactoColors.cobre),
           Icons.soup_kitchen_outlined,
         ),
       DestinoLecheTarija.rechazada => (
-          LactoColors.errorSuave,
-          LactoColors.error,
+          context.tono(LactoColors.errorSuave),
+          context.tono(LactoColors.error),
           Icons.block_outlined,
         ),
     };
 
     return Container(
-      decoration: LactoDecor.card(),
+      decoration: LactoDecor.card(context),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(LactoRadius.card),
@@ -68,7 +68,12 @@ class EntregaCard extends StatelessWidget {
                       child: EstadoBadge.operativo(entrega.estadoOperativo),
                     ),
                     const SizedBox(width: 8),
-                    EstadoBadge.sync(etiqueta: entrega.estadoSync.valor),
+                    if (entrega.rechazoTotal > 0)
+                      Flexible(
+                          child: Text('${entrega.rechazoTotal} L rechazados',
+                              style: TextStyle(
+                                  color: context.tono(LactoColors.error),
+                                  fontWeight: FontWeight.bold))),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -82,20 +87,20 @@ class EntregaCard extends StatelessWidget {
                         children: [
                           Text(
                             entrega.productorNombre,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: LactoColors.textoPrincipal,
+                              color: context.tono(LactoColors.textoPrincipal),
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${entrega.comunidad} · Hato ${entrega.razaHato}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12,
-                              color: LactoColors.textoSecundario,
+                              color: context.tono(LactoColors.textoSecundario),
                             ),
                           ),
                         ],
@@ -107,26 +112,26 @@ class EntregaCard extends StatelessWidget {
                       children: [
                         Text(
                           '${entrega.cantidadLitros.toStringAsFixed(1)} L',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
-                            color: LactoColors.textoPrincipal,
+                            color: context.tono(LactoColors.textoPrincipal),
                             fontFeatures: AppTheme.cifras,
                           ),
                         ),
                         Text(
-                          montoBs > 0
-                              ? 'Bs ${montoBs.toStringAsFixed(2)}'
-                              : 'Bs 0,00',
+                          aceptados > 0
+                              ? '${aceptados.toStringAsFixed(1)} L útiles'
+                              : 'Sin aceptar',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: montoBs > 0
-                                ? LactoColors.acentoTexto
-                                : LactoColors.error,
+                            color: aceptados > 0
+                                ? context.tono(LactoColors.acentoTexto)
+                                : context.tono(LactoColors.error),
                             fontFeatures: AppTheme.cifras,
                           ),
                         ),
@@ -160,10 +165,10 @@ class EntregaCard extends StatelessWidget {
                       ),
                       Text(
                         fecha,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 11,
-                          color: LactoColors.textoSecundario,
+                          color: context.tono(LactoColors.textoSecundario),
                           fontFeatures: AppTheme.cifras,
                         ),
                       ),
@@ -183,17 +188,18 @@ class EntregaCard extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: LactoColors.fondo,
+                        color: context.tono(LactoColors.fondo),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: LactoColors.borde),
+                        border:
+                            Border.all(color: context.tono(LactoColors.borde)),
                       ),
                       child: Text(
                         entrega.codigoLoteTrazabilidad,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: LactoColors.textoSecundario,
+                          color: context.tono(LactoColors.textoSecundario),
                         ),
                       ),
                     ),
@@ -204,8 +210,8 @@ class EntregaCard extends StatelessWidget {
                           Icons.thermostat_outlined,
                           size: 14,
                           color: ctl.esRechazada
-                              ? LactoColors.error
-                              : LactoColors.textoSecundario,
+                              ? context.tono(LactoColors.error)
+                              : context.tono(LactoColors.textoSecundario),
                         ),
                         const SizedBox(width: 2),
                         Text(
@@ -216,8 +222,8 @@ class EntregaCard extends StatelessWidget {
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                             color: ctl.esRechazada
-                                ? LactoColors.error
-                                : LactoColors.textoSecundario,
+                                ? context.tono(LactoColors.error)
+                                : context.tono(LactoColors.textoSecundario),
                             fontFeatures: AppTheme.cifras,
                           ),
                         ),

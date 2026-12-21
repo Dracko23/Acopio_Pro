@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'data/repositories/cuaderno_repository.dart';
+import 'presentation/bloc/cuaderno_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'data/services/captura_campo.dart';
+import 'data/local/app_database.dart';
 
 import 'data/services/clima_service.dart';
 import 'data/services/comprobante_pdf_service.dart';
@@ -109,8 +114,14 @@ class _LactoRutaAppState extends State<LactoRutaApp> {
               debugShowCheckedModeBanner: false,
               scaffoldMessengerKey: _messengerKey,
               theme: AppTheme.lightTheme,
-              builder: (context, child) =>
-                  MobileViewportFrame(child: child ?? const SizedBox.shrink()),
+              darkTheme: AppTheme.darkTheme,
+              builder: (context, child) => RepositoryProvider.value(
+                  value: CapturaCampo(_localDatabase as AppDatabase),
+                  child: BlocProvider(
+                      create: (_) =>
+                          CuadernoCubit(CuadernoRepository(_localDatabase)),
+                      child: MobileViewportFrame(
+                          child: child ?? const SizedBox.shrink()))),
               home: AcopioUiModule.createHome(
                 acopioRepository: _acopioRepo,
                 gestionRepository: _gestionRepo,
@@ -119,11 +130,6 @@ class _LactoRutaAppState extends State<LactoRutaApp> {
                 climaService: climaService,
                 noticiasService: noticiasService,
                 comprobanteService: comprobanteService,
-                crearSincronizacionService: () =>
-                    DataModule.provideSincronizacionRepository(
-                  database: _localDatabase,
-                  acopioRepository: _acopioRepo,
-                ),
               ),
             ),
           ),
