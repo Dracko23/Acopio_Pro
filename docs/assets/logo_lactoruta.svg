@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="Logotipo LactoRuta Tarija">
+  <title>LactoRuta Tarija</title>
+  <rect width="108" height="108" rx="22" fill="#103F34"/>
+  <path fill="#FFCE76" d="M73,23a8,8 0,1 1,-0.01,0Z"/>
+  <path fill="#FFFCF2" d="M50,17C46,27 29,42 29,53C29,65 38,73 50,73C62,73 71,65 71,53C71,42 55,27 50,17Z"/>
+  <path fill="#287A55" d="M50,66C41,62 38,56 38,48C46,49 51,55 50,66M51,66C50,55 54,48 64,45C63,55 60,62 51,66Z"/>
+  <path fill="#9BE0AC" d="M17,64Q47,86 91,53Q73,80 33,84Z"/>
+  <path fill="#FFCE76" d="M35,89Q63,83 87,68Q72,90 51,93Z"/>
+</svg>
