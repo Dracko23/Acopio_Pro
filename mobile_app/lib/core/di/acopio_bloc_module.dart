@@ -22,6 +22,7 @@ class AcopioBlocModule {
         eliminarEntrega: EliminarEntregaUseCase(repository),
         registrarControlCalidad: RegistrarControlCalidadUseCase(repository),
         gestionarProductores: GestionarProductoresUseCase(repository),
+        crearJornada: CrearJornadaUseCase(repository),
       );
 
   static BlocProvider<AcopioBloc> provide({

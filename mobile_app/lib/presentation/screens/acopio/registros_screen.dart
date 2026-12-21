@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/models/entrega_con_calidad.dart';
 import '../../../domain/repositories/importacion_repository.dart';
 import '../../bloc/acopio/acopio_bloc.dart';
 import '../../bloc/acopio/acopio_event.dart';
@@ -17,10 +18,16 @@ class RegistrosScreen extends StatefulWidget {
     super.key,
     required this.onNuevaEntrega,
     this.importacionRepository,
+    this.onGenerarBoleta,
+    this.productorIdRestringido,
   });
 
   final VoidCallback onNuevaEntrega;
   final ImportacionRepository? importacionRepository;
+  final ValueChanged<EntregaConCalidad>? onGenerarBoleta;
+
+  /// Si está definido (rol Productor), solo muestra entregas de esa finca.
+  final String? productorIdRestringido;
 
   @override
   State<RegistrosScreen> createState() => _RegistrosScreenState();
@@ -62,25 +69,26 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Acopio de leche'),
-            SizedBox(height: 2),
+            const Text('Acopio de leche'),
+            const SizedBox(height: 2),
             Text(
-              'Cadena de frío, destino y liquidación Bs.',
+              'Recepciones y calidad',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w400,
-                color: LactoColors.textoSecundario,
+                color: context.tono(LactoColors.textoSecundario),
               ),
             ),
           ],
         ),
         actions: [
-          if (widget.importacionRepository != null)
+          if (widget.importacionRepository != null &&
+              widget.productorIdRestringido != '')
             BlocBuilder<AcopioBloc, AcopioState>(
               buildWhen: (prev, curr) =>
                   prev.jornadaActiva != curr.jornadaActiva,
@@ -97,7 +105,9 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: widget.productorIdRestringido == ''
+          ? null
+          : FloatingActionButton.extended(
         key: const Key('entregas_add_fab'),
         heroTag: 'fab_entregas',
         onPressed: widget.onNuevaEntrega,
@@ -121,12 +131,17 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
             );
           }
 
-          final lista = state.entregasFiltradas;
+          final restringido = widget.productorIdRestringido;
+          final lista = restringido == null
+              ? state.entregasFiltradas
+              : state.entregasFiltradas
+                  .where((e) => e.productorId == restringido)
+                  .toList();
 
           return Column(
             children: [
               Container(
-                color: LactoColors.superficie,
+                color: context.tono(LactoColors.superficie),
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,9 +154,9 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                           .add(BuscarEntregasEvent(value)),
                       decoration: InputDecoration(
                         hintText: 'Buscar productor, comunidad o lote...',
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: LactoColors.textoSecundario,
+                          color: context.tono(LactoColors.textoSecundario),
                         ),
                         suffixIcon: state.queryBusqueda.isNotEmpty
                             ? IconButton(
@@ -171,7 +186,8 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                               child: ChoiceChip(
                                 key: Key('fecha_${f.name}'),
                                 selected: selected,
-                                selectedColor: LactoColors.azulSuave,
+                                selectedColor:
+                                    context.tono(LactoColors.azulSuave),
                                 label: Text(f.etiqueta),
                                 onSelected: (_) => context
                                     .read<AcopioBloc>()
@@ -218,7 +234,7 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: LactoColors.borde),
+              Divider(height: 1, color: context.tono(LactoColors.borde)),
               Expanded(
                 child: state.status == AcopioStatus.cargando &&
                         state.entregas.isEmpty
@@ -253,6 +269,9 @@ class _RegistrosScreenState extends State<RegistrosScreen> {
                               final entrega = lista[index];
                               return EntregaCard(
                                 entrega: entrega,
+                                onGenerarBoleta: widget.onGenerarBoleta == null
+                                    ? null
+                                    : () => widget.onGenerarBoleta!(entrega),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) => EntregaDetailScreen(
@@ -292,7 +311,7 @@ class _EmptyRegistrosState extends StatelessWidget {
             Icon(
               hayFiltros ? Icons.search_off_rounded : Icons.inbox_outlined,
               size: 46,
-              color: LactoColors.textoSecundario,
+              color: context.tono(LactoColors.textoSecundario),
             ),
             const SizedBox(height: 12),
             Text(
@@ -300,11 +319,11 @@ class _EmptyRegistrosState extends StatelessWidget {
                   ? 'No hay entregas que coincidan con los filtros'
                   : 'Aún no hay entregas registradas',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 6),
@@ -313,10 +332,10 @@ class _EmptyRegistrosState extends StatelessWidget {
                   ? 'Prueba con otro productor, fecha o limpia los filtros activos.'
                   : 'Pulsa «Nueva entrega» para registrar la primera recepción.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 13,
-                color: LactoColors.textoSecundario,
+                color: context.tono(LactoColors.textoSecundario),
               ),
             ),
             if (hayFiltros) ...[

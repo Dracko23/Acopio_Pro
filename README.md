@@ -1,138 +1,203 @@
 <div align="center">
 
-# LactoRuta Tarija V2 — Ecosistema Agro-Lechero Offline-First (3 Nodos)
+<h1>LactoRuta Tarija</h1>
+<p><strong>Plataforma agroindustrial Offline-First para la trazabilidad lechera, calidad, liquidación y quesería en el Valle Central de Tarija, Bolivia.</strong></p>
 
-### BD Central (PostgreSQL / SQL Server) + ASP.NET Core Web API + App Móvil Flutter & Drift
+<p>
+  <code>Flutter · Dart</code> &nbsp;·&nbsp;
+  <code>BLoC · Clean Architecture</code> &nbsp;·&nbsp;
+  <code>Drift / SQLite v5</code> &nbsp;·&nbsp;
+  <code>ASP.NET Core 9</code> &nbsp;·&nbsp;
+  <code>PostgreSQL</code>
+</p>
 
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-V2%20Agro--Lechera%20%7C%203%20Nodos-133E2B?style=for-the-badge)](https://github.com/Dracko23/Acopio_Pro)
-[![Backend](https://img.shields.io/badge/ASP.NET%20Core-Web%20API%20%7C%20Swagger-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](./backend_net/LactoRuta.SyncApi)
-[![Flutter](https://img.shields.io/badge/Flutter-Drift%20SQLite%20%2B%20BLoC-02569B?style=for-the-badge&logo=flutter&logoColor=white)](./mobile_app)
-[![Sincronización](https://img.shields.io/badge/Sync-UUID%20v4%20%7C%20LWW%20UTC%20%7C%20Soft%20Delete-15803D?style=for-the-badge)](#2-arquitectura-distribuida-de-3-nodos)
-[![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-Scrum%20%2B%20XP-B45309?style=for-the-badge)](#5-equipo-de-desarrollo--grupo-ppg--power-one-scrum--xp)
-[![Pruebas](https://img.shields.io/badge/Flutter%20Test-26%2F26%20Passing-15803D?style=for-the-badge)](#6-instalación-ejecución-y-pruebas)
+<p>
+  Universidad Privada Domingo Savio (UPDS) · Sede Tarija · Ingeniería de Sistemas<br/>
+  Aplicaciones Móviles I (<code>SIS-0180</code>) · Equipo <strong>PPG — Power One</strong> · Versión <code>1.0.0+1</code> (V8.3)
+</p>
 
-**Universidad Privada Domingo Savio (UPDS — Sede Tarija)**  
-**Docente:** Ing. Nelson Huanca Victoria · **Grupo:** `PPG — Power One`
+<p>
+  <a href="#empezar-en-5-minutos">Empezar en 5 minutos</a> ·
+  <a href="#capturas-de-la-aplicación">Capturas</a> ·
+  <a href="#arquitectura">Arquitectura</a> ·
+  <a href="docs/GUIA_INSTALACION_WINDOWS.md">Guía Windows</a> ·
+  <a href="docs/ARQUITECTURA.md">Diagramas</a> ·
+  <a href="docs/DEFENSA_PROYECTO.md">Defensa</a>
+</p>
 
 </div>
 
 ---
 
-## 1. Problemática Real en el Valle Central de Tarija y Solución V2
+## Empezar en 5 minutos
 
-En el **Valle Central de Tarija** —donde **San Lorenzo** concentra entre el **50 % y 65 %** de la producción lechera regional (*Erquis, Canasmoro, Tomatitas, Coimata, Rancho Norte*) junto a **Cercado** (*Tolomosa, San Jacinto*) y **Padcaya**— las familias productoras y recolectores enfrentan rutas de madrugada sin cobertura 4G, mermas térmicas, retrasos en liquidaciones de planta (**EBA San Lorenzo, PIL Tarija, Prolac**) y la necesidad de calcular rentabilidad real tras la **desregulación de precios de abril de 2026** (tarifa de referencia `Bs 4,20/L`).
+Elige tu perfil: **no necesitas instalar el backend ni tener un keystore privado para probar la app en local**.
 
-**LactoRuta Tarija V2** une una experiencia de producto **editorial agro-lechera** en 5 módulos diarios con una arquitectura distribuida **Offline-First de 3 nodos**:
+### 1. Usuario final (solo instalar APK en Android)
+1. Descarga `app-debug.apk` (pruebas) o `app-release.apk` (cuando el equipo firme con su llave privada) desde la carpeta de entrega externa.
+2. Transfiere el archivo al teléfono, permite instalar desde tu explorador y ábrelo.
+3. Configura tu primera finca, activa **modo avión** y registra un ordeño: todo persiste en SQLite. → [Guía rápida Android](docs/GUIA_RAPIDA_ANDROID.md)
 
-1. **Inicio (Tablero Ejecutivo del Valle):** Valor a liquidar hoy en **Bolivianos (`Bs.`)**, litros útiles segregados entre **Planta Industrial (EBA/PIL)** y **Quesería Artesanal**, vacas en ordeño y 4 accesos rápidos de 1 toque.
-2. **Acopio (Trazabilidad, Frío y Enrutamiento Inteligente):** CRUD offline en SQLite, importación masiva CSV en `Isolate.run()` y clasificación automática del destino:
-   - `<= 6.0 °C` y alcohol 72° OK → **Planta Industrial (EBA/PIL)**
-   - `6.1 – 9.5 °C` y alcohol 72° OK → **Quesería Artesanal** (evita pérdida total)
-   - `> 9.5 °C` o coagulación por alcohol → **Rechazada** (`Bs 0,00`)
-3. **Hato y Fincas:** Ficha ganadera persistida en SQLite (`hatos_fincas`) con raza predominante (*Holstein, Jersey, Criollo Tarijeño, Pardo Suizo*), relación vacas en ordeño / total cabezas, estado sanitario (mastitis/CMT) y saldo por cobrar en `Bs.`.
-4. **Quesería y Costos:**
-   - **Calculadora de Queso Criollo/Chaqueño y Yogurt:** Estima rendimiento ajustado por sólidos de raza, suero útil, ganancia neta frente a vender leche cruda y guarda lotes en bitácora local SQLite (`bitacora_queseria`).
-   - **Hoja de Costos Lecheros (`Bs/L`):** Simulador de punto de equilibrio diario por vaca (forraje, balanceado, sanidad, mano de obra vs. precio de planta).
-5. **Sincronizar (Consola 3 Nodos):** Topología viva `Flutter SQLite <-> ASP.NET API <-> PostgreSQL`, URL configurable sin recortes y ejecución `PUSH / PULL` con **UUID v4**, **Last-Write-Wins (LWW Epoch UTC)** y **Soft Delete (`IsDeleted`)**.
+### 2. Estudiante / desarrollador Flutter (Windows 10/11 o Linux)
+```powershell
+git clone --branch develop https://github.com/Dracko23/Acopio_Pro.git
+cd Acopio_Pro\mobile_app
+flutter pub get
+flutter doctor -v
+flutter devices
+flutter run
+```
+En Windows también puedes ejecutar `scripts\windows\verificar_entorno.ps1` y `scripts\windows\iniciar_app.ps1`. → [Guía completa Windows](docs/GUIA_INSTALACION_WINDOWS.md)
 
----
-
-## 2. Arquitectura Distribuida de 3 Nodos
-
-| Nodo | Tecnología | Ubicación en el Repo | Responsabilidad Principal |
-|---|---|---|---|
-| **Nodo 1 — BD Central** | PostgreSQL 16/18 o SQL Server | `backend_net/LactoRuta.SyncApi/appsettings.json` | Almacenamiento consolidado de `entregas_leche_sync` y `productores_sync` en la planta central (`lactoruta_central`). |
-| **Nodo 2 — Web API Intermediaria** | ASP.NET Core (.NET 9), EF Core, Swagger | [`backend_net/LactoRuta.SyncApi/`](./backend_net/LactoRuta.SyncApi) | Controlador delgado (`SyncController`, 0 referencias a `DbContext`) + DTOs `record` + `ISyncRepository` con transacciones ACID, idempotencia por UUID y LWW. |
-| **Nodo 3 — App Cliente Offline-First** | Flutter, Drift/SQLite, `http`, BLoC, `Isolate.run()` | [`mobile_app/`](./mobile_app) | Clean Architecture (`presentation -> domain <- data`), SQLite como SSOT, `hatos_fincas`, `bitacora_queseria`, importación CSV en `Isolate.run()` y `SyncEngine` (`PUSH`/`PULL` HTTP fuera de `db.transaction()`). |
-
-### Endpoints Oficiales de la Web API (`http://0.0.0.0:5050`)
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `GET` | `/api/sync/health` | Verificación de conectividad y marca de tiempo Epoch UTC del servidor. |
-| `GET` | `/api/sync/pull?since={sinceMs}` | Devuelve productores y entregas con `UpdatedAtMs > sinceMs` (incluyendo `IsDeleted = true`). |
-| `POST` | `/api/sync/push` | Procesa lotes del móvil en transacción atómica aplicando idempotencia por `Id` (`UUID v4`) y LWW (`UpdatedAtMs`). Retorna `{ insertados, actualizados, conflictosServidorGana, timestampServidorMs }`. |
-| `GET` | `/swagger` | Interfaz Swagger UI habilitada para pruebas de idempotencia y conflictos LWW. |
+### 3. Desarrollador Full-Stack (Backend ASP.NET Core 9 + PostgreSQL)
+Solo requerido para pruebas de sincronización multi-dispositivo (`/api/v62`). → [Guía Backend Windows](docs/GUIA_BACKEND_WINDOWS.md)
 
 ---
 
-## 3. Estructura del Repositorio
+## Sobre el proyecto
+
+| Aspecto | Descripción |
+|---|---|
+| **Problemática** | En comunidades lecheras de **San Lorenzo** y **Cercado Rural**, la falta de señal 4G provoca registros en papel o WhatsApp, pérdidas de trazabilidad, diferencias entre litros declarados/aceptados y errores en liquidaciones. |
+| **Objetivo general** | Proveer una aplicación móvil Offline-First con respaldo opcional en la nube que concilie producción, recepción, calidad, liquidación, cobros y quesería sin depender de conectividad continua. |
+| **Objetivos específicos** | 1) Persistir todas las operaciones diarias en SQLite (`v5`, 43 tablas). 2) Separar declaraciones de recepciones y pagos verificados. 3) Garantizar aislamiento por finca y rol (denegación por defecto). 4) Sincronizar con reintentos progresivos e idempotencia mediante ASP.NET Core 9 y PostgreSQL. 5) Incorporar capacitación práctica (Active Recall), clima en caché y herramientas de campo con alternativa manual. |
+| **Contexto** | Adaptada al Valle Central de Tarija (litros `L`, bolivianos `Bs`, comunidades como Erquis, Tomatitas, Coimata y Canasmoro, 11 municipios en el mapa local). |
+| **Usuarios** | **Productor lechero**, **recolector / acopiador**, **centro de acopio**, **quesería artesanal** y **administrador**. |
+
+---
+
+## Funcionalidades principales
+
+- **Ciclo lechero trazable:** Ordeño → Declaración → Recepción → Calidad → Liquidación → Cobro → Saldo (verificado con el caso `30 L → 25 L decl. → 23 L acept. / 2 L rech. + 5 L quesería → Bs 115 → Bs 50 → Bs 65`).
+- **Control de calidad y evidencia sanitaria:** Temperatura (`°C`), densidad (`g/mL`), prueba de alcohol y motivo obligatorio en rechazos. Nunca afirma `"Sano"` / `"Libre de mastitis"` sin un evento `MASTITIS_CMT` realizado y fechado (`"Sin evaluación registrada"` en caso contrario).
+- **Transformación en quesería y finanzas:** Lotes, inventario vendible, ventas con cobro único, gastos, balance y estado de cuenta en PDF.
+- **Gestión de finca y campo:** Hato por arete/QR, mediciones individuales separadas del ordeño colectivo, notas de voz privadas, recorridos GPS/GeoJSON, medición manual de parcelas, visor MBTiles ráster opcional y clima Open-Meteo con caché de 6 h.
+- **Capacitación (Active Recall):** Práctica sin internet con respuesta oculta, revelación y autoevaluación persistida en SQLite.
+- **Comunidad y noticias:** Publicaciones con filtros por municipio, fotos/clips y titulares RSS en caché offline.
+
+---
+
+## Capturas de la aplicación
+
+> Capturas reales generadas desde pruebas de widgets y compilación Linux con datos sintéticos de laboratorio (no provienen de teléfonos físicos).
+
+### Vistas principales (V8)
+| Inicio | Mi campo | Ganado | Ordeño |
+| :---: | :---: | :---: | :---: |
+| ![Inicio](docs/capturas/v8/hoy.png) | ![Mi campo](docs/capturas/v8/campo.png) | ![Ganado](docs/capturas/v8/ganado.png) | ![Ordeño](docs/capturas/v8/ordeno.png) |
+
+| Mapa de campo | Comunidad | Registrar | Panel Linux |
+| :---: | :---: | :---: | :---: |
+| ![Mapa](docs/capturas/v8/mapa.png) | ![Comunidad](docs/capturas/v8/comunidad.png) | ![Registrar](docs/capturas/v8/registrar.png) | ![Panel Linux](docs/capturas/v8/panel_linux.png) |
+
+### Estabilización, aislamiento y diseño adaptativo (V8.2 / V8.3)
+| Productor aislado | Por cobrar (desglose) | 320×640 · 1.5× | 360×800 · oscuro + teclado | Denegación sin finca |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Productor aislado](docs/capturas/v82/productores_aislado.png) | ![Por cobrar](docs/capturas/v82/por_cobrar.png) | ![320px](docs/capturas/v83/entrega_320_1_5x_claro.png) | ![Oscuro teclado](docs/capturas/v83/entrega_360_1_3x_oscuro_teclado.png) | ![Sin finca](docs/capturas/v83/denegado_sin_finca.png) |
+
+---
+
+## Arquitectura y tecnologías
+
+| Capa | Tecnologías reales |
+|---|---|
+| **Cliente móvil / escritorio** | Flutter, Dart `>=3.5.0`, `flutter_bloc`, `equatable`, Material 3 (identidad azul petróleo `#0F2942` y terracota `#D95D39`, claro y oscuro) |
+| **Persistencia local** | Drift `^2.32.0` + SQLite (`schemaVersion => 5`, 43 tablas, migraciones `v2→v5` sin pérdida de datos) |
+| **Concurrencia** | `Isolate.run()` (importación CSV/JSON y verificación MBTiles), `StreamController.broadcast`, `Future` y manejo de excepciones |
+| **Backend opcional** | ASP.NET Core 9 (`backend_net/LactoRuta.SyncApi/`), Entity Framework Core, Npgsql |
+| **Base central** | PostgreSQL 16/18 (`jornadas_v62`, `fotos_v62`, comunidad y endpoints `/api/v62/*`) |
+| **Nativo Android** | Kotlin (`CamaraCampo.kt`, `CampoAndroid.kt`, `Herramientas.kt`), ML Kit (QR/OCR), `FileProvider`, `AlarmManager`, permisos bajo demanda |
+
+### Funcionamiento Offline-First y sincronización automática
+- Cada operación se guarda inmediatamente en SQLite dentro de transacciones atómicas (`"Guardado en el teléfono"`).
+- `JornadaSync` intercambia cambios automáticamente cada `30 s` con la app abierta, al reanudar o recuperar conexión (`"Recibido por el centro"` solo tras HTTP `200`, nunca por simple presencia de Wi-Fi).
+- Ante caídas de red aplica **espera progresiva** (`30 s → 60 s → 120 s → 240 s → 300 s`) con mensaje cotidiano: `"Se enviará cuando vuelva la conexión"`.
+- Ante conflictos `409`, archiva ambas versiones en `decisiones_entrega` y avisa: `"Hay una diferencia que revisar"`.
+- **Seguridad:** denegación por defecto cuando falta finca o rol remoto (`MainShellScreen._productorRestringidoPara`, `GestionGanaderaState`), verificación en PDFs, Bearer SHA-256 en tiempo constante en `/api/v62/*` y `networkSecurityConfig` que exige HTTPS en Release (HTTP permitido solo en `localhost`/`10.0.2.2` o compilaciones Debug).
+
+Consulta todos los diagramas Mermaid (17 en total) en [docs/diagramas/README.md](docs/diagramas/README.md) y [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+
+---
+
+## Compilación, pruebas y calidad
+
+```bash
+# Desde mobile_app/
+flutter pub get
+flutter analyze
+flutter test --coverage
+flutter test integration_test/jornada_test.dart -d linux
+flutter build apk --debug          # No requiere keystore privado
+
+# Backend desde la raíz del repo
+dotnet build backend_net/LactoRuta.SyncApi --configuration Release
+```
+
+**Firma Release:** requiere `mobile_app/android/key.properties` apuntando a un keystore privado externo al repo (vigencia ≥ 25 años). `build.gradle.kts` habilita R8 + `shrinkResources` y bloquea firmar Release con Debug. Script interactivo: `scripts/android/crear_keystore_interactivo.sh`. Verificación: `python3 mobile_app/tool/distribucion09.py --censurado`.
+
+### Estado real verificado (V8.3)
+- `flutter analyze`: **0 incidencias**
+- `flutter test --coverage`: **95+ pruebas aprobadas** (cobertura LCOV verificada en [docs/ROADMAP.md](docs/ROADMAP.md))
+- `integration_test/jornada_test.dart -d linux`: **aprobado**
+- `dotnet build -c Release`: **0 warnings, 0 errores**
+- Migraciones `v2→v5`, `v3→v5` (copia real), `v4→v5`, `v5→v5` (copias reales) y rollback simulado: **aprobados**
+- Laboratorio aislado PostgreSQL 18 + API .NET Release (`tool/api_lab.py`): **aprobado**
+
+---
+
+## Estructura del repositorio
 
 ```text
 Acopio_Pro/
-├── .github/                              # CODEOWNERS y plantilla de Pull Request
-├── .gitignore                            # Exclusiones Flutter/Dart, .NET (bin/, obj/) y *.sqlite
-├── README.md                             # Documentación oficial LactoRuta Tarija V2 (3 Nodos)
-├── docs/                                 # Contexto, RF/RNF, Modelo/Arquitectura y 5 Diagramas
-├── backend_net/
-│   └── LactoRuta.SyncApi/                # Nodos 1 y 2 — ASP.NET Core Web API
-│       ├── Controllers/Api/SyncController.cs
-│       ├── Data/ApplicationDbContext.cs
-│       ├── DTOs/                         # EntregaSyncDto, ProductorSyncDto, SyncPush/Pull DTOs
-│       ├── Models/                       # EntregaLecheEntity, ProductorEntity
-│       ├── Repositories/                 # ISyncRepository, SyncRepository (ACID + LWW)
-│       ├── Program.cs
-│       └── appsettings.json              # PostgreSql (defecto) o SqlServer configurable
-└── mobile_app/                           # Nodo 3 — App Flutter Offline-First (Clean Architecture)
-    ├── lib/
-    │   ├── core/                         # Tema Editorial Valle (#F7F5F0 / #133E2B / #B45309) y DI
-    │   ├── domain/                       # Modelos POCO, SyncStatus, Quesería/Costos y UseCases
-    │   ├── data/                         # Drift v2, hatos_fincas, bitacora_queseria, SyncEngine, Isolate CSV
-    │   └── presentation/                 # BLoCs UDF, 5 pestañas V2 y MobileViewportFrame (460px)
-    └── test/                             # 26 pruebas automatizadas (CRUD, BLoC, CSV, Quesería, Sync LWW y UI)
+├── backend_net/LactoRuta.SyncApi/   # API ASP.NET Core 9 + EF Core + PostgreSQL
+├── mobile_app/
+│   ├── android/                     # Configuración Gradle, R8, Kotlin y networkSecurityConfig
+│   ├── assets/                      # Fuentes, contornos municipales y fotos CC0
+│   ├── integration_test/            # Prueba integral en Linux
+│   ├── lib/
+│   │   ├── core/                    # Tema M3, utilidades y módulos DI
+│   │   ├── data/                    # Drift/SQLite v5, mappers, repositorios y servicios
+│   │   ├── domain/                  # Modelos puros, contratos y casos de uso
+│   │   └── presentation/            # BLoC/Cubit, pantallas y widgets responsivos
+│   ├── test/                        # Suite de pruebas unitarias, dominio y widgets
+│   └── tool/                        # Laboratorios aislados, capturas y verificador APK
+├── scripts/
+│   ├── android/                     # Asistente interactivo de keystore privado
+│   └── windows/                     # Scripts PowerShell de entorno, app y backend
+└── docs/                            # Arquitectura, diagramas, guías, defensa y capturas
 ```
 
 ---
 
-## 4. Documentación y Diagramas (`docs/`)
+## Limitaciones actuales y pendientes
 
-| Documento / Recurso | Contenido |
-|---|---|
-| [`docs/01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md`](./docs/01_CONTEXTO_PROBLEMA_Y_OBJETIVOS.md) | Diagnóstico real en Tarija, actores, objetivos y alineación **ODS 8 y ODS 9**. |
-| [`docs/02_REQUISITOS_RF_Y_RNF.md`](./docs/02_REQUISITOS_RF_Y_RNF.md) | Matriz verificable de Requisitos Funcionales (`RF-01` a `RF-13`) y No Funcionales (`RNF-01` a `RNF-06`). |
-| [`docs/03_MODELO_DATOS_Y_ARQUITECTURA.md`](./docs/03_MODELO_DATOS_Y_ARQUITECTURA.md) | Tablas SQLite ↔ clases POCO Dart, Clean Architecture y flujo UDF. |
-| [`docs/diagramas/`](./docs/diagramas/) | 5 diagramas PNG en alta resolución + fuente editable `Diagramas_LactoRuta_Tarija.drawio`. |
+- **Firma Release privada:** falta generar/registrar `android/key.properties` del equipo para compilar `app-release.apk` con `apksigner` y `mapping.txt`.
+- **Dispositivos físicos Android:** pendientes las pruebas de campo en dos teléfonos reales en modo avión (cámara, audio, GPS, notificaciones, actualización `adb install -r` sin desinstalar y piloto de 7 días en Tarija).
+- **Segundo plano restringido:** mientras Android detenga el proceso (Doze), no se garantiza sincronización inmediata; se reanuda al abrir la app o volver de suspensión.
 
 ---
 
-## 5. Equipo de Desarrollo — Grupo `PPG — Power One` (`Scrum + XP`)
+## Equipo PPG — Power One y documentación
 
-| Rol en `PPG — Power One` | Integrante | Usuario GitHub | Enfoque Técnico Principal |
-|---|---|---|---|
-| **Líder de Proyecto & Tech Lead** | Carlos Mauricio Aramayo Castillo | `@Dracko23` | Clean Architecture, Web API ASP.NET Core, `SyncEngine` LWW y dominio quesero/costos |
-| **Co-Líder Técnico & Diseño Product UI/UX** | Vladimir Sanchez Alcoba | `@vladimir865` | Liderazgo técnico, diseño editorial Valle de Tarija y módulo de Quesería/Costos |
-| **Desarrollador Full-Stack & Persistencia** | Estip Josué López Farfán | `@JosueLopez21` | Esquema SQLite/Drift v2, `hatos_fincas`, `bitacora_queseria` y Soft Delete |
-| **Desarrollador Full-Stack & Estado UDF** | Daniel Cazon | `@danicazon12` | Arquitectura reactiva UDF (`flutter_bloc`), liquidaciones `Bs.` y `Stream` de sincronización |
-| **Desarrollador Full-Stack & QA / Evidencias** | Bismark Delgado | `delgadooropezabismark-bot` | Laboratorio del Caos en 3 nodos, pruebas automatizadas (26/26) y documentación |
+**Docente:** Ing. Nelson Huanca Victoria · **Asignatura:** Aplicaciones Móviles I (`SIS-0180`) · **UPDS Sede Tarija**
 
----
+| Integrante | Usuario GitHub | Rol |
+|---|---|---|
+| Carlos Mauricio Aramayo Castillo | `@Dracko23` | Coordinador / Tech Lead |
+| Vladimir Sanchez Alcoba | `@vladimir865` | Co-Líder Técnico |
+| Estip Josué López Farfán | `@JosueLopez21` | Desarrollo |
+| Daniel Cazon | `@danicazon12` | Desarrollo |
+| Bismark Delgado | `delgadooropezabismark-bot` | Desarrollo |
 
-## 6. Instalación, Ejecución y Pruebas
-
-### A. Levantar el Backend Intermediario (`backend_net/LactoRuta.SyncApi`)
-
-1. Crea la base de datos `lactoruta_central` en **PostgreSQL** (o cambia `"DatabaseProvider": "SqlServer"` en `appsettings.json` si usas SQL Server Express).
-2. Ajusta usuario/contraseña en `backend_net/LactoRuta.SyncApi/appsettings.json`.
-3. Ejecuta la Web API:
-
-```bash
-cd backend_net/LactoRuta.SyncApi
-dotnet restore
-dotnet run
-```
-
-La API quedará disponible en `http://0.0.0.0:5050` y Swagger UI en `http://localhost:5050/swagger`.
-
-### B. Ejecutar y Probar la App Flutter (`mobile_app/`)
-
-```bash
-cd mobile_app
-flutter pub get
-flutter analyze
-flutter test --timeout 30s
-flutter run
-```
-
-- **Emulador Android conectado al backend en Windows:** en la pestaña **Sincronizar**, usa `http://10.0.2.2:5050/api/sync`.
-- **Teléfono físico en la misma red Wi-Fi:** usa la IP LAN de tu PC (ej. `http://192.168.1.15:5050/api/sync`) y permite el puerto `5050` en el Firewall.
-- **Linux / Desktop:** usa `http://localhost:5050/api/sync`.
+**Documentación completa:**
+[Guía Windows](docs/GUIA_INSTALACION_WINDOWS.md) ·
+[Guía Android](docs/GUIA_RAPIDA_ANDROID.md) ·
+[Backend Windows](docs/GUIA_BACKEND_WINDOWS.md) ·
+[Solución de problemas](docs/SOLUCION_PROBLEMAS.md) ·
+[Arquitectura](docs/ARQUITECTURA.md) ·
+[Diagramas (17)](docs/diagramas/README.md) ·
+[Matriz académica](docs/MATRIZ_REQUISITOS.md) ·
+[Pruebas offline](docs/PRUEBAS_OFFLINE.md) ·
+[Defensa (40 preguntas)](docs/DEFENSA_PROYECTO.md) ·
+[Guion demo (10 min)](docs/GUION_DEMOSTRACION.md) ·
+[Roadmap](docs/ROADMAP.md)

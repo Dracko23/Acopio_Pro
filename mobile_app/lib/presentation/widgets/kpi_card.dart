@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Tarjeta métrica compacta: borde fino, icono lineal y cifra tabular en tinta.
+/// Tarjeta KPI moderna 2026: radio 18px, sombra suave, pastilla de icono
+/// y cifra tabular de alto contraste.
 class KpiCard extends StatelessWidget {
   const KpiCard({
     super.key,
@@ -21,55 +22,65 @@ class KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: LactoDecor.card(),
+      padding: const EdgeInsets.all(14),
+      decoration: LactoDecor.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icono, size: 18, color: color),
-              const SizedBox(width: 6),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: isDark ? 0.20 : 0.11),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icono, size: 17, color: color),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   titulo,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: LactoColors.textoSecundario,
+                    fontWeight: FontWeight.w600,
+                    color: context.tono(LactoColors.textoSecundario),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             valor,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.4,
-              color: LactoColors.textoPrincipal,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: context.tono(LactoColors.textoPrincipal),
               fontFeatures: AppTheme.cifras,
             ),
           ),
           if (subtitulo != null) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               subtitulo!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,
-                color: LactoColors.textoSecundario,
+                fontWeight: FontWeight.w500,
+                color: context.tono(LactoColors.textoSecundario),
               ),
             ),
           ],

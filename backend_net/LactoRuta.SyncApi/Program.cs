@@ -18,7 +18,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     else
     {
         var postgresConn = builder.Configuration.GetConnectionString("PostgreSql")
-            ?? throw new InvalidOperationException("Falta ConnectionStrings:PostgreSql en appsettings.json.");
+            ?? throw new InvalidOperationException("Falta ConnectionStrings:PostgreSql en appsettings.json o variable de entorno.");
+        var envPass = Environment.GetEnvironmentVariable("LACTORUTA_PG_PASSWORD");
+        if (!string.IsNullOrWhiteSpace(envPass) &&
+            !postgresConn.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+        {
+            postgresConn = $"{postgresConn.TrimEnd(';')};Password={envPass}";
+        }
         options.UseNpgsql(postgresConn);
     }
 });
@@ -66,6 +72,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Swagger habilitado en entorno local para pruebas de Idempotencia y LWW
+if(app.Environment.IsDevelopment()){
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
@@ -74,6 +81,9 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseCors("LocalSyncPolicy");
-app.MapControllers();
+}
+app.MapJornada();
+// El protocolo histórico no autentica usuarios. Solo se habilita en un laboratorio local explícito.
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("LegacyLab")) app.MapControllers();
 
 app.Run();

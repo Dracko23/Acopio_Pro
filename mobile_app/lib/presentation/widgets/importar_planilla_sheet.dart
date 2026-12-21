@@ -50,7 +50,8 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
     final texto = _contenidoCtrl.text.trim();
     if (texto.isEmpty) {
       setState(() {
-        _error = 'Pega el contenido CSV o JSON de la planilla antes de importar.';
+        _error =
+            'Pega el contenido CSV o JSON de la planilla antes de importar.';
       });
       return;
     }
@@ -102,7 +103,7 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: LactoColors.borde,
+                  color: context.tono(LactoColors.borde),
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
               ),
@@ -110,20 +111,20 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
             const SizedBox(height: 14),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.upload_file_outlined,
                   size: 20,
-                  color: LactoColors.acentoTexto,
+                  color: context.tono(LactoColors.acentoTexto),
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Importar planilla CSV',
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: LactoColors.textoPrincipal,
+                      color: context.tono(LactoColors.textoPrincipal),
                     ),
                   ),
                 ),
@@ -134,13 +135,13 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
                 ),
               ],
             ),
-            const Text(
+            Text(
               'Valida entregas de ruta en segundo plano (Isolate.run) y guarda las '
               'filas válidas en SQLite separando cualquier fila inconsistente.',
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
-                color: LactoColors.textoSecundario,
+                color: context.tono(LactoColors.textoSecundario),
               ),
             ),
             const SizedBox(height: 10),
@@ -169,10 +170,10 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
               key: const Key('input_planilla_csv'),
               controller: _contenidoCtrl,
               maxLines: 6,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 12,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
               decoration: const InputDecoration(
                 hintText:
@@ -185,15 +186,15 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: LactoDecor.banner(
-                  fondo: LactoColors.errorSuave,
-                  acento: LactoColors.error,
+                  fondo: context.tono(LactoColors.errorSuave),
+                  acento: context.tono(LactoColors.error),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
-                    color: LactoColors.error,
+                    color: context.tono(LactoColors.error),
                   ),
                 ),
               ),
@@ -239,19 +240,19 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: LactoDecor.banner(
-            fondo: LactoColors.verdeSuave,
-            acento: LactoColors.acento,
+            fondo: context.tono(LactoColors.verdeSuave),
+            acento: context.tono(LactoColors.acento),
           ),
           child: Text(
             '${resumen.entregasGuardadas} entregas guardadas '
             '(${resumen.totalLitrosValidos.toStringAsFixed(1)} L) · '
             '${resumen.incidencias.length} incidencias aisladas · '
             '${resumen.tiempoProcesamientoMs} ms',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: LactoColors.acentoTexto,
+              color: context.tono(LactoColors.acentoTexto),
               fontFeatures: AppTheme.cifras,
             ),
           ),
@@ -262,19 +263,19 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: LactoDecor.banner(
-              fondo: LactoColors.advertenciaSuave,
-              acento: LactoColors.advertencia,
+              fondo: context.tono(LactoColors.advertenciaSuave),
+              acento: context.tono(LactoColors.advertencia),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Filas apartadas para revisión',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: LactoColors.advertencia,
+                    color: context.tono(LactoColors.advertencia),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -283,10 +284,10 @@ class _ImportarPlanillaSheetState extends State<ImportarPlanillaSheet> {
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Text(
                       'Fila ${inc.numeroFila}: ${inc.motivo}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11.5,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                   ),

@@ -12,7 +12,8 @@ import 'package:lactoruta_tarija/domain/repositories/recall_repository.dart';
 import 'package:lactoruta_tarija/domain/usecases/active_recall/evaluar_recuerdo_usecase.dart';
 
 void main() {
-  group('SQLite / Drift CRUD completo, cascada y persistencia tras reinicio', () {
+  group('SQLite / Drift CRUD completo, cascada y persistencia tras reinicio',
+      () {
     test('CRUD completo + control adicional + borrado en cascada en memoria',
         () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -38,12 +39,16 @@ void main() {
       );
       expect(prod.estadoSync, EstadoSincronizacion.pendiente);
 
+      await db.customStatement(
+          "INSERT INTO registros_ordeno(id,productor_id,fecha_utc,turno,litros,vacas_en_ordeno,destino) VALUES('ordeno-local-test',?,0,'MANANA',100,1,'POR_ASIGNAR')",
+          [prod.id]);
       // 3. Create entrega + control de calidad inicial (RF03)
       final entregaId = await repo.crearEntrega(
         jornadaId: DatabaseSeeder.jornadaHoyId,
         productorId: prod.id,
         recolectorId: DatabaseSeeder.recCarlosId,
         codigoLoteTrazabilidad: 'LR-TJ-20261209-099',
+        origenOrdenoId: 'ordeno-local-test',
         cantidadLitros: 72.5,
         tipoEnvase: 'Bidón Acero Inoxidable',
         estadoOperativo: EstadoOperativoEntrega.aceptada,
@@ -57,6 +62,7 @@ void main() {
       final creada = lista.firstWhere((e) => e.id == entregaId);
       expect(creada.cantidadLitros, 72.5);
       expect(creada.estadoOperativo, EstadoOperativoEntrega.aceptada);
+      expect(creada.origenOrdenoId, 'ordeno-local-test');
       expect(creada.estadoSync, EstadoSincronizacion.pendiente);
       expect(creada.controlesCalidad.length, 1);
 

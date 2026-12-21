@@ -50,11 +50,12 @@ class _ActiveQualityCheckDialogState extends State<ActiveQualityCheckDialog> {
     final puedeRevelar = _respuestaCtrl.text.trim().length >= 3;
 
     return AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.verified_user_outlined, color: LactoColors.advertencia),
-          SizedBox(width: 8),
-          Expanded(
+          Icon(Icons.verified_user_outlined,
+              color: context.tono(LactoColors.advertencia)),
+          const SizedBox(width: 8),
+          const Expanded(
             child: Text(
               'Verificación Operativa de Calidad',
               style: TextStyle(
@@ -73,11 +74,11 @@ class _ActiveQualityCheckDialogState extends State<ActiveQualityCheckDialog> {
           children: [
             Text(
               _situacion,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: LactoColors.textoPrincipal,
+                color: context.tono(LactoColors.textoPrincipal),
               ),
             ),
             const SizedBox(height: 12),
@@ -98,29 +99,30 @@ class _ActiveQualityCheckDialogState extends State<ActiveQualityCheckDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: LactoColors.verdeSuave,
+                  color: context.tono(LactoColors.verdeSuave),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: LactoColors.verdePrincipal),
+                  border: Border.all(
+                      color: context.tono(LactoColors.verdePrincipal)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Criterio de referencia (ejemplo configurable)',
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: LactoColors.verdeProfundo,
+                        color: context.tono(LactoColors.verdeProfundo),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _criterioReferencia,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
-                        color: LactoColors.textoPrincipal,
+                        color: context.tono(LactoColors.textoPrincipal),
                       ),
                     ),
                   ],

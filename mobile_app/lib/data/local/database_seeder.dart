@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
+import 'v3_demo_seeder.dart';
 
 /// Datos de DEMOSTRACIÓN precargados para LactoRuta Tarija (Etapa 1 / Actividad 5).
 ///
@@ -52,6 +53,7 @@ class DatabaseSeeder {
       await _seedTarjetas(db);
     }
     await _seedHatosSiVacio(db);
+    await V3DemoSeeder.seedSiVacio(db);
   }
 
   static Future<void> _seedHatosSiVacio(AppDatabase db) async {
@@ -60,12 +62,12 @@ class DatabaseSeeder {
     if (existentes.read<int>('c') > 0) return;
 
     final registros = <(String, String, int, int, double, String)>[
-      (prodJuanCarlosId, 'Holstein', 26, 18, 12.8, 'Sano · Libre de Mastitis'),
-      (prodMariaElenaId, 'Holstein / Jersey', 22, 15, 11.6, 'Sano · Libre de Mastitis'),
-      (prodRobertoId, 'Criollo Tarijeño', 19, 12, 8.9, 'Control CMT preventivo'),
-      (prodLuciaId, 'Jersey', 20, 14, 10.9, 'Sano · Libre de Mastitis'),
-      (prodPedroId, 'Pardo Suizo', 28, 20, 13.4, 'Sano · Libre de Mastitis'),
-      (prodCarmenId, 'Holstein', 16, 11, 11.2, 'Sano · Libre de Mastitis'),
+      (prodJuanCarlosId, 'Holstein', 26, 18, 12.8, 'Sin evaluación registrada'),
+      (prodMariaElenaId, 'Holstein / Jersey', 22, 15, 11.6, 'Sin evaluación registrada'),
+      (prodRobertoId, 'Criollo Tarijeño', 19, 12, 8.9, 'Sin evaluación registrada'),
+      (prodLuciaId, 'Jersey', 20, 14, 10.9, 'Sin evaluación registrada'),
+      (prodPedroId, 'Pardo Suizo', 28, 20, 13.4, 'Sin evaluación registrada'),
+      (prodCarmenId, 'Holstein', 16, 11, 11.2, 'Sin evaluación registrada'),
     ];
 
     for (final r in registros) {

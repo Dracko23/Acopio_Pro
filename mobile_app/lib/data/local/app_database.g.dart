@@ -2800,6 +2800,12 @@ class $EntregasLecheTable extends EntregasLeche
           type: DriftSqlType.string,
           requiredDuringInsert: true,
           defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+  static const VerificationMeta _origenOrdenoIdMeta =
+      const VerificationMeta('origenOrdenoId');
+  @override
+  late final GeneratedColumn<String> origenOrdenoId = GeneratedColumn<String>(
+      'origen_ordeno_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _fechaHoraEntregaMeta =
       const VerificationMeta('fechaHoraEntrega');
   @override
@@ -2896,6 +2902,7 @@ class $EntregasLecheTable extends EntregasLeche
         productorId,
         recolectorId,
         codigoLoteTrazabilidad,
+        origenOrdenoId,
         fechaHoraEntrega,
         cantidadLitros,
         tipoEnvase,
@@ -2953,6 +2960,12 @@ class $EntregasLecheTable extends EntregasLeche
               data['codigo_lote_trazabilidad']!, _codigoLoteTrazabilidadMeta));
     } else if (isInserting) {
       context.missing(_codigoLoteTrazabilidadMeta);
+    }
+    if (data.containsKey('origen_ordeno_id')) {
+      context.handle(
+          _origenOrdenoIdMeta,
+          origenOrdenoId.isAcceptableOrUnknown(
+              data['origen_ordeno_id']!, _origenOrdenoIdMeta));
     }
     if (data.containsKey('fecha_hora_entrega')) {
       context.handle(
@@ -3042,6 +3055,8 @@ class $EntregasLecheTable extends EntregasLeche
       codigoLoteTrazabilidad: attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}codigo_lote_trazabilidad'])!,
+      origenOrdenoId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}origen_ordeno_id']),
       fechaHoraEntrega: attachedDatabase.typeMapping.read(
           DriftSqlType.dateTime, data['${effectivePrefix}fecha_hora_entrega'])!,
       cantidadLitros: attachedDatabase.typeMapping.read(
@@ -3086,6 +3101,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
   final String productorId;
   final String recolectorId;
   final String codigoLoteTrazabilidad;
+  final String? origenOrdenoId;
   final DateTime fechaHoraEntrega;
   final double cantidadLitros;
   final String tipoEnvase;
@@ -3104,6 +3120,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       required this.productorId,
       required this.recolectorId,
       required this.codigoLoteTrazabilidad,
+      this.origenOrdenoId,
       required this.fechaHoraEntrega,
       required this.cantidadLitros,
       required this.tipoEnvase,
@@ -3124,6 +3141,9 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
     map['productor_id'] = Variable<String>(productorId);
     map['recolector_id'] = Variable<String>(recolectorId);
     map['codigo_lote_trazabilidad'] = Variable<String>(codigoLoteTrazabilidad);
+    if (!nullToAbsent || origenOrdenoId != null) {
+      map['origen_ordeno_id'] = Variable<String>(origenOrdenoId);
+    }
     map['fecha_hora_entrega'] = Variable<DateTime>(fechaHoraEntrega);
     map['cantidad_litros'] = Variable<double>(cantidadLitros);
     map['tipo_envase'] = Variable<String>(tipoEnvase);
@@ -3151,6 +3171,9 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       productorId: Value(productorId),
       recolectorId: Value(recolectorId),
       codigoLoteTrazabilidad: Value(codigoLoteTrazabilidad),
+      origenOrdenoId: origenOrdenoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origenOrdenoId),
       fechaHoraEntrega: Value(fechaHoraEntrega),
       cantidadLitros: Value(cantidadLitros),
       tipoEnvase: Value(tipoEnvase),
@@ -3178,6 +3201,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       recolectorId: serializer.fromJson<String>(json['recolectorId']),
       codigoLoteTrazabilidad:
           serializer.fromJson<String>(json['codigoLoteTrazabilidad']),
+      origenOrdenoId: serializer.fromJson<String?>(json['origenOrdenoId']),
       fechaHoraEntrega: serializer.fromJson<DateTime>(json['fechaHoraEntrega']),
       cantidadLitros: serializer.fromJson<double>(json['cantidadLitros']),
       tipoEnvase: serializer.fromJson<String>(json['tipoEnvase']),
@@ -3204,6 +3228,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       'recolectorId': serializer.toJson<String>(recolectorId),
       'codigoLoteTrazabilidad':
           serializer.toJson<String>(codigoLoteTrazabilidad),
+      'origenOrdenoId': serializer.toJson<String?>(origenOrdenoId),
       'fechaHoraEntrega': serializer.toJson<DateTime>(fechaHoraEntrega),
       'cantidadLitros': serializer.toJson<double>(cantidadLitros),
       'tipoEnvase': serializer.toJson<String>(tipoEnvase),
@@ -3226,6 +3251,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           String? productorId,
           String? recolectorId,
           String? codigoLoteTrazabilidad,
+          Value<String?> origenOrdenoId = const Value.absent(),
           DateTime? fechaHoraEntrega,
           double? cantidadLitros,
           String? tipoEnvase,
@@ -3245,6 +3271,8 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
         recolectorId: recolectorId ?? this.recolectorId,
         codigoLoteTrazabilidad:
             codigoLoteTrazabilidad ?? this.codigoLoteTrazabilidad,
+        origenOrdenoId:
+            origenOrdenoId.present ? origenOrdenoId.value : this.origenOrdenoId,
         fechaHoraEntrega: fechaHoraEntrega ?? this.fechaHoraEntrega,
         cantidadLitros: cantidadLitros ?? this.cantidadLitros,
         tipoEnvase: tipoEnvase ?? this.tipoEnvase,
@@ -3270,6 +3298,9 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       codigoLoteTrazabilidad: data.codigoLoteTrazabilidad.present
           ? data.codigoLoteTrazabilidad.value
           : this.codigoLoteTrazabilidad,
+      origenOrdenoId: data.origenOrdenoId.present
+          ? data.origenOrdenoId.value
+          : this.origenOrdenoId,
       fechaHoraEntrega: data.fechaHoraEntrega.present
           ? data.fechaHoraEntrega.value
           : this.fechaHoraEntrega,
@@ -3309,6 +3340,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           ..write('productorId: $productorId, ')
           ..write('recolectorId: $recolectorId, ')
           ..write('codigoLoteTrazabilidad: $codigoLoteTrazabilidad, ')
+          ..write('origenOrdenoId: $origenOrdenoId, ')
           ..write('fechaHoraEntrega: $fechaHoraEntrega, ')
           ..write('cantidadLitros: $cantidadLitros, ')
           ..write('tipoEnvase: $tipoEnvase, ')
@@ -3332,6 +3364,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
       productorId,
       recolectorId,
       codigoLoteTrazabilidad,
+      origenOrdenoId,
       fechaHoraEntrega,
       cantidadLitros,
       tipoEnvase,
@@ -3353,6 +3386,7 @@ class EntregaLecheRow extends DataClass implements Insertable<EntregaLecheRow> {
           other.productorId == this.productorId &&
           other.recolectorId == this.recolectorId &&
           other.codigoLoteTrazabilidad == this.codigoLoteTrazabilidad &&
+          other.origenOrdenoId == this.origenOrdenoId &&
           other.fechaHoraEntrega == this.fechaHoraEntrega &&
           other.cantidadLitros == this.cantidadLitros &&
           other.tipoEnvase == this.tipoEnvase &&
@@ -3373,6 +3407,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
   final Value<String> productorId;
   final Value<String> recolectorId;
   final Value<String> codigoLoteTrazabilidad;
+  final Value<String?> origenOrdenoId;
   final Value<DateTime> fechaHoraEntrega;
   final Value<double> cantidadLitros;
   final Value<String> tipoEnvase;
@@ -3392,6 +3427,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     this.productorId = const Value.absent(),
     this.recolectorId = const Value.absent(),
     this.codigoLoteTrazabilidad = const Value.absent(),
+    this.origenOrdenoId = const Value.absent(),
     this.fechaHoraEntrega = const Value.absent(),
     this.cantidadLitros = const Value.absent(),
     this.tipoEnvase = const Value.absent(),
@@ -3412,6 +3448,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     required String productorId,
     required String recolectorId,
     required String codigoLoteTrazabilidad,
+    this.origenOrdenoId = const Value.absent(),
     required DateTime fechaHoraEntrega,
     required double cantidadLitros,
     required String tipoEnvase,
@@ -3439,6 +3476,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     Expression<String>? productorId,
     Expression<String>? recolectorId,
     Expression<String>? codigoLoteTrazabilidad,
+    Expression<String>? origenOrdenoId,
     Expression<DateTime>? fechaHoraEntrega,
     Expression<double>? cantidadLitros,
     Expression<String>? tipoEnvase,
@@ -3460,6 +3498,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
       if (recolectorId != null) 'recolector_id': recolectorId,
       if (codigoLoteTrazabilidad != null)
         'codigo_lote_trazabilidad': codigoLoteTrazabilidad,
+      if (origenOrdenoId != null) 'origen_ordeno_id': origenOrdenoId,
       if (fechaHoraEntrega != null) 'fecha_hora_entrega': fechaHoraEntrega,
       if (cantidadLitros != null) 'cantidad_litros': cantidadLitros,
       if (tipoEnvase != null) 'tipo_envase': tipoEnvase,
@@ -3482,6 +3521,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
       Value<String>? productorId,
       Value<String>? recolectorId,
       Value<String>? codigoLoteTrazabilidad,
+      Value<String?>? origenOrdenoId,
       Value<DateTime>? fechaHoraEntrega,
       Value<double>? cantidadLitros,
       Value<String>? tipoEnvase,
@@ -3502,6 +3542,7 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
       recolectorId: recolectorId ?? this.recolectorId,
       codigoLoteTrazabilidad:
           codigoLoteTrazabilidad ?? this.codigoLoteTrazabilidad,
+      origenOrdenoId: origenOrdenoId ?? this.origenOrdenoId,
       fechaHoraEntrega: fechaHoraEntrega ?? this.fechaHoraEntrega,
       cantidadLitros: cantidadLitros ?? this.cantidadLitros,
       tipoEnvase: tipoEnvase ?? this.tipoEnvase,
@@ -3536,6 +3577,9 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
     if (codigoLoteTrazabilidad.present) {
       map['codigo_lote_trazabilidad'] =
           Variable<String>(codigoLoteTrazabilidad.value);
+    }
+    if (origenOrdenoId.present) {
+      map['origen_ordeno_id'] = Variable<String>(origenOrdenoId.value);
     }
     if (fechaHoraEntrega.present) {
       map['fecha_hora_entrega'] = Variable<DateTime>(fechaHoraEntrega.value);
@@ -3588,12 +3632,773 @@ class EntregasLecheCompanion extends UpdateCompanion<EntregaLecheRow> {
           ..write('productorId: $productorId, ')
           ..write('recolectorId: $recolectorId, ')
           ..write('codigoLoteTrazabilidad: $codigoLoteTrazabilidad, ')
+          ..write('origenOrdenoId: $origenOrdenoId, ')
           ..write('fechaHoraEntrega: $fechaHoraEntrega, ')
           ..write('cantidadLitros: $cantidadLitros, ')
           ..write('tipoEnvase: $tipoEnvase, ')
           ..write('estadoOperativo: $estadoOperativo, ')
           ..write('observaciones: $observaciones, ')
           ..write('estadoSync: $estadoSync, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('fechaCreacion: $fechaCreacion, ')
+          ..write('fechaActualizacion: $fechaActualizacion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EntregasDeclaradasTable extends EntregasDeclaradas
+    with TableInfo<$EntregasDeclaradasTable, EntregaDeclaradaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EntregasDeclaradasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _productorIdMeta =
+      const VerificationMeta('productorId');
+  @override
+  late final GeneratedColumn<String> productorId = GeneratedColumn<String>(
+      'productor_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES productores (id) ON DELETE RESTRICT'));
+  static const VerificationMeta _compradorNombreMeta =
+      const VerificationMeta('compradorNombre');
+  @override
+  late final GeneratedColumn<String> compradorNombre = GeneratedColumn<String>(
+      'comprador_nombre', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _origenOrdenoIdMeta =
+      const VerificationMeta('origenOrdenoId');
+  @override
+  late final GeneratedColumn<String> origenOrdenoId = GeneratedColumn<String>(
+      'origen_ordeno_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _fechaHoraUtcMeta =
+      const VerificationMeta('fechaHoraUtc');
+  @override
+  late final GeneratedColumn<DateTime> fechaHoraUtc = GeneratedColumn<DateTime>(
+      'fecha_hora_utc', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _litrosMeta = const VerificationMeta('litros');
+  @override
+  late final GeneratedColumn<double> litros = GeneratedColumn<double>(
+      'litros', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _precioPactadoBsMeta =
+      const VerificationMeta('precioPactadoBs');
+  @override
+  late final GeneratedColumn<double> precioPactadoBs = GeneratedColumn<double>(
+      'precio_pactado_bs', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _estadoMeta = const VerificationMeta('estado');
+  @override
+  late final GeneratedColumn<String> estado = GeneratedColumn<String>(
+      'estado', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('DECLARADA'));
+  static const VerificationMeta _observacionesMeta =
+      const VerificationMeta('observaciones');
+  @override
+  late final GeneratedColumn<String> observaciones = GeneratedColumn<String>(
+      'observaciones', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _remoteIdMeta =
+      const VerificationMeta('remoteId');
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+      'remote_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncStatus, int> syncStatus =
+      GeneratedColumn<int>('sync_status', aliasedName, false,
+              type: DriftSqlType.int,
+              requiredDuringInsert: false,
+              defaultValue: const Constant(1))
+          .withConverter<SyncStatus>(
+              $EntregasDeclaradasTable.$convertersyncStatus);
+  static const VerificationMeta _updatedAtMsMeta =
+      const VerificationMeta('updatedAtMs');
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+      'updated_at_ms', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _fechaCreacionMeta =
+      const VerificationMeta('fechaCreacion');
+  @override
+  late final GeneratedColumn<DateTime> fechaCreacion =
+      GeneratedColumn<DateTime>('fecha_creacion', aliasedName, false,
+          type: DriftSqlType.dateTime,
+          requiredDuringInsert: false,
+          defaultValue: currentDateAndTime);
+  static const VerificationMeta _fechaActualizacionMeta =
+      const VerificationMeta('fechaActualizacion');
+  @override
+  late final GeneratedColumn<DateTime> fechaActualizacion =
+      GeneratedColumn<DateTime>('fecha_actualizacion', aliasedName, false,
+          type: DriftSqlType.dateTime,
+          requiredDuringInsert: false,
+          defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        productorId,
+        compradorNombre,
+        origenOrdenoId,
+        fechaHoraUtc,
+        litros,
+        precioPactadoBs,
+        estado,
+        observaciones,
+        remoteId,
+        syncStatus,
+        updatedAtMs,
+        isDeleted,
+        fechaCreacion,
+        fechaActualizacion
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'entregas_declaradas';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<EntregaDeclaradaRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('productor_id')) {
+      context.handle(
+          _productorIdMeta,
+          productorId.isAcceptableOrUnknown(
+              data['productor_id']!, _productorIdMeta));
+    } else if (isInserting) {
+      context.missing(_productorIdMeta);
+    }
+    if (data.containsKey('comprador_nombre')) {
+      context.handle(
+          _compradorNombreMeta,
+          compradorNombre.isAcceptableOrUnknown(
+              data['comprador_nombre']!, _compradorNombreMeta));
+    }
+    if (data.containsKey('origen_ordeno_id')) {
+      context.handle(
+          _origenOrdenoIdMeta,
+          origenOrdenoId.isAcceptableOrUnknown(
+              data['origen_ordeno_id']!, _origenOrdenoIdMeta));
+    }
+    if (data.containsKey('fecha_hora_utc')) {
+      context.handle(
+          _fechaHoraUtcMeta,
+          fechaHoraUtc.isAcceptableOrUnknown(
+              data['fecha_hora_utc']!, _fechaHoraUtcMeta));
+    } else if (isInserting) {
+      context.missing(_fechaHoraUtcMeta);
+    }
+    if (data.containsKey('litros')) {
+      context.handle(_litrosMeta,
+          litros.isAcceptableOrUnknown(data['litros']!, _litrosMeta));
+    } else if (isInserting) {
+      context.missing(_litrosMeta);
+    }
+    if (data.containsKey('precio_pactado_bs')) {
+      context.handle(
+          _precioPactadoBsMeta,
+          precioPactadoBs.isAcceptableOrUnknown(
+              data['precio_pactado_bs']!, _precioPactadoBsMeta));
+    }
+    if (data.containsKey('estado')) {
+      context.handle(_estadoMeta,
+          estado.isAcceptableOrUnknown(data['estado']!, _estadoMeta));
+    }
+    if (data.containsKey('observaciones')) {
+      context.handle(
+          _observacionesMeta,
+          observaciones.isAcceptableOrUnknown(
+              data['observaciones']!, _observacionesMeta));
+    }
+    if (data.containsKey('remote_id')) {
+      context.handle(_remoteIdMeta,
+          remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta));
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+          _updatedAtMsMeta,
+          updatedAtMs.isAcceptableOrUnknown(
+              data['updated_at_ms']!, _updatedAtMsMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    if (data.containsKey('fecha_creacion')) {
+      context.handle(
+          _fechaCreacionMeta,
+          fechaCreacion.isAcceptableOrUnknown(
+              data['fecha_creacion']!, _fechaCreacionMeta));
+    }
+    if (data.containsKey('fecha_actualizacion')) {
+      context.handle(
+          _fechaActualizacionMeta,
+          fechaActualizacion.isAcceptableOrUnknown(
+              data['fecha_actualizacion']!, _fechaActualizacionMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EntregaDeclaradaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EntregaDeclaradaRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      productorId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}productor_id'])!,
+      compradorNombre: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}comprador_nombre']),
+      origenOrdenoId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}origen_ordeno_id']),
+      fechaHoraUtc: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}fecha_hora_utc'])!,
+      litros: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}litros'])!,
+      precioPactadoBs: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}precio_pactado_bs']),
+      estado: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}estado'])!,
+      observaciones: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}observaciones'])!,
+      remoteId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}remote_id']),
+      syncStatus: $EntregasDeclaradasTable.$convertersyncStatus.fromSql(
+          attachedDatabase.typeMapping
+              .read(DriftSqlType.int, data['${effectivePrefix}sync_status'])!),
+      updatedAtMs: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at_ms'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+      fechaCreacion: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}fecha_creacion'])!,
+      fechaActualizacion: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime,
+          data['${effectivePrefix}fecha_actualizacion'])!,
+    );
+  }
+
+  @override
+  $EntregasDeclaradasTable createAlias(String alias) {
+    return $EntregasDeclaradasTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SyncStatus, int, int> $convertersyncStatus =
+      const EnumIndexConverter<SyncStatus>(SyncStatus.values);
+}
+
+class EntregaDeclaradaRow extends DataClass
+    implements Insertable<EntregaDeclaradaRow> {
+  final String id;
+  final String productorId;
+  final String? compradorNombre;
+  final String? origenOrdenoId;
+  final DateTime fechaHoraUtc;
+  final double litros;
+  final double? precioPactadoBs;
+  final String estado;
+  final String observaciones;
+  final String? remoteId;
+  final SyncStatus syncStatus;
+  final int updatedAtMs;
+  final bool isDeleted;
+  final DateTime fechaCreacion;
+  final DateTime fechaActualizacion;
+  const EntregaDeclaradaRow(
+      {required this.id,
+      required this.productorId,
+      this.compradorNombre,
+      this.origenOrdenoId,
+      required this.fechaHoraUtc,
+      required this.litros,
+      this.precioPactadoBs,
+      required this.estado,
+      required this.observaciones,
+      this.remoteId,
+      required this.syncStatus,
+      required this.updatedAtMs,
+      required this.isDeleted,
+      required this.fechaCreacion,
+      required this.fechaActualizacion});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['productor_id'] = Variable<String>(productorId);
+    if (!nullToAbsent || compradorNombre != null) {
+      map['comprador_nombre'] = Variable<String>(compradorNombre);
+    }
+    if (!nullToAbsent || origenOrdenoId != null) {
+      map['origen_ordeno_id'] = Variable<String>(origenOrdenoId);
+    }
+    map['fecha_hora_utc'] = Variable<DateTime>(fechaHoraUtc);
+    map['litros'] = Variable<double>(litros);
+    if (!nullToAbsent || precioPactadoBs != null) {
+      map['precio_pactado_bs'] = Variable<double>(precioPactadoBs);
+    }
+    map['estado'] = Variable<String>(estado);
+    map['observaciones'] = Variable<String>(observaciones);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
+    {
+      map['sync_status'] = Variable<int>(
+          $EntregasDeclaradasTable.$convertersyncStatus.toSql(syncStatus));
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    map['fecha_creacion'] = Variable<DateTime>(fechaCreacion);
+    map['fecha_actualizacion'] = Variable<DateTime>(fechaActualizacion);
+    return map;
+  }
+
+  EntregasDeclaradasCompanion toCompanion(bool nullToAbsent) {
+    return EntregasDeclaradasCompanion(
+      id: Value(id),
+      productorId: Value(productorId),
+      compradorNombre: compradorNombre == null && nullToAbsent
+          ? const Value.absent()
+          : Value(compradorNombre),
+      origenOrdenoId: origenOrdenoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origenOrdenoId),
+      fechaHoraUtc: Value(fechaHoraUtc),
+      litros: Value(litros),
+      precioPactadoBs: precioPactadoBs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(precioPactadoBs),
+      estado: Value(estado),
+      observaciones: Value(observaciones),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
+      syncStatus: Value(syncStatus),
+      updatedAtMs: Value(updatedAtMs),
+      isDeleted: Value(isDeleted),
+      fechaCreacion: Value(fechaCreacion),
+      fechaActualizacion: Value(fechaActualizacion),
+    );
+  }
+
+  factory EntregaDeclaradaRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EntregaDeclaradaRow(
+      id: serializer.fromJson<String>(json['id']),
+      productorId: serializer.fromJson<String>(json['productorId']),
+      compradorNombre: serializer.fromJson<String?>(json['compradorNombre']),
+      origenOrdenoId: serializer.fromJson<String?>(json['origenOrdenoId']),
+      fechaHoraUtc: serializer.fromJson<DateTime>(json['fechaHoraUtc']),
+      litros: serializer.fromJson<double>(json['litros']),
+      precioPactadoBs: serializer.fromJson<double?>(json['precioPactadoBs']),
+      estado: serializer.fromJson<String>(json['estado']),
+      observaciones: serializer.fromJson<String>(json['observaciones']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
+      syncStatus: $EntregasDeclaradasTable.$convertersyncStatus
+          .fromJson(serializer.fromJson<int>(json['syncStatus'])),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      fechaCreacion: serializer.fromJson<DateTime>(json['fechaCreacion']),
+      fechaActualizacion:
+          serializer.fromJson<DateTime>(json['fechaActualizacion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'productorId': serializer.toJson<String>(productorId),
+      'compradorNombre': serializer.toJson<String?>(compradorNombre),
+      'origenOrdenoId': serializer.toJson<String?>(origenOrdenoId),
+      'fechaHoraUtc': serializer.toJson<DateTime>(fechaHoraUtc),
+      'litros': serializer.toJson<double>(litros),
+      'precioPactadoBs': serializer.toJson<double?>(precioPactadoBs),
+      'estado': serializer.toJson<String>(estado),
+      'observaciones': serializer.toJson<String>(observaciones),
+      'remoteId': serializer.toJson<String?>(remoteId),
+      'syncStatus': serializer.toJson<int>(
+          $EntregasDeclaradasTable.$convertersyncStatus.toJson(syncStatus)),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'fechaCreacion': serializer.toJson<DateTime>(fechaCreacion),
+      'fechaActualizacion': serializer.toJson<DateTime>(fechaActualizacion),
+    };
+  }
+
+  EntregaDeclaradaRow copyWith(
+          {String? id,
+          String? productorId,
+          Value<String?> compradorNombre = const Value.absent(),
+          Value<String?> origenOrdenoId = const Value.absent(),
+          DateTime? fechaHoraUtc,
+          double? litros,
+          Value<double?> precioPactadoBs = const Value.absent(),
+          String? estado,
+          String? observaciones,
+          Value<String?> remoteId = const Value.absent(),
+          SyncStatus? syncStatus,
+          int? updatedAtMs,
+          bool? isDeleted,
+          DateTime? fechaCreacion,
+          DateTime? fechaActualizacion}) =>
+      EntregaDeclaradaRow(
+        id: id ?? this.id,
+        productorId: productorId ?? this.productorId,
+        compradorNombre: compradorNombre.present
+            ? compradorNombre.value
+            : this.compradorNombre,
+        origenOrdenoId:
+            origenOrdenoId.present ? origenOrdenoId.value : this.origenOrdenoId,
+        fechaHoraUtc: fechaHoraUtc ?? this.fechaHoraUtc,
+        litros: litros ?? this.litros,
+        precioPactadoBs: precioPactadoBs.present
+            ? precioPactadoBs.value
+            : this.precioPactadoBs,
+        estado: estado ?? this.estado,
+        observaciones: observaciones ?? this.observaciones,
+        remoteId: remoteId.present ? remoteId.value : this.remoteId,
+        syncStatus: syncStatus ?? this.syncStatus,
+        updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+        isDeleted: isDeleted ?? this.isDeleted,
+        fechaCreacion: fechaCreacion ?? this.fechaCreacion,
+        fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
+      );
+  EntregaDeclaradaRow copyWithCompanion(EntregasDeclaradasCompanion data) {
+    return EntregaDeclaradaRow(
+      id: data.id.present ? data.id.value : this.id,
+      productorId:
+          data.productorId.present ? data.productorId.value : this.productorId,
+      compradorNombre: data.compradorNombre.present
+          ? data.compradorNombre.value
+          : this.compradorNombre,
+      origenOrdenoId: data.origenOrdenoId.present
+          ? data.origenOrdenoId.value
+          : this.origenOrdenoId,
+      fechaHoraUtc: data.fechaHoraUtc.present
+          ? data.fechaHoraUtc.value
+          : this.fechaHoraUtc,
+      litros: data.litros.present ? data.litros.value : this.litros,
+      precioPactadoBs: data.precioPactadoBs.present
+          ? data.precioPactadoBs.value
+          : this.precioPactadoBs,
+      estado: data.estado.present ? data.estado.value : this.estado,
+      observaciones: data.observaciones.present
+          ? data.observaciones.value
+          : this.observaciones,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      syncStatus:
+          data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+      updatedAtMs:
+          data.updatedAtMs.present ? data.updatedAtMs.value : this.updatedAtMs,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      fechaCreacion: data.fechaCreacion.present
+          ? data.fechaCreacion.value
+          : this.fechaCreacion,
+      fechaActualizacion: data.fechaActualizacion.present
+          ? data.fechaActualizacion.value
+          : this.fechaActualizacion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntregaDeclaradaRow(')
+          ..write('id: $id, ')
+          ..write('productorId: $productorId, ')
+          ..write('compradorNombre: $compradorNombre, ')
+          ..write('origenOrdenoId: $origenOrdenoId, ')
+          ..write('fechaHoraUtc: $fechaHoraUtc, ')
+          ..write('litros: $litros, ')
+          ..write('precioPactadoBs: $precioPactadoBs, ')
+          ..write('estado: $estado, ')
+          ..write('observaciones: $observaciones, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('fechaCreacion: $fechaCreacion, ')
+          ..write('fechaActualizacion: $fechaActualizacion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      productorId,
+      compradorNombre,
+      origenOrdenoId,
+      fechaHoraUtc,
+      litros,
+      precioPactadoBs,
+      estado,
+      observaciones,
+      remoteId,
+      syncStatus,
+      updatedAtMs,
+      isDeleted,
+      fechaCreacion,
+      fechaActualizacion);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EntregaDeclaradaRow &&
+          other.id == this.id &&
+          other.productorId == this.productorId &&
+          other.compradorNombre == this.compradorNombre &&
+          other.origenOrdenoId == this.origenOrdenoId &&
+          other.fechaHoraUtc == this.fechaHoraUtc &&
+          other.litros == this.litros &&
+          other.precioPactadoBs == this.precioPactadoBs &&
+          other.estado == this.estado &&
+          other.observaciones == this.observaciones &&
+          other.remoteId == this.remoteId &&
+          other.syncStatus == this.syncStatus &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.isDeleted == this.isDeleted &&
+          other.fechaCreacion == this.fechaCreacion &&
+          other.fechaActualizacion == this.fechaActualizacion);
+}
+
+class EntregasDeclaradasCompanion extends UpdateCompanion<EntregaDeclaradaRow> {
+  final Value<String> id;
+  final Value<String> productorId;
+  final Value<String?> compradorNombre;
+  final Value<String?> origenOrdenoId;
+  final Value<DateTime> fechaHoraUtc;
+  final Value<double> litros;
+  final Value<double?> precioPactadoBs;
+  final Value<String> estado;
+  final Value<String> observaciones;
+  final Value<String?> remoteId;
+  final Value<SyncStatus> syncStatus;
+  final Value<int> updatedAtMs;
+  final Value<bool> isDeleted;
+  final Value<DateTime> fechaCreacion;
+  final Value<DateTime> fechaActualizacion;
+  final Value<int> rowid;
+  const EntregasDeclaradasCompanion({
+    this.id = const Value.absent(),
+    this.productorId = const Value.absent(),
+    this.compradorNombre = const Value.absent(),
+    this.origenOrdenoId = const Value.absent(),
+    this.fechaHoraUtc = const Value.absent(),
+    this.litros = const Value.absent(),
+    this.precioPactadoBs = const Value.absent(),
+    this.estado = const Value.absent(),
+    this.observaciones = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.fechaCreacion = const Value.absent(),
+    this.fechaActualizacion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EntregasDeclaradasCompanion.insert({
+    required String id,
+    required String productorId,
+    this.compradorNombre = const Value.absent(),
+    this.origenOrdenoId = const Value.absent(),
+    required DateTime fechaHoraUtc,
+    required double litros,
+    this.precioPactadoBs = const Value.absent(),
+    this.estado = const Value.absent(),
+    this.observaciones = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.fechaCreacion = const Value.absent(),
+    this.fechaActualizacion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        productorId = Value(productorId),
+        fechaHoraUtc = Value(fechaHoraUtc),
+        litros = Value(litros);
+  static Insertable<EntregaDeclaradaRow> custom({
+    Expression<String>? id,
+    Expression<String>? productorId,
+    Expression<String>? compradorNombre,
+    Expression<String>? origenOrdenoId,
+    Expression<DateTime>? fechaHoraUtc,
+    Expression<double>? litros,
+    Expression<double>? precioPactadoBs,
+    Expression<String>? estado,
+    Expression<String>? observaciones,
+    Expression<String>? remoteId,
+    Expression<int>? syncStatus,
+    Expression<int>? updatedAtMs,
+    Expression<bool>? isDeleted,
+    Expression<DateTime>? fechaCreacion,
+    Expression<DateTime>? fechaActualizacion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productorId != null) 'productor_id': productorId,
+      if (compradorNombre != null) 'comprador_nombre': compradorNombre,
+      if (origenOrdenoId != null) 'origen_ordeno_id': origenOrdenoId,
+      if (fechaHoraUtc != null) 'fecha_hora_utc': fechaHoraUtc,
+      if (litros != null) 'litros': litros,
+      if (precioPactadoBs != null) 'precio_pactado_bs': precioPactadoBs,
+      if (estado != null) 'estado': estado,
+      if (observaciones != null) 'observaciones': observaciones,
+      if (remoteId != null) 'remote_id': remoteId,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (fechaCreacion != null) 'fecha_creacion': fechaCreacion,
+      if (fechaActualizacion != null) 'fecha_actualizacion': fechaActualizacion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EntregasDeclaradasCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? productorId,
+      Value<String?>? compradorNombre,
+      Value<String?>? origenOrdenoId,
+      Value<DateTime>? fechaHoraUtc,
+      Value<double>? litros,
+      Value<double?>? precioPactadoBs,
+      Value<String>? estado,
+      Value<String>? observaciones,
+      Value<String?>? remoteId,
+      Value<SyncStatus>? syncStatus,
+      Value<int>? updatedAtMs,
+      Value<bool>? isDeleted,
+      Value<DateTime>? fechaCreacion,
+      Value<DateTime>? fechaActualizacion,
+      Value<int>? rowid}) {
+    return EntregasDeclaradasCompanion(
+      id: id ?? this.id,
+      productorId: productorId ?? this.productorId,
+      compradorNombre: compradorNombre ?? this.compradorNombre,
+      origenOrdenoId: origenOrdenoId ?? this.origenOrdenoId,
+      fechaHoraUtc: fechaHoraUtc ?? this.fechaHoraUtc,
+      litros: litros ?? this.litros,
+      precioPactadoBs: precioPactadoBs ?? this.precioPactadoBs,
+      estado: estado ?? this.estado,
+      observaciones: observaciones ?? this.observaciones,
+      remoteId: remoteId ?? this.remoteId,
+      syncStatus: syncStatus ?? this.syncStatus,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      isDeleted: isDeleted ?? this.isDeleted,
+      fechaCreacion: fechaCreacion ?? this.fechaCreacion,
+      fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (productorId.present) {
+      map['productor_id'] = Variable<String>(productorId.value);
+    }
+    if (compradorNombre.present) {
+      map['comprador_nombre'] = Variable<String>(compradorNombre.value);
+    }
+    if (origenOrdenoId.present) {
+      map['origen_ordeno_id'] = Variable<String>(origenOrdenoId.value);
+    }
+    if (fechaHoraUtc.present) {
+      map['fecha_hora_utc'] = Variable<DateTime>(fechaHoraUtc.value);
+    }
+    if (litros.present) {
+      map['litros'] = Variable<double>(litros.value);
+    }
+    if (precioPactadoBs.present) {
+      map['precio_pactado_bs'] = Variable<double>(precioPactadoBs.value);
+    }
+    if (estado.present) {
+      map['estado'] = Variable<String>(estado.value);
+    }
+    if (observaciones.present) {
+      map['observaciones'] = Variable<String>(observaciones.value);
+    }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>($EntregasDeclaradasTable
+          .$convertersyncStatus
+          .toSql(syncStatus.value));
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (fechaCreacion.present) {
+      map['fecha_creacion'] = Variable<DateTime>(fechaCreacion.value);
+    }
+    if (fechaActualizacion.present) {
+      map['fecha_actualizacion'] = Variable<DateTime>(fechaActualizacion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntregasDeclaradasCompanion(')
+          ..write('id: $id, ')
+          ..write('productorId: $productorId, ')
+          ..write('compradorNombre: $compradorNombre, ')
+          ..write('origenOrdenoId: $origenOrdenoId, ')
+          ..write('fechaHoraUtc: $fechaHoraUtc, ')
+          ..write('litros: $litros, ')
+          ..write('precioPactadoBs: $precioPactadoBs, ')
+          ..write('estado: $estado, ')
+          ..write('observaciones: $observaciones, ')
           ..write('remoteId: $remoteId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('updatedAtMs: $updatedAtMs, ')
@@ -5785,6 +6590,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $JornadasTable jornadas = $JornadasTable(this);
   late final $ProductoresTable productores = $ProductoresTable(this);
   late final $EntregasLecheTable entregasLeche = $EntregasLecheTable(this);
+  late final $EntregasDeclaradasTable entregasDeclaradas =
+      $EntregasDeclaradasTable(this);
   late final $ControlesCalidadTable controlesCalidad =
       $ControlesCalidadTable(this);
   late final $DetallesRecepcionPlantaTable detallesRecepcionPlanta =
@@ -5804,6 +6611,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         jornadas,
         productores,
         entregasLeche,
+        entregasDeclaradas,
         controlesCalidad,
         detallesRecepcionPlanta,
         tarjetasVerificacionCalidad,
@@ -7871,6 +8679,23 @@ final class $$ProductoresTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$EntregasDeclaradasTable,
+      List<EntregaDeclaradaRow>> _entregasDeclaradasRefsTable(
+          _$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(db.entregasDeclaradas,
+          aliasName: 'productores__id__entregas_declaradas__productor_id');
+
+  $$EntregasDeclaradasTableProcessedTableManager get entregasDeclaradasRefs {
+    final manager = $$EntregasDeclaradasTableTableManager(
+            $_db, $_db.entregasDeclaradas)
+        .filter((f) => f.productorId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_entregasDeclaradasRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$ProductoresTableFilterComposer
@@ -7960,6 +8785,27 @@ class $$ProductoresTableFilterComposer
             $$EntregasLecheTableFilterComposer(
               $db: $db,
               $table: $db.entregasLeche,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> entregasDeclaradasRefs(
+      Expression<bool> Function($$EntregasDeclaradasTableFilterComposer f) f) {
+    final $$EntregasDeclaradasTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.entregasDeclaradas,
+        getReferencedColumn: (t) => t.productorId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$EntregasDeclaradasTableFilterComposer(
+              $db: $db,
+              $table: $db.entregasDeclaradas,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -8132,6 +8978,28 @@ class $$ProductoresTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> entregasDeclaradasRefs<T extends Object>(
+      Expression<T> Function($$EntregasDeclaradasTableAnnotationComposer a) f) {
+    final $$EntregasDeclaradasTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.entregasDeclaradas,
+            getReferencedColumn: (t) => t.productorId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$EntregasDeclaradasTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.entregasDeclaradas,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
 }
 
 class $$ProductoresTableTableManager extends RootTableManager<
@@ -8145,7 +9013,10 @@ class $$ProductoresTableTableManager extends RootTableManager<
     $$ProductoresTableUpdateCompanionBuilder,
     (ProductorRow, $$ProductoresTableReferences),
     ProductorRow,
-    PrefetchHooks Function({bool rutaAcopioId, bool entregasLecheRefs})> {
+    PrefetchHooks Function(
+        {bool rutaAcopioId,
+        bool entregasLecheRefs,
+        bool entregasDeclaradasRefs})> {
   $$ProductoresTableTableManager(_$AppDatabase db, $ProductoresTable table)
       : super(TableManagerState(
           db: db,
@@ -8231,11 +9102,14 @@ class $$ProductoresTableTableManager extends RootTableManager<
                   ))
               .toList(),
           prefetchHooksCallback: (
-              {rutaAcopioId = false, entregasLecheRefs = false}) {
+              {rutaAcopioId = false,
+              entregasLecheRefs = false,
+              entregasDeclaradasRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
-                if (entregasLecheRefs) db.entregasLeche
+                if (entregasLecheRefs) db.entregasLeche,
+                if (entregasDeclaradasRefs) db.entregasDeclaradas
               ],
               addJoins: <
                   T extends TableManagerState<
@@ -8279,6 +9153,21 @@ class $$ProductoresTableTableManager extends RootTableManager<
                                 .entregasLecheRefs,
                         currentColumn: 'id',
                         referencedColumn: 'productor_id',
+                        typedResults: items),
+                  if (entregasDeclaradasRefs)
+                    await $_getPrefetchedDataByColumns<
+                            ProductorRow,
+                            $ProductoresTable,
+                            EntregaDeclaradaRow,
+                            $EntregasDeclaradasTable>(
+                        currentTable: table,
+                        referencedTable: $$ProductoresTableReferences
+                            ._entregasDeclaradasRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$ProductoresTableReferences(db, table, p0)
+                                .entregasDeclaradasRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'productor_id',
                         typedResults: items)
                 ];
               },
@@ -8298,7 +9187,10 @@ typedef $$ProductoresTableProcessedTableManager = ProcessedTableManager<
     $$ProductoresTableUpdateCompanionBuilder,
     (ProductorRow, $$ProductoresTableReferences),
     ProductorRow,
-    PrefetchHooks Function({bool rutaAcopioId, bool entregasLecheRefs})>;
+    PrefetchHooks Function(
+        {bool rutaAcopioId,
+        bool entregasLecheRefs,
+        bool entregasDeclaradasRefs})>;
 typedef $$EntregasLecheTableCreateCompanionBuilder = EntregasLecheCompanion
     Function({
   required String id,
@@ -8306,6 +9198,7 @@ typedef $$EntregasLecheTableCreateCompanionBuilder = EntregasLecheCompanion
   required String productorId,
   required String recolectorId,
   required String codigoLoteTrazabilidad,
+  Value<String?> origenOrdenoId,
   required DateTime fechaHoraEntrega,
   required double cantidadLitros,
   required String tipoEnvase,
@@ -8327,6 +9220,7 @@ typedef $$EntregasLecheTableUpdateCompanionBuilder = EntregasLecheCompanion
   Value<String> productorId,
   Value<String> recolectorId,
   Value<String> codigoLoteTrazabilidad,
+  Value<String?> origenOrdenoId,
   Value<DateTime> fechaHoraEntrega,
   Value<double> cantidadLitros,
   Value<String> tipoEnvase,
@@ -8442,6 +9336,10 @@ class $$EntregasLecheTableFilterComposer
 
   ColumnFilters<String> get codigoLoteTrazabilidad => $composableBuilder(
       column: $table.codigoLoteTrazabilidad,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get origenOrdenoId => $composableBuilder(
+      column: $table.origenOrdenoId,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get fechaHoraEntrega => $composableBuilder(
@@ -8607,6 +9505,10 @@ class $$EntregasLecheTableOrderingComposer
       column: $table.codigoLoteTrazabilidad,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get origenOrdenoId => $composableBuilder(
+      column: $table.origenOrdenoId,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get fechaHoraEntrega => $composableBuilder(
       column: $table.fechaHoraEntrega,
       builder: (column) => ColumnOrderings(column));
@@ -8724,6 +9626,9 @@ class $$EntregasLecheTableAnnotationComposer
 
   GeneratedColumn<String> get codigoLoteTrazabilidad => $composableBuilder(
       column: $table.codigoLoteTrazabilidad, builder: (column) => column);
+
+  GeneratedColumn<String> get origenOrdenoId => $composableBuilder(
+      column: $table.origenOrdenoId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get fechaHoraEntrega => $composableBuilder(
       column: $table.fechaHoraEntrega, builder: (column) => column);
@@ -8900,6 +9805,7 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             Value<String> productorId = const Value.absent(),
             Value<String> recolectorId = const Value.absent(),
             Value<String> codigoLoteTrazabilidad = const Value.absent(),
+            Value<String?> origenOrdenoId = const Value.absent(),
             Value<DateTime> fechaHoraEntrega = const Value.absent(),
             Value<double> cantidadLitros = const Value.absent(),
             Value<String> tipoEnvase = const Value.absent(),
@@ -8920,6 +9826,7 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             productorId: productorId,
             recolectorId: recolectorId,
             codigoLoteTrazabilidad: codigoLoteTrazabilidad,
+            origenOrdenoId: origenOrdenoId,
             fechaHoraEntrega: fechaHoraEntrega,
             cantidadLitros: cantidadLitros,
             tipoEnvase: tipoEnvase,
@@ -8940,6 +9847,7 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             required String productorId,
             required String recolectorId,
             required String codigoLoteTrazabilidad,
+            Value<String?> origenOrdenoId = const Value.absent(),
             required DateTime fechaHoraEntrega,
             required double cantidadLitros,
             required String tipoEnvase,
@@ -8960,6 +9868,7 @@ class $$EntregasLecheTableTableManager extends RootTableManager<
             productorId: productorId,
             recolectorId: recolectorId,
             codigoLoteTrazabilidad: codigoLoteTrazabilidad,
+            origenOrdenoId: origenOrdenoId,
             fechaHoraEntrega: fechaHoraEntrega,
             cantidadLitros: cantidadLitros,
             tipoEnvase: tipoEnvase,
@@ -9095,6 +10004,449 @@ typedef $$EntregasLecheTableProcessedTableManager = ProcessedTableManager<
         bool recolectorId,
         bool controlesCalidadRefs,
         bool detallesRecepcionPlantaRefs})>;
+typedef $$EntregasDeclaradasTableCreateCompanionBuilder
+    = EntregasDeclaradasCompanion Function({
+  required String id,
+  required String productorId,
+  Value<String?> compradorNombre,
+  Value<String?> origenOrdenoId,
+  required DateTime fechaHoraUtc,
+  required double litros,
+  Value<double?> precioPactadoBs,
+  Value<String> estado,
+  Value<String> observaciones,
+  Value<String?> remoteId,
+  Value<SyncStatus> syncStatus,
+  Value<int> updatedAtMs,
+  Value<bool> isDeleted,
+  Value<DateTime> fechaCreacion,
+  Value<DateTime> fechaActualizacion,
+  Value<int> rowid,
+});
+typedef $$EntregasDeclaradasTableUpdateCompanionBuilder
+    = EntregasDeclaradasCompanion Function({
+  Value<String> id,
+  Value<String> productorId,
+  Value<String?> compradorNombre,
+  Value<String?> origenOrdenoId,
+  Value<DateTime> fechaHoraUtc,
+  Value<double> litros,
+  Value<double?> precioPactadoBs,
+  Value<String> estado,
+  Value<String> observaciones,
+  Value<String?> remoteId,
+  Value<SyncStatus> syncStatus,
+  Value<int> updatedAtMs,
+  Value<bool> isDeleted,
+  Value<DateTime> fechaCreacion,
+  Value<DateTime> fechaActualizacion,
+  Value<int> rowid,
+});
+
+final class $$EntregasDeclaradasTableReferences extends BaseReferences<
+    _$AppDatabase, $EntregasDeclaradasTable, EntregaDeclaradaRow> {
+  $$EntregasDeclaradasTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProductoresTable _productorIdTable(_$AppDatabase db) => db.productores
+      .createAlias('entregas_declaradas__productor_id__productores__id');
+
+  $$ProductoresTableProcessedTableManager get productorId {
+    final $_column = $_itemColumn<String>('productor_id')!;
+
+    final manager = $$ProductoresTableTableManager($_db, $_db.productores)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productorIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$EntregasDeclaradasTableFilterComposer
+    extends Composer<_$AppDatabase, $EntregasDeclaradasTable> {
+  $$EntregasDeclaradasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get compradorNombre => $composableBuilder(
+      column: $table.compradorNombre,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get origenOrdenoId => $composableBuilder(
+      column: $table.origenOrdenoId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get fechaHoraUtc => $composableBuilder(
+      column: $table.fechaHoraUtc, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get litros => $composableBuilder(
+      column: $table.litros, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get precioPactadoBs => $composableBuilder(
+      column: $table.precioPactadoBs,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get estado => $composableBuilder(
+      column: $table.estado, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get observaciones => $composableBuilder(
+      column: $table.observaciones, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+      column: $table.remoteId, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+          column: $table.syncStatus,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get fechaCreacion => $composableBuilder(
+      column: $table.fechaCreacion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get fechaActualizacion => $composableBuilder(
+      column: $table.fechaActualizacion,
+      builder: (column) => ColumnFilters(column));
+
+  $$ProductoresTableFilterComposer get productorId {
+    final $$ProductoresTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productorId,
+        referencedTable: $db.productores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductoresTableFilterComposer(
+              $db: $db,
+              $table: $db.productores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$EntregasDeclaradasTableOrderingComposer
+    extends Composer<_$AppDatabase, $EntregasDeclaradasTable> {
+  $$EntregasDeclaradasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get compradorNombre => $composableBuilder(
+      column: $table.compradorNombre,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get origenOrdenoId => $composableBuilder(
+      column: $table.origenOrdenoId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get fechaHoraUtc => $composableBuilder(
+      column: $table.fechaHoraUtc,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get litros => $composableBuilder(
+      column: $table.litros, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get precioPactadoBs => $composableBuilder(
+      column: $table.precioPactadoBs,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get estado => $composableBuilder(
+      column: $table.estado, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get observaciones => $composableBuilder(
+      column: $table.observaciones,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+      column: $table.remoteId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+      column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get fechaCreacion => $composableBuilder(
+      column: $table.fechaCreacion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get fechaActualizacion => $composableBuilder(
+      column: $table.fechaActualizacion,
+      builder: (column) => ColumnOrderings(column));
+
+  $$ProductoresTableOrderingComposer get productorId {
+    final $$ProductoresTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productorId,
+        referencedTable: $db.productores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductoresTableOrderingComposer(
+              $db: $db,
+              $table: $db.productores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$EntregasDeclaradasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EntregasDeclaradasTable> {
+  $$EntregasDeclaradasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get compradorNombre => $composableBuilder(
+      column: $table.compradorNombre, builder: (column) => column);
+
+  GeneratedColumn<String> get origenOrdenoId => $composableBuilder(
+      column: $table.origenOrdenoId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fechaHoraUtc => $composableBuilder(
+      column: $table.fechaHoraUtc, builder: (column) => column);
+
+  GeneratedColumn<double> get litros =>
+      $composableBuilder(column: $table.litros, builder: (column) => column);
+
+  GeneratedColumn<double> get precioPactadoBs => $composableBuilder(
+      column: $table.precioPactadoBs, builder: (column) => column);
+
+  GeneratedColumn<String> get estado =>
+      $composableBuilder(column: $table.estado, builder: (column) => column);
+
+  GeneratedColumn<String> get observaciones => $composableBuilder(
+      column: $table.observaciones, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+          column: $table.syncStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+      column: $table.updatedAtMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fechaCreacion => $composableBuilder(
+      column: $table.fechaCreacion, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fechaActualizacion => $composableBuilder(
+      column: $table.fechaActualizacion, builder: (column) => column);
+
+  $$ProductoresTableAnnotationComposer get productorId {
+    final $$ProductoresTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productorId,
+        referencedTable: $db.productores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductoresTableAnnotationComposer(
+              $db: $db,
+              $table: $db.productores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$EntregasDeclaradasTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $EntregasDeclaradasTable,
+    EntregaDeclaradaRow,
+    $$EntregasDeclaradasTableFilterComposer,
+    $$EntregasDeclaradasTableOrderingComposer,
+    $$EntregasDeclaradasTableAnnotationComposer,
+    $$EntregasDeclaradasTableCreateCompanionBuilder,
+    $$EntregasDeclaradasTableUpdateCompanionBuilder,
+    (EntregaDeclaradaRow, $$EntregasDeclaradasTableReferences),
+    EntregaDeclaradaRow,
+    PrefetchHooks Function({bool productorId})> {
+  $$EntregasDeclaradasTableTableManager(
+      _$AppDatabase db, $EntregasDeclaradasTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EntregasDeclaradasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EntregasDeclaradasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EntregasDeclaradasTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> productorId = const Value.absent(),
+            Value<String?> compradorNombre = const Value.absent(),
+            Value<String?> origenOrdenoId = const Value.absent(),
+            Value<DateTime> fechaHoraUtc = const Value.absent(),
+            Value<double> litros = const Value.absent(),
+            Value<double?> precioPactadoBs = const Value.absent(),
+            Value<String> estado = const Value.absent(),
+            Value<String> observaciones = const Value.absent(),
+            Value<String?> remoteId = const Value.absent(),
+            Value<SyncStatus> syncStatus = const Value.absent(),
+            Value<int> updatedAtMs = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<DateTime> fechaCreacion = const Value.absent(),
+            Value<DateTime> fechaActualizacion = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              EntregasDeclaradasCompanion(
+            id: id,
+            productorId: productorId,
+            compradorNombre: compradorNombre,
+            origenOrdenoId: origenOrdenoId,
+            fechaHoraUtc: fechaHoraUtc,
+            litros: litros,
+            precioPactadoBs: precioPactadoBs,
+            estado: estado,
+            observaciones: observaciones,
+            remoteId: remoteId,
+            syncStatus: syncStatus,
+            updatedAtMs: updatedAtMs,
+            isDeleted: isDeleted,
+            fechaCreacion: fechaCreacion,
+            fechaActualizacion: fechaActualizacion,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String productorId,
+            Value<String?> compradorNombre = const Value.absent(),
+            Value<String?> origenOrdenoId = const Value.absent(),
+            required DateTime fechaHoraUtc,
+            required double litros,
+            Value<double?> precioPactadoBs = const Value.absent(),
+            Value<String> estado = const Value.absent(),
+            Value<String> observaciones = const Value.absent(),
+            Value<String?> remoteId = const Value.absent(),
+            Value<SyncStatus> syncStatus = const Value.absent(),
+            Value<int> updatedAtMs = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<DateTime> fechaCreacion = const Value.absent(),
+            Value<DateTime> fechaActualizacion = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              EntregasDeclaradasCompanion.insert(
+            id: id,
+            productorId: productorId,
+            compradorNombre: compradorNombre,
+            origenOrdenoId: origenOrdenoId,
+            fechaHoraUtc: fechaHoraUtc,
+            litros: litros,
+            precioPactadoBs: precioPactadoBs,
+            estado: estado,
+            observaciones: observaciones,
+            remoteId: remoteId,
+            syncStatus: syncStatus,
+            updatedAtMs: updatedAtMs,
+            isDeleted: isDeleted,
+            fechaCreacion: fechaCreacion,
+            fechaActualizacion: fechaActualizacion,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$EntregasDeclaradasTable, EntregaDeclaradaRow>(
+                        table),
+                    $$EntregasDeclaradasTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({productorId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (productorId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.productorId,
+                    referencedTable: $$EntregasDeclaradasTableReferences
+                        ._productorIdTable(db),
+                    referencedColumn: $$EntregasDeclaradasTableReferences
+                        ._productorIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$EntregasDeclaradasTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $EntregasDeclaradasTable,
+    EntregaDeclaradaRow,
+    $$EntregasDeclaradasTableFilterComposer,
+    $$EntregasDeclaradasTableOrderingComposer,
+    $$EntregasDeclaradasTableAnnotationComposer,
+    $$EntregasDeclaradasTableCreateCompanionBuilder,
+    $$EntregasDeclaradasTableUpdateCompanionBuilder,
+    (EntregaDeclaradaRow, $$EntregasDeclaradasTableReferences),
+    EntregaDeclaradaRow,
+    PrefetchHooks Function({bool productorId})>;
 typedef $$ControlesCalidadTableCreateCompanionBuilder
     = ControlesCalidadCompanion Function({
   required String id,
@@ -10647,6 +11999,8 @@ class $AppDatabaseManager {
       $$ProductoresTableTableManager(_db, _db.productores);
   $$EntregasLecheTableTableManager get entregasLeche =>
       $$EntregasLecheTableTableManager(_db, _db.entregasLeche);
+  $$EntregasDeclaradasTableTableManager get entregasDeclaradas =>
+      $$EntregasDeclaradasTableTableManager(_db, _db.entregasDeclaradas);
   $$ControlesCalidadTableTableManager get controlesCalidad =>
       $$ControlesCalidadTableTableManager(_db, _db.controlesCalidad);
   $$DetallesRecepcionPlantaTableTableManager get detallesRecepcionPlanta =>

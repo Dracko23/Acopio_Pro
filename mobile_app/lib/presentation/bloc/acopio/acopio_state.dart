@@ -62,9 +62,15 @@ class AcopioState extends Equatable {
   final String? ultimoProductorCreadoId;
 
   JornadaModel? get jornadaActiva {
-    if (jornadas.isEmpty) return null;
-    final abierta = jornadas.where((j) => j.estadoJornada == 'ABIERTA');
-    return abierta.isNotEmpty ? abierta.first : jornadas.first;
+    final now = DateTime.now();
+    final candidatas = jornadas.where((j) {
+      final fecha = j.fechaJornada.toLocal();
+      return j.estadoJornada == 'ABIERTA' &&
+          fecha.year == now.year &&
+          fecha.month == now.month &&
+          fecha.day == now.day;
+    }).toList();
+    return candidatas.length == 1 ? candidatas.single : null;
   }
 
   List<ProductorModel> get productoresFiltrados {
@@ -119,12 +125,12 @@ class AcopioState extends Equatable {
 
   double get totalLitrosAceptados => entregas.fold(
         0.0,
-        (sum, e) => sum + (e.esRechazada ? 0.0 : e.cantidadLitros),
+        (sum, e) => sum + e.litrosAceptados,
       );
 
   double get totalLitrosRechazados => entregas.fold(
         0.0,
-        (sum, e) => sum + (e.esRechazada ? e.cantidadLitros : 0.0),
+        (sum, e) => sum + e.rechazoTotal,
       );
 
   int get totalEntregas => entregas.length;
@@ -161,7 +167,7 @@ class AcopioState extends Equatable {
         (sum, e) =>
             sum +
             (e.destinoSugerido == DestinoLecheTarija.plantaIndustrial
-                ? e.cantidadLitros
+                ? e.litrosAceptados
                 : 0.0),
       );
 
@@ -170,7 +176,7 @@ class AcopioState extends Equatable {
         (sum, e) =>
             sum +
             (e.destinoSugerido == DestinoLecheTarija.queseriaArtesanal
-                ? e.cantidadLitros
+                ? e.litrosAceptados
                 : 0.0),
       );
 
@@ -187,7 +193,7 @@ class AcopioState extends Equatable {
 
   double litrosUtilesDeProductor(String productorId) => entregas
       .where((e) => e.productorId == productorId && !e.esRechazada)
-      .fold(0.0, (sum, e) => sum + e.cantidadLitros);
+      .fold(0.0, (sum, e) => sum + e.litrosAceptados);
 
   double saldoPorCobrarProductorBs(String productorId) => entregas
       .where((e) => e.productorId == productorId && !e.esRechazada)

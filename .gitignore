@@ -48,3 +48,10 @@ backend_net/**/bin/
 backend_net/**/obj/
 *.user
 *.suo
+
+# Firma privada de Android
+android/key.properties
+**/android/key.properties
+*.jks
+*.keystore
+*.p12
