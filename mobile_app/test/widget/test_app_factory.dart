@@ -16,7 +16,7 @@ LactoRutaApp testLactoRutaApp(AppDatabase database) => LactoRutaApp(
       database: database,
       climaService: ClimaService(
           client: MockClient((_) async => http.Response(
-                '{"current":{"temperature_2m":23,"relative_humidity_2m":55,"precipitation":0,"wind_speed_10m":8,"time":"2026-12-16T09:00"},"daily":{"temperature_2m_max":[27],"temperature_2m_min":[12],"precipitation_probability_max":[10]}}',
+                '{"hourly":{"time":["2026-12-16T10:00","2026-12-16T11:00"],"temperature_2m":[24,25],"precipitation_probability":[10,20],"precipitation":[0,0],"soil_temperature_0cm":[18,19],"soil_moisture_0_to_1cm":[0.2,0.2]},"current":{"wind_gusts_10m":12,"temperature_2m":23,"relative_humidity_2m":55,"precipitation":0,"wind_speed_10m":8,"time":"2026-12-16T09:00"},"daily":{"time":["2026-12-16"],"sunrise":["2026-12-16T05:34"],"sunset":["2026-12-16T19:00"],"precipitation_sum":[0],"temperature_2m_max":[27],"temperature_2m_min":[12],"precipitation_probability_max":[10]}}',
                 200,
                 headers: {'content-type': 'application/json'},
               ))),

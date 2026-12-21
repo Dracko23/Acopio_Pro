@@ -1,3 +1,5 @@
+import 'package:lactoruta_tarija/data/repositories/acopio_repository_impl.dart';
+import 'package:lactoruta_tarija/domain/models/estado_operativo.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lactoruta_tarija/data/local/app_database.dart';
@@ -11,7 +13,8 @@ import 'package:lactoruta_tarija/domain/usecases/domain_validation_exception.dar
 import 'package:lactoruta_tarija/domain/usecases/ganaderia/gestion_ganadera_usecases.dart';
 
 void main() {
-  group('Perfil 1 (Productor): Ordeño, Gastos, Costo Bs/L y Liquidaciones Auditables',
+  group(
+      'Perfil 1 (Productor): Ordeño, Gastos, Costo Bs/L y Liquidaciones Auditables',
       () {
     test(
         'Calcula costo real Bs/L, protege tarifa histórica y exige movimiento de pago para cerrar liquidación',
@@ -62,7 +65,19 @@ void main() {
 
       // 3) Crear entrega comercial a EBA con precio pactado Bs 3.80/L
       final liq = await repo.crearLiquidacionEntrega(
-        entregaId: 'ent-test-001',
+        entregaId: await AcopioRepositoryImpl(database: db).crearEntrega(
+            jornadaId: DatabaseSeeder.jornadaHoyId,
+            productorId: prodId,
+            recolectorId: DatabaseSeeder.recCarlosId,
+            codigoLoteTrazabilidad: 'ent-test-001',
+            cantidadLitros: 100,
+            tipoEnvase: 'Acero',
+            estadoOperativo: EstadoOperativoEntrega.aceptada,
+            observaciones: '',
+            temperaturaCelsius: 4,
+            pruebaAlcoholAprobada: true,
+            densidad: 1.031,
+            fechaHoraEntrega: ahora.subtract(const Duration(days: 12))),
         productorId: prodId,
         compradorId: V3DemoSeeder.compEbaId,
         fechaEntregaUtc: ahora.subtract(const Duration(days: 12)),
@@ -141,7 +156,8 @@ void main() {
   });
 
   group('Perfil 2 (Acopiador) y Separación Modo DEMO / Modo Real', () {
-    test('Registra visitas en ruta y Modo Real retira solo datos DEMO', () async {
+    test('Registra visitas en ruta y Modo Real retira solo datos DEMO',
+        () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       await DatabaseSeeder.seedIfNeeded(db);
@@ -176,9 +192,11 @@ void main() {
     });
   });
 
-  group('Perfil 3 (Planta / Quesería): Elaboración, Mermas, Costo Unitario e Inventario',
+  group(
+      'Perfil 3 (Planta / Quesería): Elaboración, Mermas, Costo Unitario e Inventario',
       () {
-    test('Calcula costo unitario sobre cantidad vendible y descuenta inventario',
+    test(
+        'Calcula costo unitario sobre cantidad vendible y descuenta inventario',
         () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
@@ -217,15 +235,18 @@ void main() {
     });
   });
 
-  group('Perfil 4 (Aprende y comienza): 14 Guías, Glosario y Simulador Bs.', () {
-    test('Expone 14 guías con fuentes, aviso veterinario, glosario y simulador financiero',
+  group('Perfil 4 (Aprende y comienza): 14 Guías, Glosario y Simulador Bs.',
+      () {
+    test(
+        'Expone 14 guías con fuentes, aviso veterinario, glosario y simulador financiero',
         () {
       expect(SimuladorGanaderoUseCase.guiasPracticas, hasLength(14));
       expect(
         SimuladorGanaderoUseCase.avisoVeterinarioObligatorio,
         contains('veterinario'),
       );
-      expect(SimuladorGanaderoUseCase.glosario.length, greaterThanOrEqualTo(15));
+      expect(
+          SimuladorGanaderoUseCase.glosario.length, greaterThanOrEqualTo(15));
 
       final rentable = SimuladorGanaderoUseCase.simularEmprendimiento(
         numeroAnimales: 6,

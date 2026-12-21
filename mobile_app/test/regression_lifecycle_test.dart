@@ -32,6 +32,9 @@ void main() {
     await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'móvil 360x800');
+    tester.view.physicalSize = const Size(412, 915);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'móvil 412x915');
     tester.view.physicalSize = const Size(1440, 900);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'escritorio 1440x900');
@@ -41,6 +44,9 @@ void main() {
     tester.view.physicalSize = const Size(1024, 768);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'escritorio 1024x768');
+    tester.view.physicalSize = const Size(1366, 768);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'escritorio 1366x768');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -57,28 +63,30 @@ void main() {
     await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Mi Finca').last);
+    await tester.tap(find.text('Negocio').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fab_nuevo_ordeno')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('ordeno_litros_field')), '45');
     await tester.tap(find.byKey(const Key('btn_guardar_ordeno')));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Acopio').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Entregas').last);
+    await tester.tap(find.text('Recepciones').last);
     await tester.pumpAndSettle();
     expect(find.text('Importar CSV'), findsOneWidget);
 
-    await tester.tap(find.text('Quesería').last);
+    await tester.tap(find.text('Transformar').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fab_nueva_elaboracion')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('btn_guardar_elaboracion')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Más').last);
+    await tester.tap(find.text('Mi campo').last);
     await tester.pumpAndSettle();
     expect(find.text('Capacitación'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -97,7 +105,7 @@ void main() {
 
     await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mi Finca').last);
+    await tester.tap(find.text('Negocio').last);
     await tester.pumpAndSettle();
     await tester.pumpWidget(testLactoRutaApp(db));
     await tester.pumpAndSettle();
