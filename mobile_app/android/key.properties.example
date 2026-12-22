@@ -1,5 +1,5 @@
 # Copiar en privado a android/key.properties. No guardar los valores en la plantilla.
-storeFile=lactoruta-release.jks
-keyAlias=lactoruta
+storeFile=/ruta/privada/lactoruta-release.jks
+keyAlias=lactoruta_release
 storePassword=
 keyPassword=

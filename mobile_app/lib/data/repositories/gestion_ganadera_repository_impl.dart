@@ -1026,7 +1026,7 @@ class GestionGanaderaRepositoryImpl implements GestionGanaderaRepository {
     required double litros,
     required double precioPactadoBs,
     double descuentosBs = 0.0,
-    EstadoLiquidacion estadoInicial = EstadoLiquidacion.pendienteLiquidacion,
+    EstadoLiquidacion estadoInicial = EstadoLiquidacion.liquidado,
     String observaciones = '',
   }) async {
     return _db.transaction(() async {

@@ -1,3 +1,5 @@
+import '../../domain/models/salida_campo.dart';
+export '../../domain/models/salida_campo.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/models/ganaderia_models.dart';
@@ -12,16 +14,6 @@ typedef Tarea = ({
   bool hecha,
   bool aviso,
   String? cuenta
-});
-typedef Salida = ({
-  String id,
-  String producto,
-  String lote,
-  DateTime fecha,
-  int total,
-  DateTime? cobrada,
-  double cantidad,
-  String unidad
 });
 typedef Cuaderno = ({List<Tarea> tareas, List<Salida> ventas});
 typedef Medicion = ({DateTime dia, double litros});

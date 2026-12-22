@@ -14,12 +14,14 @@ class DeclararEntregaScreen extends StatefulWidget {
     required this.productorId,
     this.ordenoIdInicial,
     this.litrosIniciales,
+    this.autorizado,
     this.declaracionInicial,
   });
 
   final String productorId;
   final String? ordenoIdInicial;
   final double? litrosIniciales;
+  final bool Function()? autorizado;
   final DeclaracionEntregaModel? declaracionInicial;
 
   @override
@@ -137,6 +139,11 @@ class _DeclararEntregaScreenState extends State<DeclararEntregaScreen>
   }
 
   void _guardar(GestionGanaderaState state) {
+    if (widget.autorizado?.call() == false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reabre la finca antes de confirmar.')));
+      return;
+    }
     if (_guardando || !_formKey.currentState!.validate()) return;
     _idsAntesDeGuardar =
         state.declaracionesEntrega.map((declaracion) => declaracion.id).toSet();

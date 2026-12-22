@@ -10,8 +10,8 @@
   <a href="https://github.com/Dracko23/Acopio_Pro/actions/workflows/ci.yml">
     <img src="https://github.com/Dracko23/Acopio_Pro/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI — Flutter & .NET" />
   </a>
-  <a href="https://github.com/Dracko23/Acopio_Pro/releases/tag/v1.0.0-rc.1">
-    <img src="https://img.shields.io/badge/release-v1.0.0--rc.1-F97316?style=flat-square" alt="Release v1.0.0-rc.1" />
+  <a href="https://github.com/Dracko23/Acopio_Pro/releases/tag/v1.0.0-rc.2">
+    <img src="https://img.shields.io/badge/release-v1.0.0--rc.2-F97316?style=flat-square" alt="Release v1.0.0-rc.2" />
   </a>
   <img src="https://img.shields.io/badge/Flutter-3.50.1-102A43?style=flat-square" alt="Flutter 3.50.1" />
   <img src="https://img.shields.io/badge/Dart-3.14.0-147D64?style=flat-square" alt="Dart 3.14.0" />
@@ -318,8 +318,8 @@ Facultad de Ingeniería · Ingeniería de Sistemas · Aplicaciones Móviles I (`
 
 | Nivel | Estado | Detalle |
 |---|---|---|
-| **Preparación académica** | **Listo** | Documentación, matrices, diagramas, 70 preguntas, presentación y `105/105` pruebas en laboratorio. |
-| **Distribución instalable** | **Candidata (`v1.0.0-rc.1`)** | `app-debug.apk` verificado; pendiente keystore Release privado (`>= 25 años`) y `app-release.apk` con R8/`apksigner`. |
-| **Producción pública** | **Pendiente** | Faltan 2 teléfonos Android físicos en modo avión, DevTools `Profile`, despliegue HTTPS, `pg_restore` en servidor destino, `WorkManager`, cifrado local SQLCipher opcional y piloto de campo de 7 días. |
+| **Preparación académica** | **Listo** | Documentación, matrices, diagramas, 55+70 preguntas, presentación de 3 láminas, **`109/109` pruebas (`52,01 %` LCOV)**, integración Linux y `.NET Release 0/0`. |
+| **Distribución instalable** | **Candidata (`v1.0.0-rc.2`)** | `app-debug.apk` `1.0.0+2` (`222,801 MB`) verificado y probado en **Samsung `SM-M105M`** (`v1.0.0-rc.1` se conserva intacta); pendiente keystore Release privado (`>= 25 años`) y `app-release.apk` con R8/`apksigner`. |
+| **Producción pública** | **Pendiente** | Faltan pruebas completas en 2 teléfonos Android físicos en modo avión (incluidos cámara, voz y GPS), DevTools `Profile`, despliegue HTTPS, `pg_restore` en servidor destino, `WorkManager`, cifrado local SQLCipher opcional y piloto de campo de 7 días. |
 
 Consulta el historial completo de hitos en [ROADMAP.md](ROADMAP.md) y [docs/ROADMAP.md](docs/ROADMAP.md).

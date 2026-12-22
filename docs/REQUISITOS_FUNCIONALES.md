@@ -22,8 +22,8 @@ Cada requisito está alineado con el código real en `mobile_app/` y `backend_ne
 | RF-016 | Clima | Pronóstico Open-Meteo + archivo ERA5 offline | Todos | Media | `clima_service.dart`, `historico_clima.dart` | `agro_features_test.dart`, `clima_v9_test.dart` | Implementado |
 | RF-017 | Territorio | Mapas locales, parcelas y recorridos GPS | Productor / Recolector | Media | `mapa_campo.dart`, `cartografia.dart` | `cartografia_test.dart`, `trabajo_campo_test.dart` | Implementado |
 | RF-018 | Evidencia | Cámara, QR, OCR y notas de voz privadas | Productor / Centro | Media | `CamaraCampo.kt`, `Herramientas.kt` | `campo09_test.dart` | Parcial (falta físico) |
-| RF-019 | IA | Consultar **LactoIA** offline (14 preguntas) | Productor | Alta | `lacto_ia.dart`, `lacto_ia_screen.dart` | Suite V9 | Implementado |
-| RF-020 | IA | Preparar acciones por texto/voz con confirmación | Productor | Alta | `lacto_ia.dart`, `lacto_ia_screen.dart` | Suite V9 | Implementado (voz física pendiente) |
+| RF-019 | IA | Consultar **LactoIA** offline (30 intenciones, typos y contexto) | Productor | Alta | `lacto_ia.dart`, `lacto_ia_screen.dart` | `lacto_ia_y_avisos_v9_test.dart`, `rc2_demo_day_test.dart` | Implementado (RC2) |
+| RF-020 | IA | Preparar acciones por texto/voz con confirmación | Productor | Alta | `lacto_ia.dart`, `lacto_ia_screen.dart` | `rc2_demo_day_test.dart` | Implementado (STT/TTS físico parcial) |
 | RF-021 | Conocimiento | Consultar biblioteca agropecuaria offline | Todos | Media | `bitacora_v9.dart`, `assets/lactoia/biblioteca.json` | Suite V9 | Implementado |
 | RF-022 | Automatización | Motor de reglas y centro de avisos locales | Todos | Media | `bitacora_v9.dart`, `avisos_v9.dart` | Suite V9 | Implementado |
 | RF-023 | Negocio | Panel de indicadores y precio ponderado | Productor / Admin | Media | `panel_v9.dart` (`PanelV9`) | `widget/panel_v9_test.dart` | Implementado |

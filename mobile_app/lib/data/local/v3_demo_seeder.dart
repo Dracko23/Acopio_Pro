@@ -21,7 +21,8 @@ class V3DemoSeeder {
     await _asegurarCompradores(db);
 
     final modoRow = await db
-        .customSelect("SELECT modo_operacion FROM perfiles_usuario WHERE id = 'default'")
+        .customSelect(
+            "SELECT modo_operacion FROM perfiles_usuario WHERE id = 'default'")
         .getSingleOrNull();
     final modo = modoRow?.read<String>('modo_operacion') ?? 'demo';
     if (modo == 'real') return;
@@ -149,7 +150,8 @@ class V3DemoSeeder {
     final hace5Dias = hoyManana.subtract(const Duration(days: 5));
 
     // 1) Animales del hato [DEMO]
-    final animales = <(String, String, String, String, int, String, double?, int, String)>[
+    final animales =
+        <(String, String, String, String, int, String, double?, int, String)>[
       (
         'demo-ani-001',
         'TJ-H-01',
@@ -207,9 +209,12 @@ class V3DemoSeeder {
           Variable.withString(a.$2),
           Variable.withString(a.$3),
           Variable.withString(a.$4),
-          Variable.withInt(ahora.subtract(Duration(days: a.$5)).millisecondsSinceEpoch),
+          Variable.withInt(
+              ahora.subtract(Duration(days: a.$5)).millisecondsSinceEpoch),
           Variable.withString(a.$6),
-          a.$7 == null ? const Variable<Object>(null) : Variable.withReal(a.$7!),
+          a.$7 == null
+              ? const Variable<Object>(null)
+              : Variable.withReal(a.$7!),
           Variable.withInt(a.$8),
           Variable.withString(a.$9),
         ],
@@ -217,7 +222,8 @@ class V3DemoSeeder {
     }
 
     // 2) Eventos sanitarios y próximas actividades [DEMO]
-    final eventos = <(String, String, String, DateTime, DateTime?, String, int)>[
+    final eventos =
+        <(String, String, String, DateTime, DateTime?, String, int)>[
       (
         'demo-ev-001',
         'demo-ani-001',
@@ -269,10 +275,42 @@ class V3DemoSeeder {
 
     // 3) Registros de ordeño diario [DEMO]
     final ordenos = <(String, DateTime, String, double, int, String, String)>[
-      ('demo-ord-001', hoyManana, 'MANANA', 86.0, 12, 'ENTREGA_PLANTA', '[DEMO] Ordeño madrugada entregado a ruta'),
-      ('demo-ord-002', hoyTarde, 'TARDE', 28.0, 12, 'QUESERIA_PROPIA', '[DEMO] Reservado para queso criollo familiar'),
-      ('demo-ord-003', hoyTarde, 'TARDE', 6.0, 12, 'CONSUMO_TERNEROS', '[DEMO] Leche para recría de terneros'),
-      ('demo-ord-004', ayerManana, 'MANANA', 92.0, 12, 'ENTREGA_PLANTA', '[DEMO] Ordeño día anterior'),
+      (
+        'demo-ord-001',
+        hoyManana,
+        'MANANA',
+        86.0,
+        12,
+        'ENTREGA_PLANTA',
+        '[DEMO] Ordeño madrugada entregado a ruta'
+      ),
+      (
+        'demo-ord-002',
+        hoyTarde,
+        'TARDE',
+        28.0,
+        12,
+        'QUESERIA_PROPIA',
+        '[DEMO] Reservado para queso criollo familiar'
+      ),
+      (
+        'demo-ord-003',
+        hoyTarde,
+        'TARDE',
+        6.0,
+        12,
+        'CONSUMO_TERNEROS',
+        '[DEMO] Leche para recría de terneros'
+      ),
+      (
+        'demo-ord-004',
+        ayerManana,
+        'MANANA',
+        92.0,
+        12,
+        'ENTREGA_PLANTA',
+        '[DEMO] Ordeño día anterior'
+      ),
     ];
     for (final o in ordenos) {
       await db.customInsert(
@@ -294,10 +332,34 @@ class V3DemoSeeder {
 
     // 4) Gastos ganaderos registrados [DEMO]
     final gastos = <(String, DateTime, String, String, double)>[
-      ('demo-gas-001', ahora.subtract(const Duration(days: 2)), 'ALIMENTO_BALANCEADO', '[DEMO] 2 quintales balanceado lechero', 340.0),
-      ('demo-gas-002', ahora.subtract(const Duration(days: 3)), 'FORRAJE', '[DEMO] Carga de alfalfa verde / chala', 220.0),
-      ('demo-gas-003', ahora.subtract(const Duration(days: 5)), 'MEDICAMENTOS', '[DEMO] Sales minerales y sellador de pezones', 95.0),
-      ('demo-gas-004', ahora.subtract(const Duration(days: 1)), 'TRANSPORTE', '[DEMO] Flete de insumos desde San Lorenzo', 65.0),
+      (
+        'demo-gas-001',
+        ahora.subtract(const Duration(days: 2)),
+        'ALIMENTO_BALANCEADO',
+        '[DEMO] 2 quintales balanceado lechero',
+        340.0
+      ),
+      (
+        'demo-gas-002',
+        ahora.subtract(const Duration(days: 3)),
+        'FORRAJE',
+        '[DEMO] Carga de alfalfa verde / chala',
+        220.0
+      ),
+      (
+        'demo-gas-003',
+        ahora.subtract(const Duration(days: 5)),
+        'MEDICAMENTOS',
+        '[DEMO] Sales minerales y sellador de pezones',
+        95.0
+      ),
+      (
+        'demo-gas-004',
+        ahora.subtract(const Duration(days: 1)),
+        'TRANSPORTE',
+        '[DEMO] Flete de insumos desde San Lorenzo',
+        65.0
+      ),
     ];
     for (final g in gastos) {
       await db.customInsert(
@@ -331,7 +393,7 @@ class V3DemoSeeder {
         Variable.withReal(3.80),
         Variable.withReal(0.0),
         Variable.withReal(1216.0),
-        Variable.withString('PENDIENTE_LIQUIDACION'),
+        Variable.withString('LIQUIDADO'),
         Variable.withString('COMP-EBA-DEMO-01'),
         Variable.withString('[DEMO] Quincena anterior pendiente de desembolso'),
       ],
@@ -354,7 +416,8 @@ class V3DemoSeeder {
         Variable.withReal(814.5),
         Variable.withString('PAGADO_PARCIAL'),
         Variable.withString('COMP-PIL-DEMO-02'),
-        Variable.withString('[DEMO] Entrega quincenal con adelanto parcial registrado'),
+        Variable.withString(
+            '[DEMO] Entrega quincenal con adelanto parcial registrado'),
       ],
     );
 
@@ -365,7 +428,8 @@ class V3DemoSeeder {
       variables: [
         Variable.withString('demo-mov-001'),
         Variable.withString('demo-liq-002'),
-        Variable.withInt(ahora.subtract(const Duration(days: 2)).millisecondsSinceEpoch),
+        Variable.withInt(
+            ahora.subtract(const Duration(days: 2)).millisecondsSinceEpoch),
         Variable.withReal(450.0),
         Variable.withString('Transferencia bancaria'),
         Variable.withString('REC-PIL-4402'),
@@ -380,7 +444,8 @@ class V3DemoSeeder {
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
       variables: [
         Variable.withString('demo-elab-001'),
-        Variable.withInt(ahora.subtract(const Duration(days: 1)).millisecondsSinceEpoch),
+        Variable.withInt(
+            ahora.subtract(const Duration(days: 1)).millisecondsSinceEpoch),
         Variable.withString('QUESO_CRIOLLO'),
         Variable.withReal(90.0),
         Variable.withReal(10.2),
@@ -395,7 +460,8 @@ class V3DemoSeeder {
         Variable.withReal(7.8),
         Variable.withReal(44.0),
         Variable.withReal(8.8),
-        Variable.withString('[DEMO] Lote queso criollo prensado — leche de fincas Erquis/Canasmoro'),
+        Variable.withString(
+            '[DEMO] Lote queso criollo prensado — leche de fincas Erquis/Canasmoro'),
       ],
     );
 
@@ -623,7 +689,8 @@ class V3DemoSeeder {
     );
 
     // 3) Mis Documentos y Cumplimiento Normativo [DEMO]
-    final docs = <(String, String, String, String, String, DateTime, DateTime?, String)>[
+    final docs =
+        <(String, String, String, String, String, DateTime, DateTime?, String)>[
       (
         'demo-doc-001',
         'Propiedad / Tenencia agraria (INRA)',

@@ -347,7 +347,8 @@ class _BalanceCampoState extends State<BalanceCampo> {
         : DateTime(desde.year, desde.month - 1);
     final hasta = hoy.add(const Duration(days: 1));
     bool periodo(DateTime d) => !d.isBefore(desde) && d.isBefore(hasta);
-    final cuentas = g.liquidacionesProductorActivo.where((l) => !l.esDemo);
+    final cuentas = g.liquidacionesProductorActivo
+        .where((l) => !l.esDemo && l.esConfirmada);
     final ingresos = [
       for (final l in cuentas)
         for (final p in l.movimientos)

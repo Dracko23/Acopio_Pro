@@ -126,6 +126,43 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
                 ),
           body: Column(
             children: [
+              if (restringido == null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: context.tono(LactoColors.maizSuave),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: context
+                          .tono(LactoColors.maizTexto)
+                          .withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        size: 16,
+                        color: context.tono(LactoColors.maizTexto),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Vista multi-finca autorizada / entorno de laboratorio (no visible para productores).',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.tono(LactoColors.textoPrincipal),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                 child: Column(

@@ -23,7 +23,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../test/widget/test_app_factory.dart';
 
 void main() {
-  testWidgets('V9.0 · Capturas después y matriz responsiva 7 tamaños', (t) async {
+  testWidgets('V9.0 · Capturas después y matriz responsiva 7 tamaños',
+      (t) async {
     final dir = Platform.environment['LAB_IMAGENES'];
     if (dir != null) {
       await t.runAsync(() async {
@@ -48,14 +49,13 @@ void main() {
                 as RenderRepaintBoundary)
             .toImage();
         final data = await img.toByteData(format: ui.ImageByteFormat.png);
-        await File('$dir/$nombre.png')
-            .writeAsBytes(data!.buffer.asUint8List());
+        await File('$dir/$nombre.png').writeAsBytes(data!.buffer.asUint8List());
         img.dispose();
       });
     }
 
-    final db = AppDatabase.forTesting(NativeDatabase.memory(),
-        seedDemoData: false);
+    final db =
+        AppDatabase.forTesting(NativeDatabase.memory(), seedDemoData: false);
     final acopio = AcopioRepositoryImpl(database: db);
     final gestion = GestionGanaderaRepositoryImpl(database: db);
     final fincaId = await acopio.inicializarPrimeraFinca(
@@ -152,7 +152,8 @@ void main() {
       Size(1440, 900),
     ]) {
       setTestViewport(t, size);
-      await t.pumpWidget(RepaintBoundary(key: key, child: testLactoRutaApp(db)));
+      await t
+          .pumpWidget(RepaintBoundary(key: key, child: testLactoRutaApp(db)));
       await t.pumpAndSettle();
       if (size == const Size(320, 640)) {
         await captura('hoy_320_640');
@@ -173,7 +174,8 @@ void main() {
       respuesta: LactoIA.interpretar('¿Cuánto produje hoy?', resumen).texto,
       hora: DateTime.now(),
     ));
-    await libro.evaluar(ReglaCampo.jornada(resumen, revisarClima: true), DateTime.now());
+    await libro.evaluar(
+        ReglaCampo.jornada(resumen, revisarClima: true), DateTime.now());
 
     // 3. LactoIAScreen
     await t.pumpWidget(
@@ -183,7 +185,7 @@ void main() {
           theme: AppTheme.lightTheme,
           home: LactoIAScreen(
             libro: libro,
-            consultar: (q) => LactoIA.interpretar(q, resumen),
+            consultar: (q, _) => LactoIA.interpretar(q, resumen),
             vigente: () => true,
           ),
         ),

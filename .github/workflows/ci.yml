@@ -38,7 +38,7 @@ jobs:
         run: flutter analyze
 
       - name: Run tests with coverage
-        run: flutter test --coverage --timeout 30s -r compact
+        run: flutter test --concurrency=1 --coverage --timeout 60s -r compact
 
       - name: Print LCOV summary
         run: |

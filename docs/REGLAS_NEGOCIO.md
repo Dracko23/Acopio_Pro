@@ -8,8 +8,8 @@ Reglas verificadas en el dominio (`mobile_app/lib/domain/`), repositorios SQLite
 - **RN-004 (Rechazo incluido en entrega):** con `30 L` ordeñados, `25 L` declarados y `2 L` rechazados, quedan `5 L` libres para finca/quesería (`30 - 25 = 5`), y solo `23 L` son liquidables.
 - **RN-005 (Motivo obligatorio de rechazo):** todo rechazo parcial o total exige causa verificada de al menos 5 caracteres.
 - **RN-006 (Precio pendiente):** si el precio no fue acordado, los litros se conservan sin inventar deuda.
-- **RN-007 (Liquidación única sobre aceptados):** no se liquida más de los litros aceptados ni dos veces la misma entrega (`DomainValidationException`).
-- **RN-008 (Cobro único y sin sobrepago):** `movimientos_pago` impide duplicar `referencia_comprobante` por liquidación y rechaza montos superiores al saldo pendiente (`centavos` enteros para evitar deriva).
+- **RN-007 (Liquidación única sobre aceptados):** no se liquida más de los litros aceptados ni dos veces la misma entrega (`DomainValidationException`). En RC2, `crearLiquidacionEntrega` inicia en `LIQUIDADO` (*«Liquidada · pendiente de pago»*), nunca como *«Pendiente de liquidación»*.
+- **RN-008 (Cobro único y sin sobrepago):** `movimientos_pago` impide duplicar `referencia_comprobante` por liquidación y rechaza montos superiores al saldo pendiente. Tanto `Cobros` como `LactoIA` calculan `totalEsperadoCentavos`, `totalPagadoCentavos`, `saldoPendienteCentavos` y `estadoEfectivo` en **centavos enteros** para evitar deriva y contradicciones.
 - **RN-009 (Transformación en quesería):** solo consume leche libre de `saldo_ordeno`; la venta de lote se cobra en un solo pago confirmado (`cobros_venta`).
 - **RN-010 (Evidencia sanitaria real):** nunca se muestra `"Sano"` o `"Libre de mastitis"` sin un evento `MASTITIS_CMT` realizado y fechado; en ausencia se muestra `"Sin evaluación registrada"`.
 - **RN-011 (Denegación por defecto):** sin `productorId` ni rol remoto autorizado multi-finca, no se exponen fincas, saldos, PDFs ni formularios de escritura.
