@@ -1,3 +1,4 @@
+import 'package:lactoruta_tarija/presentation/widgets/vaca_campo.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -183,11 +184,10 @@ class AtajosJornada extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final elementos = [
-      ('Guía', 'guia', Icons.explore_outlined),
       ('Clima', 'clima', Icons.wb_sunny_outlined),
       ('Alertas', 'avisos', Icons.notifications_outlined),
       if (productor) ...[
-        ('Ganado', 'ganado', Icons.pets_outlined),
+        ('Ganado', 'ganado', Icons.agriculture_outlined),
         ('Ventas', 'balance', Icons.store_outlined),
         ('Gasto', 'nuevoGasto', Icons.receipt_long_outlined)
       ],
@@ -200,7 +200,7 @@ class AtajosJornada extends StatelessWidget {
     ];
     final factor = MediaQuery.textScalerOf(context).scale(12) / 12;
     return SizedBox(
-        height: 60 + 18 * factor,
+        height: 74 + 22 * factor,
         child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: elementos.length,
@@ -216,7 +216,7 @@ class AtajosJornada extends StatelessWidget {
                           constraints: const BoxConstraints(minWidth: 58),
                           child: Column(children: [
                             CircleAvatar(
-                                radius: 24,
+                                radius: 28,
                                 backgroundColor: [
                                   c.primaryContainer,
                                   c.tertiaryContainer,
@@ -227,77 +227,15 @@ class AtajosJornada extends StatelessWidget {
                                   c.onTertiaryContainer,
                                   c.onSecondaryContainer
                                 ][i % 3],
-                                child: Icon(icono)),
+                                child: ruta == 'ganado'
+                                    ? const VacaCampo(size: 38)
+                                    : Icon(icono, size: 28)),
                             const SizedBox(height: 4),
                             Text(etiqueta,
                                 style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700))
+                                    fontSize: 14, fontWeight: FontWeight.w700))
                           ]))));
             }));
-  }
-}
-
-class BotonLactoIA extends StatefulWidget {
-  const BotonLactoIA(this.abrir, {super.key});
-  final VoidCallback abrir;
-  @override
-  State<BotonLactoIA> createState() => _BotonLactoIAState();
-}
-
-class _BotonLactoIAState extends State<BotonLactoIA> {
-  bool mini = false;
-  @override
-  void initState() {
-    super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => mini = p.getBool('lacto.burbuja') ?? false);
-    });
-  }
-
-  Future<void> alternar() async {
-    setState(() => mini = !mini);
-    await (await SharedPreferences.getInstance())
-        .setBool('lacto.burbuja', mini);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Tooltip(
-        message:
-            'Preguntar a LactoIA. Mantén pulsado para ${mini ? 'ampliar' : 'minimizar'}.',
-        child: Material(
-            elevation: 2,
-            borderRadius: BorderRadius.circular(30),
-            color: c.primary,
-            child: InkWell(
-                onTap: widget.abrir,
-                onLongPress: alternar,
-                borderRadius: BorderRadius.circular(30),
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Stack(clipBehavior: Clip.none, children: [
-                            Icon(Icons.spa_rounded, color: c.onPrimary),
-                            const Positioned(
-                                right: -4,
-                                top: -3,
-                                child: Icon(Icons.auto_awesome,
-                                    size: 12, color: Color(0xffffc469)))
-                          ]),
-                          if (!mini &&
-                              MediaQuery.sizeOf(context).width >= 350 &&
-                              MediaQuery.textScalerOf(context).scale(14) <
-                                  19) ...[
-                            const SizedBox(width: 8),
-                            Text('LactoIA',
-                                style: TextStyle(
-                                    color: c.onPrimary,
-                                    fontWeight: FontWeight.w800))
-                          ]
-                        ]))))));
   }
 }
 
@@ -416,7 +354,7 @@ class LactoIAFlotante extends StatefulWidget {
 
 class _LactoIAFlotanteState extends State<LactoIAFlotante> {
   double _dx = 16;
-  double _dy = 112;
+  double _dy = 8;
   bool _mini = false;
   bool _cargado = false;
 
@@ -427,7 +365,7 @@ class _LactoIAFlotanteState extends State<LactoIAFlotante> {
       if (!mounted) return;
       setState(() {
         _dx = p.getDouble('lacto.ia.dx') ?? 16;
-        _dy = p.getDouble('lacto.ia.dy') ?? 112;
+        _dy = p.getDouble('lacto.ia.posicionVertical') ?? 8;
         _mini = p.getBool('lacto.ia.mini') ?? false;
         _cargado = true;
       });
@@ -437,7 +375,7 @@ class _LactoIAFlotanteState extends State<LactoIAFlotante> {
   Future<void> _guardar() async {
     final p = await SharedPreferences.getInstance();
     await p.setDouble('lacto.ia.dx', _dx);
-    await p.setDouble('lacto.ia.dy', _dy);
+    await p.setDouble('lacto.ia.posicionVertical', _dy);
     await p.setBool('lacto.ia.mini', _mini);
   }
 
@@ -447,107 +385,99 @@ class _LactoIAFlotanteState extends State<LactoIAFlotante> {
       return const SizedBox.shrink();
     }
     return LayoutBuilder(builder: (context, c) {
-      final size = _mini ? 44.0 : 56.0;
-      final right = _dx.clamp(10.0, (c.maxWidth - size - 10).clamp(10.0, 2000.0));
-      final bottom = _dy.clamp(84.0, (c.maxHeight - size - 76).clamp(84.0, 2000.0));
-      final scheme = Theme.of(context).colorScheme;
+      final size = _mini ? 44.0 : 60.0;
+      final ancho = _mini
+          ? 48.0
+          : MediaQuery.textScalerOf(context).scale(14) < 19
+              ? 164.0
+              : 60.0;
+      final right =
+          _dx.clamp(10.0, (c.maxWidth - ancho - 10).clamp(10.0, 2000.0));
+      final bottom =
+          _dy.clamp(8.0, (c.maxHeight - size - 76).clamp(8.0, 2000.0));
       return Stack(children: [
         Positioned(
-          right: right,
-          bottom: bottom,
-          child: Opacity(
-            opacity: _cargado ? 1 : 0.9,
-            child: Tooltip(
-              message:
-                  'LactoIA · Arrastra para mover o mantén pulsado para ${_mini ? 'ampliar' : 'minimizar'}',
-              child: GestureDetector(
-                onPanUpdate: (d) {
-                  setState(() {
-                    _dx = (_dx - d.delta.dx)
-                        .clamp(10.0, (c.maxWidth - size - 10).clamp(10.0, 2000.0));
-                    _dy = (_dy - d.delta.dy)
-                        .clamp(84.0, (c.maxHeight - size - 76).clamp(84.0, 2000.0));
-                  });
-                },
-                onPanEnd: (_) => _guardar(),
-                onLongPress: () {
-                  setState(() => _mini = !_mini);
-                  _guardar();
-                },
-                child: Material(
-                  key: const Key('lacto_ia_floating_bubble'),
-                  elevation: 5,
-                  shape: const CircleBorder(),
-                  color: scheme.primary,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: widget.abrir,
-                    child: SizedBox(
-                      width: size,
-                      height: size,
-                      child: Padding(
-                        padding: EdgeInsets.all(_mini ? 8 : 9),
-                        child: CustomPaint(
-                          painter: _MascotaVacaPainter(
-                            frente: scheme.onPrimary,
-                            acento: const Color(0xFFF4B740),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+            right: right,
+            bottom: bottom,
+            child: Opacity(
+                opacity: _cargado ? 1 : 0.9,
+                child: Tooltip(
+                    message:
+                        'LactoIA · Arrastra para mover o mantén pulsado para ${_mini ? 'ampliar' : 'minimizar'}',
+                    child: GestureDetector(
+                        onPanUpdate: (d) {
+                          setState(() {
+                            _dx = (_dx - d.delta.dx).clamp(10.0,
+                                (c.maxWidth - ancho - 10).clamp(10.0, 2000.0));
+                            _dy = (_dy - d.delta.dy).clamp(8.0,
+                                (c.maxHeight - size - 76).clamp(8.0, 2000.0));
+                          });
+                        },
+                        onPanEnd: (_) => _guardar(),
+                        onLongPress: () {
+                          setState(() => _mini = !_mini);
+                          _guardar();
+                        },
+                        child: Semantics(
+                            button: true,
+                            label: 'Preguntar a LactoIA',
+                            child: Material(
+                                shape: const StadiumBorder(
+                                    side: BorderSide(
+                                        color: Colors.white, width: 2)),
+                                elevation: 4,
+                                color: const Color(0xff006457),
+                                child: InkWell(
+                                    customBorder: const StadiumBorder(),
+                                    onTap: widget.abrir,
+                                    child: SizedBox(
+                                        width: ancho,
+                                        height: _mini ? 48 : size,
+                                        child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              SizedBox.square(
+                                                  key: const Key(
+                                                      'lacto_ia_floating_bubble'),
+                                                  dimension: size,
+                                                  child: Stack(
+                                                      alignment:
+                                                          Alignment.center,
+                                                      children: [
+                                                        VacaCampo(
+                                                            size: size - 6),
+                                                        const Positioned(
+                                                            right: 3,
+                                                            top: 4,
+                                                            child: Icon(
+                                                                Icons
+                                                                    .chat_rounded,
+                                                                color: Colors
+                                                                    .white,
+                                                                size: 16))
+                                                      ])),
+                                              if (ancho > 60)
+                                                const Expanded(
+                                                    child: Padding(
+                                                        padding:
+                                                            EdgeInsets.only(
+                                                                right: 10),
+                                                        child: FittedBox(
+                                                            fit: BoxFit
+                                                                .scaleDown,
+                                                            child: Text(
+                                                                'Pregúntame',
+                                                                style: TextStyle(
+                                                                    color: Colors
+                                                                        .white,
+                                                                    fontSize:
+                                                                        16,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w700)))))
+                                            ])))))))))
       ]);
     });
   }
-}
-
-class _MascotaVacaPainter extends CustomPainter {
-  const _MascotaVacaPainter({required this.frente, required this.acento});
-  final Color frente;
-  final Color acento;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = Paint()..color = frente..style = PaintingStyle.fill;
-    final osc = Paint()..color = const Color(0xFF123B56)..style = PaintingStyle.fill;
-    final gold = Paint()..color = acento..style = PaintingStyle.fill;
-    // Orejas
-    canvas.drawOval(Rect.fromLTWH(w * 0.02, h * 0.22, w * 0.26, h * 0.16), p);
-    canvas.drawOval(Rect.fromLTWH(w * 0.72, h * 0.22, w * 0.26, h * 0.16), p);
-    // Cuernos suaves
-    canvas.drawCircle(Offset(w * 0.24, h * 0.16), w * 0.08, gold);
-    canvas.drawCircle(Offset(w * 0.76, h * 0.16), w * 0.08, gold);
-    // Cabeza
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.18, h * 0.18, w * 0.64, h * 0.56),
-        Radius.circular(w * 0.26),
-      ),
-      p,
-    );
-    // Hocico
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.24, h * 0.56, w * 0.52, h * 0.30),
-        Radius.circular(w * 0.14),
-      ),
-      gold,
-    );
-    // Ojos y fosas
-    canvas.drawCircle(Offset(w * 0.38, h * 0.41), w * 0.055, osc);
-    canvas.drawCircle(Offset(w * 0.62, h * 0.41), w * 0.055, osc);
-    canvas.drawCircle(Offset(w * 0.40, h * 0.71), w * 0.04, osc);
-    canvas.drawCircle(Offset(w * 0.60, h * 0.71), w * 0.04, osc);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MascotaVacaPainter oldDelegate) =>
-      oldDelegate.frente != frente || oldDelegate.acento != acento;
 }

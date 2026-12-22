@@ -1,3 +1,4 @@
+import 'package:lactoruta_tarija/presentation/widgets/vaca_campo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -324,7 +325,7 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
                                   runSpacing: 6,
                                   children: [
                                     _chipMeta(
-                                      icono: Icons.pets_outlined,
+                                      icono: Icons.agriculture_outlined,
                                       texto: 'Raza ${prod.razaPredominante}',
                                       bg: context.tono(LactoColors.fondo),
                                       fg: context
@@ -456,7 +457,9 @@ class _ProductoresScreenState extends State<ProductoresScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icono, size: 13, color: fg),
+          icono == Icons.agriculture_outlined
+              ? const VacaCampo(size: 22)
+              : Icon(icono, size: 16, color: fg),
           const SizedBox(width: 5),
           Flexible(
             child: Text(

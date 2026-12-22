@@ -53,6 +53,7 @@ backend_net/**/obj/
 *.suo
 
 # Firma privada de Android y binarios generados
+key.properties
 android/key.properties
 **/android/key.properties
 *.jks
@@ -61,6 +62,16 @@ android/key.properties
 *.apk
 *.aab
 **/mapping.txt
+
+# Entregables locales, respaldos y scripts temporales (nunca versionar)
+backups/
+LACTORUTA_PRESENTACION_FINAL/
+Entrega_*/
+ENTREGA_*/
+PARA_ENVIAR_A_MIS_COMPANEROS.zip
+*.zip
+*_tmp_*
+generar_comparativa_*.py
 Cierre_LactoRuta_Antigravity.txt
 Memoria_LactoRuta.doc
 mobile_app/12.2.3

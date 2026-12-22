@@ -1,3 +1,4 @@
+import 'package:lactoruta_tarija/presentation/widgets/vaca_campo.dart';
 import 'dart:typed_data';
 import '../../widgets/borrador_campo.dart';
 import '../../../domain/usecases/ganaderia/ficha_campo.dart';
@@ -561,7 +562,7 @@ class _HatoState extends State<ProductorHatoScreen> {
               CircleAvatar(
                   backgroundColor:
                       Theme.of(context).colorScheme.secondaryContainer,
-                  child: const Icon(Icons.pets_outlined)),
+                  child: const VacaCampo()),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

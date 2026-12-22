@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ganado bovino">
+<path d="M23 17 Q9 18 15 3 Q20 11 27 10 Z M41 17 Q55 18 49 3 Q44 11 37 10 Z" fill="#ffcf7a" stroke="#102a43" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M20 19 Q11 9 1 17 Q6 32 19 27 Z M44 19 Q53 9 63 17 Q58 32 45 27 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M15 21 Q10 17 5 19 Q9 25 15 24 Z M49 21 Q54 17 59 19 Q55 25 49 24 Z" fill="#ffafb6" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M13 29 Q11 9 32 9 Q53 9 51 29 L48 45 Q44 57 32 57 Q20 57 16 45 Z" fill="#ffffff" stroke="#102a43" stroke-width="3" stroke-linejoin="round"/>
+<path d="M15 29 Q12 15 25 11 Q35 15 26 23 Q22 24 21 32 Q18 36 15 34 Z M50 34 Q42 32 41 22 Q44 16 49 21 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M21.7 30 C21.7 25.380000000000003 28.3 25.380000000000003 28.3 30 C28.3 34.62 21.7 34.62 21.7 30 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M25 29 C25 27.6 27 27.6 27 29 C27 30.4 25 30.4 25 29 Z" fill="#ffffff" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M35.7 30 C35.7 25.380000000000003 42.3 25.380000000000003 42.3 30 C42.3 34.62 35.7 34.62 35.7 30 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M39 29 C39 27.6 41 27.6 41 29 C41 30.4 39 30.4 39 29 Z" fill="#ffffff" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M12 46 C12 31 52 31 52 46 C52 64 12 64 12 46 Z" fill="#ffaeb2" stroke="#102a43" stroke-width="3" stroke-linejoin="round"/>
+<path d="M21.3 44 C21.3 40.22 26.7 40.22 26.7 44 C26.7 47.78 21.3 47.78 21.3 44 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M37.3 44 C37.3 40.22 42.7 40.22 42.7 44 C42.7 47.78 37.3 47.78 37.3 44 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+<path d="M25 49 Q32 54 39 49 Q32 59 25 49 Z" fill="#102a43" stroke="#102a43" stroke-width="0" stroke-linejoin="round"/>
+</svg>

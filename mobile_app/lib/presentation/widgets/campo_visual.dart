@@ -1,3 +1,4 @@
+import 'package:lactoruta_tarija/presentation/widgets/vaca_campo.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter/widget_previews.dart';
@@ -81,8 +82,10 @@ class AccionesCampo extends StatelessWidget {
                                         .withValues(alpha: dark ? 0.18 : 0.12)),
                                 child: Padding(
                                     padding: const EdgeInsets.all(8),
-                                    child: Icon(a.$3,
-                                        size: 20, color: colores[i % 4]))),
+                                    child: a.$2 == 'ganado' || a.$2 == 'animal'
+                                        ? const VacaCampo()
+                                        : Icon(a.$3,
+                                            size: 20, color: colores[i % 4]))),
                             const SizedBox(width: 10),
                             Expanded(
                                 child: Text(a.$1,
@@ -170,7 +173,8 @@ class CabeceraCampo extends StatelessWidget {
                               children: [
                                 Text(titulo,
                                     style: const TextStyle(
-                                        color: LactoColors.textoSobreOscuroSuave,
+                                        color:
+                                            LactoColors.textoSobreOscuroSuave,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 0.2)),
