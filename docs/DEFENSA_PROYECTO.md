@@ -216,23 +216,23 @@ La persona intenta recordar una respuesta, revisa la solución y califica el int
 
 ## 46. ¿Qué parte corresponde a inteligencia artificial?
 
-La interpretación por intenciones y la recuperación de contenido sirven para orientar y responder con datos acotados. La aritmética permanece en reglas explícitas. Evidencia en lacto_ia.dart · LactoIA.
+La interpretación por intenciones (30 intenciones offline en RC2, con tolerancia ortográfica básica y contexto conversacional), la recuperación de contenido local y el aviso de recomendaciones (`AsistenteRuralUseCase`) sirven para orientar y responder con datos acotados. No emplea un LLM en la nube ni de pago; la aritmética monetaria permanece en reglas exactas en centavos enteros. Evidencia en `lacto_ia.dart` · `rc2_demo_day_test.dart`.
 
 ## 47. ¿Cómo funciona el asistente sin internet?
 
-Consulta datos del ámbito local y fichas de conocimiento incluidas en la instalación. Las respuestas que requieren una actualización externa dependen de la última lectura disponible. Evidencia en bitacora_v9.dart · biblioteca.json.
+Consulta datos del ámbito local de la finca y 18 fichas de conocimiento incluidas en la instalación. Las respuestas que requieren una actualización externa (como el clima) muestran la fuente y la antigüedad de la última lectura local. Evidencia en `bitacora_v9.dart` · `biblioteca.json` · `05_lacto_ia_respuesta_fisico.png`.
 
 ## 48. ¿Cómo evitan que invente información?
 
-Se delimitan las consultas posibles y se separan resultados numéricos de material documental. Si faltan datos hay que reconocerlo en pantalla. Evidencia en LactoIA · lacto_ia_test.dart.
+Se delimitan las consultas posibles y se separan resultados numéricos de material documental. Si faltan datos (por ejemplo costos o registros previos), `LactoIA` lo declara explícitamente (`"Todavía no tienes registros suficientes para calcularlo."`). Evidencia en `LactoIA` · `rc2_demo_day_test.dart`.
 
 ## 49. ¿Una frase de voz genera un gasto directamente?
 
-El valor reconocido es una propuesta. El usuario debe comprobar el concepto y el importe y completar el formulario autorizado. Evidencia en lacto_ia_screen.dart · abrirFormularioGasto.
+El valor reconocido es una propuesta. El usuario debe comprobar el concepto y el importe y completar el formulario autorizado. Evidencia en `lacto_ia_screen.dart` · `abrirFormularioGasto`.
 
-## 50. ¿Qué ocurre si falla el reconocimiento de voz?
+## 50. ¿Qué ocurre si falla el reconocimiento de voz o falta TTS?
 
-Se mantiene disponible la entrada por teclado. El soporte real depende del equipo, idioma y permisos. Evidencia en LactoIAScreen · lacto_ia_screen.dart.
+Se mantiene disponible la entrada por teclado. En el **Samsung `SM-M105M` (Android 10)** probado, `GoogleRecognitionService` está presente (sin garantía offline en API 29) y **no hay servicio TTS instalado** (`tts_default_synth = null`). El modo texto funciona al 100 % sin internet ni fallos. Evidencia en `LactoIAScreen` · `docs/RC2_CHECKPOINT.md`.
 
 # Dispositivos y límites
 
