@@ -144,6 +144,7 @@ class JornadaSync extends ChangeNotifier {
     const maximo = Duration(minutes: 5);
     return calculado > maximo ? maximo : calculado;
   }
+
   String _token = '', _url = '', _productor = '';
   Datos? _cuenta;
   String estado = 'Solo en este dispositivo';
@@ -162,6 +163,26 @@ class JornadaSync extends ChangeNotifier {
   }
 
   bool get activo => _cuenta != null;
+  bool permite(String finca, String operacion) =>
+      finca.isNotEmpty && (!activo || _productor == finca && _puede(operacion));
+  Future<bool> accesoLocal(String finca) async {
+    if (finca.isEmpty) return false;
+    final fila = await db
+        .customSelect('SELECT identidad FROM vinculo_jornada')
+        .getSingleOrNull();
+    if (fila == null) return !activo;
+    return activo &&
+        _productor == finca &&
+        fila.read<String>('identidad') ==
+            jsonEncode([
+              _url,
+              _cuenta!['org'],
+              _cuenta!['farm'],
+              _cuenta!['user'],
+              finca
+            ]);
+  }
+
   String get identidad => activo
       ? '${_cuenta!['user']} · ${_cuenta!['org']} · ${_cuenta!['farm']} · ${_cuenta!['role']}'
       : '';

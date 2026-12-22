@@ -44,20 +44,27 @@ class ProductorPagosScreen extends StatelessWidget {
     if (event != null && context.mounted) g.add(event);
   }
 
-  Future<void> _abrirRegistrarPago(
+  static Future<void> abrirPago(
     BuildContext context,
-    LiquidacionEntregaModel liq,
-  ) async {
+    LiquidacionEntregaModel liq, {
+    double? inicial,
+    bool Function()? autorizado,
+  }) async {
     final res = await showModalBottomSheet<_PagoFormResult>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _RegistrarPagoModal(liq: liq),
+      builder: (_) => _RegistrarPagoModal(liq: liq, inicial: inicial),
     );
 
     if (res != null && context.mounted) {
+      if (autorizado?.call() == false) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('La cuenta cambió. No se registró el pago.')));
+        return;
+      }
       context.read<GestionGanaderaBloc>().add(
             RegistrarMovimientoPagoEvent(
               liquidacionId: liq.id,
@@ -115,21 +122,32 @@ class ProductorPagosScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Builder(
                 builder: (_) {
-                  final totalLiquidado = liquidaciones.fold<double>(
-                    0,
-                    (sum, l) => sum + l.totalEsperadoBs,
-                  );
-                  final totalCobrado = liquidaciones.fold<double>(
-                    0,
-                    (sum, l) => sum + l.totalPagadoBs,
-                  );
-                  final fechas = liquidaciones
+                  final confirmadas =
+                      liquidaciones.where((l) => l.esConfirmada).toList();
+                  final pendientesLiq = liquidaciones
+                      .where((l) =>
+                          l.estado == EstadoLiquidacion.pendienteLiquidacion)
+                      .toList();
+                  final totalLiquidado = confirmadas.fold<int>(
+                        0,
+                        (sum, l) => sum + l.totalEsperadoCentavos,
+                      ) /
+                      100.0;
+                  final totalCobrado = confirmadas.fold<int>(
+                        0,
+                        (sum, l) => sum + l.totalPagadoCentavos,
+                      ) /
+                      100.0;
+                  final fechas = confirmadas
                       .map((l) => l.fechaEntregaUtc.toLocal())
                       .toList()
                     ..sort();
                   final periodo = fechas.isEmpty
                       ? 'Sin liquidaciones confirmadas aún'
                       : 'Período: ${DateFormat('dd/MM/yyyy').format(fechas.first)} al ${DateFormat('dd/MM/yyyy').format(fechas.last)}';
+                  final notaPend = pendientesLiq.isEmpty
+                      ? ''
+                      : '\n${pendientesLiq.length} entrega(s) pendiente(s) de liquidación (estimación aún no confirmada).';
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: LactoDecor.card(
@@ -185,7 +203,7 @@ class ProductorPagosScreen extends StatelessWidget {
                         const Divider(height: 1),
                         const SizedBox(height: 8),
                         Text(
-                          '$periodo\nOrigen: ${liquidaciones.length} liquidación(es) confirmada(s) — excluye declaraciones pendientes.',
+                          '$periodo\nOrigen: ${confirmadas.length} liquidación(es) confirmada(s) — excluye declaraciones pendientes.$notaPend',
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11.5,
@@ -249,11 +267,15 @@ class ProductorPagosScreen extends StatelessWidget {
   }
 
   Widget _buildLiqCard(BuildContext context, LiquidacionEntregaModel liq) {
-    final colorEstado = switch (liq.estado) {
+    final estadoVisible = liq.estadoEfectivo;
+    final colorEstado = switch (estadoVisible) {
       EstadoLiquidacion.pagado => context.tono(LactoColors.verdeFuncional),
       EstadoLiquidacion.pagadoParcialmente => context.tono(LactoColors.cobalto),
       EstadoLiquidacion.observado => context.tono(LactoColors.rojoAlerta),
-      _ => context.tono(LactoColors.terracota),
+      EstadoLiquidacion.pendienteLiquidacion ||
+      EstadoLiquidacion.anulada =>
+        context.tono(LactoColors.grisNeutro),
+      EstadoLiquidacion.liquidado => context.tono(LactoColors.terracota),
     };
 
     return Container(
@@ -263,17 +285,18 @@ class ProductorPagosScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  liq.compradorNombre,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: context.tono(LactoColors.textoPrincipal),
-                  ),
+              Text(
+                liq.compradorNombre,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: context.tono(LactoColors.textoPrincipal),
                 ),
               ),
               Container(
@@ -283,7 +306,7 @@ class ProductorPagosScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(LactoRadius.pill),
                 ),
                 child: Text(
-                  liq.estado.etiqueta,
+                  estadoVisible.etiqueta,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11,
@@ -352,23 +375,27 @@ class ProductorPagosScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  liq.saldoPendienteBs > 0
-                      ? 'Por cobrar: Bs ${liq.saldoPendienteBs.toStringAsFixed(2)}'
-                      : 'Cancelado totalmente',
+                  estadoVisible == EstadoLiquidacion.anulada
+                      ? 'Liquidación anulada'
+                      : estadoVisible == EstadoLiquidacion.pendienteLiquidacion
+                          ? 'Estimación pendiente de confirmar'
+                          : liq.saldoPendienteCentavos > 0
+                              ? 'Por cobrar: Bs ${liq.saldoPendienteBs.toStringAsFixed(2)}'
+                              : 'Cancelado totalmente',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: liq.saldoPendienteBs > 0
+                    color: liq.esConfirmada && liq.saldoPendienteCentavos > 0
                         ? context.tono(LactoColors.terracota)
                         : context.tono(LactoColors.verdeFuncional),
                     fontFeatures: AppTheme.cifras,
                   ),
                 ),
               ),
-              if (liq.saldoPendienteBs > 0)
+              if (liq.esConfirmada && liq.saldoPendienteCentavos > 0)
                 OutlinedButton.icon(
-                  onPressed: () => _abrirRegistrarPago(context, liq),
+                  onPressed: () => abrirPago(context, liq),
                   icon: const Icon(Icons.payments_outlined, size: 17),
                   label: const Text('Anotar pago'),
                 ),
@@ -502,7 +529,8 @@ class _PagoFormResult {
 }
 
 class _RegistrarPagoModal extends StatefulWidget {
-  const _RegistrarPagoModal({required this.liq});
+  const _RegistrarPagoModal({required this.liq, this.inicial});
+  final double? inicial;
 
   final LiquidacionEntregaModel liq;
 
@@ -531,7 +559,7 @@ class _RegistrarPagoModalState extends State<_RegistrarPagoModal>
   void initState() {
     super.initState();
     _montoCtrl = TextEditingController(
-      text: widget.liq.saldoPendienteBs.toStringAsFixed(2),
+      text: (widget.inicial ?? widget.liq.saldoPendienteBs).toStringAsFixed(2),
     );
     recuperar(
         'pago:${widget.liq.id}', {'monto': _montoCtrl, 'referencia': _refCtrl});

@@ -2,6 +2,7 @@ import '../../widgets/borrador_campo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ganaderia_models.dart';
@@ -363,6 +364,7 @@ Future<void> abrirFormularioOrdeno(
   BuildContext context,
   String productorId, {
   double? inicial,
+  String sugerenciaTurno = '',
   bool Function()? autorizado,
 }) async {
   final resultado = await showModalBottomSheet<_OrdenoFormResult>(
@@ -374,7 +376,7 @@ Future<void> abrirFormularioOrdeno(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _OrdenoModalForm(productorId, inicial),
+    builder: (_) => _OrdenoModalForm(productorId, inicial, sugerenciaTurno),
   );
   if (resultado == null || !context.mounted) return;
   if (autorizado != null && !autorizado()) {
@@ -419,7 +421,9 @@ class _OrdenoModalForm extends StatefulWidget {
   const _OrdenoModalForm(
     this.finca,
     this.inicial,
+    this.sugerenciaTurno,
   );
+  final String sugerenciaTurno;
   final double? inicial;
   final String finca;
 
@@ -441,6 +445,8 @@ class _OrdenoModalFormState extends State<_OrdenoModalForm>
   @override
   void initState() {
     super.initState();
+    if (widget.sugerenciaTurno == 'mañana') _turno = TurnoOrdeno.manana;
+    if (widget.sugerenciaTurno == 'tarde') _turno = TurnoOrdeno.tarde;
     if (widget.inicial != null) _litrosCtrl.text = widget.inicial.toString();
     recuperar('ordeno/${widget.finca}',
         {'litros': _litrosCtrl, 'vacas': _vacasCtrl, 'nota': _obsCtrl});
@@ -477,7 +483,7 @@ class _OrdenoModalFormState extends State<_OrdenoModalForm>
       context: context,
       initialDate: _fechaHoraLocal,
       firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 2),
+      lastDate: now,
     );
     if (fecha == null || !mounted) return;
     final hora = await showTimePicker(
@@ -555,6 +561,13 @@ class _OrdenoModalFormState extends State<_OrdenoModalForm>
                                 }),
                             const SizedBox(height: 12),
                             aviso,
+                            _Cantidades(widget.finca, (valor) {
+                              _litrosCtrl.value = TextEditingValue(
+                                  text: valor,
+                                  selection: TextSelection.collapsed(
+                                      offset: valor.length));
+                              anotar();
+                            }),
                             Wrap(spacing: 8, runSpacing: 4, children: [
                               for (final turno in [
                                 TurnoOrdeno.manana,
@@ -597,7 +610,8 @@ class _OrdenoModalFormState extends State<_OrdenoModalForm>
                                 }),
                             ExpansionTile(
                                 tilePadding: EdgeInsets.zero,
-                                title: const Text('Destino y observaciones'),
+                                title: const Text(
+                                    'Agregar detalles · Destino y notas'),
                                 childrenPadding:
                                     const EdgeInsets.only(bottom: 10),
                                 children: [
@@ -641,6 +655,14 @@ class _OrdenoModalFormState extends State<_OrdenoModalForm>
                         onPressed: () {
                           if (_guardando ||
                               !_formKey.currentState!.validate()) {
+                            return;
+                          }
+                          if (_fechaHoraLocal.isAfter(
+                              DateTime.now().add(const Duration(minutes: 1)))) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'La fecha de ordeño no puede estar en el futuro.')));
                             return;
                           }
                           final litros = double.tryParse(
@@ -826,4 +848,93 @@ Future<void> corregirLitros(BuildContext context, RegistroOrdenoModel o) async {
   if (nuevo != null && nuevo != o.litros && context.mounted) {
     context.read<GestionGanaderaBloc>().add(EditarOrdenoEvent(o, nuevo));
   }
+}
+
+class _Cantidades extends StatefulWidget {
+  const _Cantidades(this.finca, this.elegir);
+  final String finca;
+  final ValueChanged<String> elegir;
+  @override
+  State<_Cantidades> createState() => _CantidadesState();
+}
+
+class _CantidadesState extends State<_Cantidades> {
+  List<String> valores = ['10', '20', '30'];
+  String get clave => 'litros.atajos.${widget.finca}';
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => valores = p.getStringList(clave) ?? valores);
+    });
+  }
+
+  Future<void> editar() async {
+    final cambios = [...valores];
+    final form = GlobalKey<FormState>();
+    final si = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: const Text('Cantidades frecuentes'),
+                content: Form(
+                    key: form,
+                    child: SingleChildScrollView(
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                      for (int i = 0; i < cambios.length; i++)
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: TextFormField(
+                                initialValue: cambios[i],
+                                decoration: InputDecoration(
+                                    labelText: 'Cantidad ${i + 1}',
+                                    suffixText: 'L'),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
+                                onChanged: (v) => cambios[i] = v.trim(),
+                                validator: (v) {
+                                  final n = double.tryParse(
+                                      (v ?? '').replaceAll(',', '.'));
+                                  return n == null ||
+                                          !n.isFinite ||
+                                          n <= 0 ||
+                                          n > 5000
+                                      ? 'Usa entre 0,01 y 5000 L'
+                                      : null;
+                                }))
+                    ]))),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () {
+                        if (form.currentState!.validate()) {
+                          Navigator.pop(ctx, true);
+                        }
+                      },
+                      child: const Text('Aplicar'))
+                ]));
+    if (si == true && mounted) {
+      setState(() => valores = cambios);
+      await (await SharedPreferences.getInstance())
+          .setStringList(clave, cambios);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final v in valores)
+          Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ActionChip(
+                  label: Text('$v L'), onPressed: () => widget.elegir(v))),
+        IconButton(
+            tooltip: 'Cambiar cantidades',
+            onPressed: editar,
+            icon: const Icon(Icons.tune_rounded))
+      ]));
 }
