@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import '../../widgets/inicio_demoday.dart';
+import '../productor/productor_pagos_screen.dart';
 import '../comunidad_campo.dart';
 import '../mapa_campo.dart';
 import '../tiempo_campo.dart';
@@ -41,6 +44,8 @@ import '../active_recall/capacitacion_screen.dart';
 import '../aprende/aprende_screen.dart';
 import 'actividad_screen.dart';
 import '../ecosistema/asistente_rural_screen.dart';
+import '../../../domain/usecases/asistente/asistente_rural_usecase.dart';
+import '../../bloc/ecosistema/ecosistema_rural_bloc.dart';
 import '../ecosistema/comunidad_rural_screen.dart';
 import '../ecosistema/mis_documentos_screen.dart';
 import '../ecosistema/territorio_recursos_screen.dart';
@@ -352,6 +357,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   Future<void> _abrirDeclaracion({
     RegistroOrdenoModel? ordeno,
+    double? sugerencia,
+    bool Function()? autorizado,
   }) async {
     final productorId = _config?.productorId;
     if (productorId == null) {
@@ -365,7 +372,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         builder: (_) => DeclararEntregaScreen(
           productorId: productorId,
           ordenoIdInicial: ordeno?.id,
-          litrosIniciales: ordeno?.litros,
+          litrosIniciales: ordeno?.litros ?? sugerencia,
+          autorizado: autorizado,
         ),
       ),
     );
@@ -436,6 +444,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ),
     );
     if (!mounted || accion == null) return;
+    await _registrar(accion);
+  }
+
+  Future<void> _registrar(String accion) async {
     final productorId = _config?.productorId;
     switch (accion) {
       case 'animal':
@@ -799,7 +811,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     return _config?.productorId ?? '';
   }
 
-  ResumenFinca _resumenFincaActual(BuildContext context) {
+  ResumenFinca _resumenFincaActual(BuildContext context,
+      {List<MedicionAnimalResumen> medidas = const []}) {
     final acopio = context.read<AcopioBloc>().state;
     final gan = context.read<GestionGanaderaBloc>().state;
     final finca = _ambitoAutorizado(context);
@@ -812,7 +825,57 @@ class _MainShellScreenState extends State<MainShellScreen> {
       cuentas: gan.liquidaciones,
       costos: gan.gastos,
       hato: gan.animales,
+      medicionesPorAnimal: medidas,
+      avisosPendientes: _numeroAlertas(acopio, gan),
     );
+  }
+
+  Future<void> _cobrar({double? sugerido}) async {
+    final id = _ambitoAutorizado(context), cuenta = _sync.identidad;
+    bool vigente() =>
+        mounted &&
+        _config?.productorId == id &&
+        _sync.identidad == cuenta &&
+        _sync.permite(id, 'pago');
+    if (!await _sync.accesoLocal(id) || !vigente()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content:
+                Text('Revisa tu finca y tus permisos para anotar pagos.')));
+      }
+      return;
+    }
+    if (!mounted) return;
+    final opciones = _resumenFincaActual(context)
+        .confirmadas
+        .where((l) => l.saldoPendienteCentavos > 0)
+        .toList();
+    if (opciones.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Sin liquidaciones confirmadas por cobrar. Revisa las recepciones.')));
+      _openMore('pagos');
+      return;
+    }
+    final liq = await showModalBottomSheet<LiquidacionEntregaModel>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+                child: ListView(shrinkWrap: true, children: [
+              const ListTile(
+                  title: Text('Elige una liquidación',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+              for (final l in opciones)
+                ListTile(
+                    leading: const Icon(Icons.receipt_long_outlined),
+                    title: Text(l.compradorNombre),
+                    subtitle: Text(
+                        '${DateFormat('dd/MM/yy').format(l.fechaEntregaUtc.toLocal())} · ${litros(l.litros)}\nSaldo · ${moneda(l.saldoPendienteBs)}'),
+                    onTap: () => Navigator.pop(c, l))
+            ])));
+    if (!mounted || liq == null || !vigente()) return;
+    await ProductorPagosScreen.abrirPago(context, liq,
+        inicial: sugerido, autorizado: vigente);
   }
 
   Future<void> _abrirLactoIA() async {
@@ -822,41 +885,137 @@ class _MainShellScreenState extends State<MainShellScreen> {
           content: Text('Configura tu finca antes de consultar LactoIA.')));
       return;
     }
-    final libro = BitacoraV9(_sync.db, id);
+    final cuenta = _sync.identidad;
+    bool vigente() =>
+        mounted &&
+        _config?.productorId == id &&
+        _sync.identidad == cuenta &&
+        context.read<GestionGanaderaBloc>().state.productorActivoId == id;
+    if (!await _sync.accesoLocal(id) || !vigente()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Abre la cuenta vinculada a esta finca.')));
+      }
+      return;
+    }
+    if (!mounted) return;
+    final libro = BitacoraV9(_sync.db, jsonEncode([id, cuenta]));
+    final cuaderno = context.read<CuadernoCubit>();
+    final ahora = DateTime.now();
+    final manana = DateUtils.dateOnly(ahora).add(const Duration(days: 1));
+    final tareas =
+        cuaderno.state.tareas.where((t) => !t.hecha && cuaderno.finca == id);
+    final datos = _resumenFincaActual(context);
+    final medidas = <MedicionAnimalResumen>[];
+    for (final a in datos.animales) {
+      final historial = await cuaderno.repo.historial(a.id);
+      if (historial.isNotEmpty) {
+        medidas.add((
+          nombre: a.nombre,
+          arete: a.codigoIdentificacion,
+          litros: sumar(historial, (m) => m.litros)
+        ));
+      }
+    }
+    ClimaAgroModel? clima;
+    try {
+      clima = await _weather.timeout(const Duration(milliseconds: 300));
+    } catch (_) {}
+    if (!mounted || !vigente()) return;
+    final ecoState = context.read<EcosistemaRuralBloc?>()?.state;
+    final gan = context.read<GestionGanaderaBloc>().state;
+    final acopio = context.read<AcopioBloc>().state;
+    final recs = ecoState == null
+        ? const <({String titulo, String mensaje, String fuente})>[]
+        : AsistenteRuralUseCase.generarRecomendaciones(
+            resumen: gan.resumenProductor,
+            entregas:
+                acopio.entregas.where((e) => e.productorId == id).toList(),
+            elaboraciones: gan.elaboraciones,
+            recursoActual: ecoState.recursoActual,
+            documentos: ecoState.documentos,
+            publicacionesComunidad: ecoState.publicaciones,
+            municipioActivo: _config?.municipio ?? 'San Lorenzo',
+            consentimientoAnalitica: ecoState.consentimientoAnalitica,
+          )
+            .map(
+                (r) => (titulo: r.titulo, mensaje: r.mensaje, fuente: r.fuente))
+            .toList();
     final res = await Navigator.of(context).push<RespuestaIA>(
       MaterialPageRoute<RespuestaIA>(
         builder: (_) => LactoIAScreen(
           libro: libro,
-          consultar: (q) => LactoIA.interpretar(
+          recomendaciones: recs,
+          consultar: (q, ctx) => LactoIA.interpretar(
             q,
-            _resumenFincaActual(context),
+            _resumenFincaActual(context, medidas: medidas),
+            tareas: tareas.map((t) => t.titulo).toList(),
+            manana: tareas
+                .where((t) => DateUtils.isSameDay(t.fecha, manana))
+                .map((t) => t.titulo)
+                .toList(),
+            ventasMesCent: cuaderno.finca == id
+                ? cuaderno.state.ventas
+                    .where((v) =>
+                        !v.fecha.isBefore(datos.mes) && !v.fecha.isAfter(ahora))
+                    .fold<int>(0, (n, e) => n + e.total)
+                : 0,
+            clima: clima,
+            contextoAnterior: ctx,
           ),
-          vigente: () => mounted && _config?.productorId == id,
+          vigente: vigente,
         ),
       ),
     );
-    if (!mounted || res?.paso == null || _config?.productorId != id) return;
-    switch (res!.paso!) {
+    if (!mounted || res?.paso == null || !vigente()) return;
+    bool autorizado() => vigente() && _sync.permite(id, 'ordeno');
+    if ([PasoIA.ordeno, PasoIA.gasto, PasoIA.entrega].contains(res!.paso) &&
+        !autorizado()) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Tu cuenta no puede hacer este registro.')));
+      return;
+    }
+    switch (res.paso!) {
       case PasoIA.ordeno:
-        await abrirFormularioOrdeno(
-          context,
-          id,
-          inicial: res.cantidad,
-          autorizado: () => mounted && _config?.productorId == id,
-        );
+        await abrirFormularioOrdeno(context, id,
+            inicial: res.cantidad,
+            sugerenciaTurno: res.detalle,
+            autorizado: autorizado);
       case PasoIA.entrega:
-        _abrirDeclaracion();
+        await _abrirDeclaracion(
+            sugerencia: res.cantidad, autorizado: autorizado);
       case PasoIA.gasto:
-        _cambiarAreaNegocio(3);
-        _irASeccion(2);
-        if (res.cantidad != null) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(
-                  'Revisa el gasto sugerido (${moneda(res.cantidad!)}) antes de guardar.')));
+        if (res.cantidad == null) {
+          _openMore('gastos');
+        } else {
+          await abrirFormularioGasto(context, id,
+              inicial: res.cantidad,
+              concepto: res.detalle,
+              autorizado: autorizado);
         }
       case PasoIA.cobros:
-        _cambiarAreaNegocio(3);
-        _irASeccion(2);
+        if (res.cantidad == null) {
+          _openMore('pagos');
+        } else {
+          await _cobrar(sugerido: res.cantidad);
+        }
+      case PasoIA.comprobante:
+        final match = context
+            .read<AcopioBloc>()
+            .state
+            .entregas
+            .where((e) => e.id == res.detalle && e.productorId == id)
+            .firstOrNull;
+        if (match != null) {
+          await _abrirBoletaEntrega(match);
+        } else {
+          _cambiarAreaNegocio(3);
+          _irASeccion(2);
+        }
+      case PasoIA.actividad:
+        _irASeccion(1);
+      case PasoIA.avisos:
+        await _abrirAvisosV9();
       case PasoIA.animal:
         _openMore('ganado');
       case PasoIA.agenda:
@@ -880,7 +1039,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     await libro.evaluar(
       ReglaCampo.jornada(
         resumen,
-        pendienteRed: !_connected || _sync.estado.toLowerCase().contains('enviar'),
+        pendienteRed:
+            !_connected || _sync.estado.toLowerCase().contains('enviar'),
         hayDiferencia: _revisarEntrega,
       ),
       DateTime.now(),
@@ -910,7 +1070,37 @@ class _MainShellScreenState extends State<MainShellScreen> {
     }
   }
 
+  Future<void> _guia() async {
+    final destino = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const GuiaCampo()));
+    if (mounted && destino != null) _openMore(destino);
+  }
+
   void _openMore(String page) {
+    if (page == 'guia') {
+      unawaited(_guia());
+      return;
+    }
+    if (page == 'red') {
+      _irASeccion(4);
+      return;
+    }
+    if (page == 'finca') {
+      if (_config?.productorId == null) {
+        setState(() => _config = null);
+      } else {
+        _openMore('panel');
+      }
+      return;
+    }
+    if (page == 'anotarPago') {
+      unawaited(_cobrar());
+      return;
+    }
+    if (['nuevoGasto', 'foto', 'qr', 'declarar'].contains(page)) {
+      unawaited(_registrar(page == 'nuevoGasto' ? 'gasto' : page));
+      return;
+    }
     if (page == 'vista') {
       opcionesVista(context);
       return;
@@ -919,8 +1109,32 @@ class _MainShellScreenState extends State<MainShellScreen> {
       _irASeccion(1);
       return;
     }
-    if (page == 'lactoia') {
+    if (page == 'lactoia' || page == 'asistente') {
       unawaited(_abrirLactoIA());
+      return;
+    }
+    if (page == 'activerecall') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const CapacitacionScreen()),
+      );
+      return;
+    }
+    if (page == 'ordeno') {
+      final id = _ambitoAutorizado(context);
+      if (id.isNotEmpty) {
+        unawaited(abrirFormularioOrdeno(context, id));
+      } else {
+        setState(() => _config = null);
+      }
+      return;
+    }
+    if (page == 'pagos' || page == 'gastos') {
+      _cambiarAreaNegocio(3);
+      _irASeccion(2);
+      return;
+    }
+    if (page == 'entregas') {
+      _irASeccion(1);
       return;
     }
     if (page == 'avisos') {
@@ -1048,6 +1262,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       'comunidad' => 'Comunidad rural',
       'documentos' => 'Trámites y documentos',
       'ganado' => 'Ganado',
+      'sanidad' => 'Sanidad del hato',
       'aprende' => 'Capacitación',
       'territorio' => 'Territorio y recursos',
       'asistente' => 'Asistente rural',
@@ -1085,6 +1300,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           'comunidad' => const ComunidadRuralScreen(),
           'documentos' => const MisDocumentosScreen(),
           'ganado' => const ProductorHatoScreen(),
+          'sanidad' => const ProductorHatoScreen(soloSanidad: true),
           'aprende' =>
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
@@ -1598,7 +1814,30 @@ class _InicioDashboard extends StatelessWidget {
               return !fecha.isBefore(desde);
             }).toList();
 
-            final saldo = ganaderia.resumenProductor.dineroPendienteCobroBs;
+            final resumen = ResumenFinca(
+                finca: productorId ?? '',
+                ahora: DateTime.now(),
+                produccion: allOrdeos,
+                recepciones: acopio.entregas,
+                declaraciones: ganaderia.declaracionesEntrega,
+                cuentas: ganaderia.liquidaciones,
+                costos: ganaderia.gastos);
+            final cuaderno = context.watch<CuadernoCubit>();
+            final ventas =
+                cuaderno.finca == productorId ? cuaderno.state.ventas : null;
+            for (final p
+                in resumen.pagos.where((p) => _esHoy(p.fechaPagoUtc))) {
+              activity.add(_Activity(p.fechaPagoUtc, 'Cobro de leche',
+                  moneda(p.montoBs), Icons.payments_outlined));
+            }
+            for (final g in resumen.gastos.where((g) => _esHoy(g.fechaUtc))) {
+              activity.add(_Activity(
+                  g.fechaUtc,
+                  'Gasto · ${g.categoria.etiqueta}',
+                  moneda(g.montoBs),
+                  Icons.receipt_long_outlined));
+            }
+            activity.sort((a, b) => b.date.compareTo(a.date));
             final izquierda = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1642,6 +1881,9 @@ class _InicioDashboard extends StatelessWidget {
                               ? 'Ver ruta y productores'
                               : 'Registrar entrega de leche')),
                   const SizedBox(height: 12),
+                  AtajosJornada(onCampo,
+                      productor: !operativo && productorId != null),
+                  const SizedBox(height: 8),
                   if (productorId != null) ...[
                     if ((vista?.meta ?? 0) >= 4)
                       ListTile(
@@ -1655,18 +1897,18 @@ class _InicioDashboard extends StatelessWidget {
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => onCampo(switch (vista.meta) {
                                 4 => 'territorio',
-                                5 => 'calculadora',
+                                5 => 'simulador',
                                 _ => 'aprende'
                               })),
                     AccionesCampo([
                       if (admin)
-                        ('Indicadores', 'balance', Icons.insights_outlined)
+                        ('Indicadores', 'panel', Icons.insights_outlined)
                       else if (ruta)
                         ('Mapa de campo', 'mapa', Icons.map_outlined)
                       else if (planta)
                         ('Ventas', 'balance', Icons.sell_outlined)
                       else
-                        ('Ganado', 'ganado', Icons.pets_outlined),
+                        ('Anotar cobro', 'anotarPago', Icons.add_card_rounded),
                       if (admin)
                         ('Gestión', 'sync', Icons.groups_outlined)
                       else if (ruta)
@@ -1694,19 +1936,20 @@ class _InicioDashboard extends StatelessWidget {
                     else
                       EspacioCampo.separador,
                   ],
+                  const SizedBox(height: 8),
                   _ClimaCard(clima: clima, onRefresh: onActualizarClima),
-                  if (saldo > 0) ...[
-                    const SizedBox(height: 12),
-                    _AlertCard(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'Por cobrar · Bs ${saldo.toStringAsFixed(2)}',
-                        detail: 'Ver movimientos',
-                        onTap: onDinero)
-                  ]
+                  ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.offline_pin_outlined),
+                      title: const Text('Guardado en tu teléfono'),
+                      subtitle: const Text('Consulta tus registros sin señal'),
+                      onTap: onHistorial)
                 ]);
             final derecha = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (!operativo && productorId != null)
+                    MiResumen(resumen, ventas ?? const [], onCampo),
                   if (!operativo)
                     if (vista?.avanzado == true ||
                         MediaQuery.sizeOf(context).width >= 840)
@@ -1745,15 +1988,20 @@ class _InicioDashboard extends StatelessWidget {
                   if (activity.isEmpty)
                     _AlertCard(
                       icon: Icons.event_note_outlined,
-                      title: 'Aún no registraste leche hoy',
+                      title: 'Todavía no registraste leche hoy.',
                       detail: productorId == null
                           ? 'Completa los datos básicos de la finca para guardar tus primeros registros.'
-                          : 'Anota el ordeño o declara una entrega con el botón de arriba.',
+                          : 'Registrar primer ordeño',
                       onTap: productorId == null ? onConfigurarFinca : onOrdeno,
                     )
                   else
                     for (final item in activity.take(5))
-                      _ActivityTile(item: item),
+                      InkWell(
+                          onTap: item.title.startsWith('Cobro') ||
+                                  item.title.startsWith('Gasto')
+                              ? onDinero
+                              : onHistorial,
+                          child: _ActivityTile(item: item)),
                   if (latest != null) ...[
                     const SizedBox(height: 8),
                     Align(
@@ -1775,18 +2023,26 @@ class _InicioDashboard extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(
                       wide ? 26 : 16, 16, wide ? 26 : 16, 32),
                   children: [
-                    Text('Buen día, ${config.nombreFinca}',
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: context.tono(LactoColors.azulTinta))),
+                    Row(children: [
+                      Expanded(
+                          child: Text(
+                              '${DateTime.now().hour < 12 ? 'Buen día' : DateTime.now().hour < 19 ? 'Buenas tardes' : 'Buenas noches'}, ${config.nombreFinca}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: context
+                                          .tono(LactoColors.azulTinta)))),
+                      const SizedBox(width: 8),
+                      BotonLactoIA(() => onCampo('lactoia'),
+                          key: const Key('home_lactoia_card'))
+                    ]),
                     Text(
                         '${config.municipio}  ·  ${DateFormat('dd/MM/yyyy').format(DateTime.now())}  ·  ${ganaderia.perfilActivo.etiquetaCorta}',
                         style:
                             TextStyle(color: context.tono(LactoColors.piedra))),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     if (wide)
                       Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2057,45 +2313,68 @@ class _MasGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = const [
+    final produccion = const [
       ('Ganado', 'ganado', Icons.pets_outlined),
+      ('Ordeño', 'ordeno', Icons.water_drop_outlined),
+      ('Entregas', 'entregas', Icons.local_shipping_outlined),
+      ('Sanidad', 'sanidad', Icons.medical_services_outlined),
+    ];
+    final negocio = const [
+      ('Pagos', 'pagos', Icons.payments_outlined),
+      ('Gastos', 'gastos', Icons.receipt_long_outlined),
+      ('Estado de cuenta', 'balance', Icons.account_balance_wallet_outlined),
+      ('Indicadores', 'panel', Icons.bar_chart_rounded),
+      ('Simulador A/B', 'simulador', Icons.compare_arrows_rounded),
+      ('Trámites y documentos', 'documentos', Icons.folder_open_outlined),
+      ('Mi organización', 'sync', Icons.cloud_sync_outlined),
+    ];
+    final herramientas = const [
       ('Mapa de campo', 'mapa', Icons.map_outlined),
       ('Tiempo y pronóstico', 'clima', Icons.wb_cloudy_outlined),
       ('Trabajo de campo', 'trabajo', Icons.explore_outlined),
-      ('Noticias y comunidad', 'noticias', Icons.newspaper_outlined),
-      ('Calculadora de campo', 'calculadora', Icons.calculate_outlined),
-      ('Agenda de campo', 'agenda', Icons.calendar_month_outlined),
-      ('Capacitación', 'aprende', Icons.menu_book_outlined),
-      ('Actividad', 'actividad', Icons.history_rounded),
-      ('Estado de cuenta', 'balance', Icons.account_balance_wallet_outlined),
-      ('Trámites y documentos', 'documentos', Icons.folder_open_outlined),
       ('Territorio y recursos', 'territorio', Icons.terrain_outlined),
-      ('Asistente rural', 'asistente', Icons.lightbulb_outline_rounded),
-      ('LactoIA', 'lactoia', Icons.spa_outlined),
-      ('Mis resultados', 'panel', Icons.bar_chart_rounded),
+      ('Agenda de campo', 'agenda', Icons.calendar_month_outlined),
+      ('Calculadora de campo', 'calculadora', Icons.calculate_outlined),
       ('Mis avisos', 'avisos', Icons.notifications_outlined),
-      ('Simulador A/B', 'simulador', Icons.compare_arrows_rounded),
-      ('Mi organización', 'sync', Icons.cloud_sync_outlined),
     ];
-    return ListView(padding: EspacioCampo.margen, children: [
-      ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.tune_rounded),
-          title: const Text('Personalizar mi jornada'),
-          subtitle: Text(VistaV9.de(context)?.avanzado == true
-              ? 'Modo avanzado'
-              : 'Modo sencillo'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => onOpen('vista')),
-      const TituloCampo('En la finca', subtitulo: 'Animales, terreno y tiempo'),
-      AccionesCampo(items.take(4).toList(), onOpen, compacto: true),
-      const SizedBox(height: 18),
-      const TituloCampo('Mi jornada'),
-      AccionesCampo(items.sublist(4, 8), onOpen, compacto: true),
-      const SizedBox(height: 18),
-      const TituloCampo('Gestión y recursos'),
-      AccionesCampo(items.sublist(8), onOpen, compacto: true),
-    ]);
+    final aprender = const [
+      ('Capacitación', 'aprende', Icons.menu_book_outlined),
+      ('Active Recall', 'activerecall', Icons.school_outlined),
+      ('Noticias y comunidad', 'noticias', Icons.newspaper_outlined),
+      ('LactoIA', 'lactoia', Icons.spa_outlined),
+    ];
+    return SingleChildScrollView(
+      padding: EspacioCampo.margen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.tune_rounded),
+              title: const Text('Personalizar mi jornada'),
+              subtitle: Text(VistaV9.de(context)?.avanzado == true
+                  ? 'Modo avanzado'
+                  : 'Modo sencillo'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => onOpen('vista')),
+          const TituloCampo('Mi producción',
+              subtitulo: 'Ganado, ordeño, entregas y sanidad'),
+          AccionesCampo(produccion, onOpen, compacto: true),
+          const SizedBox(height: 16),
+          const TituloCampo('Mi negocio',
+              subtitulo: 'Pagos, gastos, comprobantes e indicadores'),
+          AccionesCampo(negocio, onOpen, compacto: true),
+          const SizedBox(height: 16),
+          const TituloCampo('Herramientas de campo',
+              subtitulo: 'Mapas, clima, parcelas, suelo y agenda'),
+          AccionesCampo(herramientas, onOpen, compacto: true),
+          const SizedBox(height: 16),
+          const TituloCampo('Aprender y compartir',
+              subtitulo: 'Capacitación, Active Recall, noticias y LactoIA'),
+          AccionesCampo(aprender, onOpen, compacto: true),
+        ],
+      ),
+    );
   }
 }
 

@@ -235,10 +235,11 @@ class GastoGanaderoModel {
 
 enum EstadoLiquidacion {
   pendienteLiquidacion('PENDIENTE_LIQUIDACION', 'Pendiente de liquidación'),
-  liquidado('LIQUIDADO', 'Liquidado'),
-  pagadoParcialmente('PAGADO_PARCIAL', 'Pagado parcialmente'),
-  pagado('PAGADO', 'Pagado'),
-  observado('OBSERVADO', 'Observado');
+  liquidado('LIQUIDADO', 'Liquidada · pendiente de pago'),
+  pagadoParcialmente('PAGADO_PARCIAL', 'Pago parcial'),
+  pagado('PAGADO', 'Pagada'),
+  observado('OBSERVADO', 'Observada'),
+  anulada('ANULADA', 'Anulada');
 
   const EstadoLiquidacion(this.codigo, this.etiqueta);
   final String codigo;
@@ -312,13 +313,41 @@ class LiquidacionEntregaModel {
   final String observaciones;
   final bool esDemo;
 
-  double get totalPagadoBs =>
-      movimientos.fold(0.0, (acc, m) => acc + m.montoBs);
+  int get totalEsperadoCentavos => (totalEsperadoBs * 100).round();
 
-  double get saldoPendienteBs {
-    final restante = totalEsperadoBs - totalPagadoBs;
-    return restante < 0 ? 0 : (restante * 100).round() / 100;
+  int get totalPagadoCentavos =>
+      movimientos.fold<int>(0, (acc, m) => acc + (m.montoBs * 100).round());
+
+  int get saldoPendienteCentavos {
+    if (estado == EstadoLiquidacion.anulada) return 0;
+    final restante = totalEsperadoCentavos - totalPagadoCentavos;
+    return restante < 0 ? 0 : restante;
   }
+
+  /// Fuente única de verdad para el estado económico visible (separa
+  /// liquidación confirmada sin pagos de una entrega aún sin liquidar).
+  EstadoLiquidacion get estadoEfectivo {
+    if (estado == EstadoLiquidacion.anulada) return EstadoLiquidacion.anulada;
+    if (estado == EstadoLiquidacion.observado) {
+      return EstadoLiquidacion.observado;
+    }
+    if (estado == EstadoLiquidacion.pendienteLiquidacion) {
+      return EstadoLiquidacion.pendienteLiquidacion;
+    }
+    if (totalEsperadoCentavos > 0 && saldoPendienteCentavos == 0) {
+      return EstadoLiquidacion.pagado;
+    }
+    if (totalPagadoCentavos > 0) return EstadoLiquidacion.pagadoParcialmente;
+    return EstadoLiquidacion.liquidado;
+  }
+
+  bool get esConfirmada =>
+      estado != EstadoLiquidacion.pendienteLiquidacion &&
+      estado != EstadoLiquidacion.anulada;
+
+  double get totalPagadoBs => totalPagadoCentavos / 100.0;
+
+  double get saldoPendienteBs => saldoPendienteCentavos / 100.0;
 
   DateTime? get fechaUltimoPagoUtc =>
       movimientos.isEmpty ? null : movimientos.first.fechaPagoUtc;
@@ -329,7 +358,7 @@ class LiquidacionEntregaModel {
   }
 
   bool get estaPagadaTotalmente =>
-      estado == EstadoLiquidacion.pagado && saldoPendienteBs <= 0.0;
+      estadoEfectivo == EstadoLiquidacion.pagado && saldoPendienteCentavos == 0;
 }
 
 enum TipoDerivadoLacteo {

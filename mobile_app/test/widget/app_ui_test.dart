@@ -25,7 +25,10 @@ void main() {
     await tester.tap(find.byKey(const Key('setup_start_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Buen día, Finca Esperanza'), findsOneWidget);
+    expect(
+        find.textContaining(
+            RegExp(r'^(Buen día|Buenas tardes|Buenas noches), Finca Esperanza$')),
+        findsOneWidget);
     expect(find.byKey(const Key('unified_bottom_navigation')), findsOneWidget);
     expect(find.textContaining('Pronóstico'), findsOneWidget);
 
@@ -41,7 +44,10 @@ void main() {
 
     await tester.tap(find.text('Mi campo').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calculadora de campo'));
+    final calc = find.text('Calculadora de campo');
+    await tester.ensureVisible(calc);
+    await tester.pumpAndSettle();
+    await tester.tap(calc);
     await tester.pumpAndSettle();
     expect(find.text('Pago de leche'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -171,8 +177,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final database = emptyTestDatabase();
     addTearDown(database.close);
-    final fincaId = await AcopioRepositoryImpl(database: database)
-        .inicializarPrimeraFinca(
+    final fincaId =
+        await AcopioRepositoryImpl(database: database).inicializarPrimeraFinca(
       nombreFinca: 'Finca de prueba',
       municipio: 'San Lorenzo',
     );
@@ -184,7 +190,10 @@ void main() {
     await tester.pumpWidget(testLactoRutaApp(database));
     await tester.pumpAndSettle();
     expect(find.text('LactoRuta Tarija'), findsOneWidget);
-    expect(find.text('Buen día, Finca de prueba'), findsOneWidget);
+    expect(
+        find.textContaining(
+            RegExp(r'^(Buen día|Buenas tardes|Buenas noches), Finca de prueba$')),
+        findsOneWidget);
     expect(find.text('Registrar'), findsOneWidget);
 
     await tester.tap(find.text('Negocio').last);

@@ -294,8 +294,8 @@ class _MapaState extends State<MapaCampo> {
               ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
-                      height: (MediaQuery.sizeOf(context).height * .39)
-                          .clamp(215.0, 450.0),
+                      height: (MediaQuery.sizeOf(context).height * .56)
+                          .clamp(320.0, 620.0),
                       child: LayoutBuilder(builder: (_, b) {
                         final pinta =
                             _Plano(d.$1, d.$2, b.biggest, trabajos, vertices);
@@ -348,6 +348,19 @@ class _MapaState extends State<MapaCampo> {
                     onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute(
+                            builder: (_) => _MapaPantallaCompleta(
+                                  titulo: zonas[zona],
+                                  zonas: d.$1,
+                                  lugares: d.$2,
+                                  trabajos: trabajos,
+                                  vertices: vertices,
+                                ))),
+                    icon: const Icon(Icons.fullscreen),
+                    label: const Text('Pantalla completa')),
+                OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
                             builder: (_) =>
                                 MapaDetallado(zona: zona, lugares: d.$2))),
                     icon: const Icon(Icons.layers_outlined),
@@ -361,6 +374,24 @@ class _MapaState extends State<MapaCampo> {
                       icon: const Icon(Icons.square_foot),
                       label:
                           Text(medir ? 'Cancelar medición' : 'Medir parcela'))
+              ]),
+              const SizedBox(height: 8),
+              const Wrap(spacing: 8, runSpacing: 6, children: [
+                Chip(
+                    avatar: Icon(Icons.layers_outlined, size: 16),
+                    label: Text('Límites municipales incluidos')),
+                Chip(
+                    avatar: Icon(Icons.map_outlined, size: 16),
+                    label: Text('MBTiles = mapa detallado')),
+                Chip(
+                    avatar: Icon(Icons.my_location, size: 16),
+                    label: Text('GPS real opcional')),
+                Chip(
+                    avatar: Icon(Icons.place_outlined, size: 16),
+                    label: Text('Punto manual')),
+                Chip(
+                    avatar: Icon(Icons.info_outline, size: 16),
+                    label: Text('Vial detallado no incluido')),
               ]),
               if (widget.finca.isNotEmpty)
                 Card(
@@ -481,6 +512,62 @@ class _MapaState extends State<MapaCampo> {
                     'Guarda tu finca, parcelas, potreros y puntos de agua para consultarlos aquí.'),
             ]);
       });
+}
+
+class _MapaPantallaCompleta extends StatefulWidget {
+  const _MapaPantallaCompleta({
+    required this.titulo,
+    required this.zonas,
+    required this.lugares,
+    required this.trabajos,
+    required this.vertices,
+  });
+  final String titulo;
+  final List zonas;
+  final List<Lugar> lugares;
+  final List<Trabajo> trabajos;
+  final List<Coordenada> vertices;
+
+  @override
+  State<_MapaPantallaCompleta> createState() => _MapaPantallaCompletaState();
+}
+
+class _MapaPantallaCompletaState extends State<_MapaPantallaCompleta> {
+  final _vista = TransformationController();
+
+  @override
+  void dispose() {
+    _vista.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: Text(widget.titulo),
+          actions: [
+            IconButton(
+              tooltip: 'Centrar mapa',
+              icon: const Icon(Icons.center_focus_strong),
+              onPressed: () => _vista.value = Matrix4.identity(),
+            ),
+          ],
+        ),
+        body: LayoutBuilder(builder: (_, b) {
+          final pinta = _Plano(
+            widget.zonas,
+            widget.lugares,
+            b.biggest,
+            widget.trabajos,
+            widget.vertices,
+          );
+          return InteractiveViewer(
+            transformationController: _vista,
+            maxScale: 24,
+            child: CustomPaint(size: b.biggest, painter: pinta),
+          );
+        }),
+      );
 }
 
 class _Plano extends CustomPainter {

@@ -70,7 +70,9 @@ En Mi campo selecciona Capacitación y Practicar sin internet. Intenta contestar
 
 ## LactoIA
 
-Pregunta por escrito «¿Cuánto produje hoy?» o «¿Cuánto me deben?». Comprueba que estás en la finca correcta. Si el teléfono ofrece dictado, revisa la transcripción, en particular los decimales. Verifica los valores de cualquier propuesta y confirma en el formulario. La falta de datos necesita una revisión del historial.
+Desde **Inicio** toca la tarjeta **«Preguntar a LactoIA»** (o en **Mi campo → Aprender y compartir → LactoIA**). Pregunta por escrito «¿Cuánto me deben?», «¿Cuánto produje hoy?» o usa los botones rápidos bajo el saludo «¿En qué puedo ayudarte hoy?». También incluye recomendaciones locales de tu finca en la sección plegable superior y el botón **Nueva conversación**.
+
+Si el teléfono ofrece dictado, revisa la transcripción, en particular los decimales. En Android 10 el dictado offline y la lectura en voz alta dependen de los paquetes/servicios instalados en el teléfono (el Samsung `SM-M105M` de prueba no incluye motor TTS); el modo texto funciona siempre sin internet. Verifica los valores de cualquier propuesta y confirma en el formulario. La falta de datos necesita una revisión del historial.
 
 ## Ante un problema
 

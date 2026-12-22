@@ -178,28 +178,33 @@ class GestionGanaderaUseCases {
       }
     }
 
-    double gastosMes = 0;
+    int gastosMesCentavos = 0;
     for (final g in gastos) {
       if (esMesActual(g.fechaUtc)) {
-        gastosMes += g.montoBs;
+        gastosMesCentavos += (g.montoBs * 100).round();
       }
     }
 
-    double pendienteCobro = 0;
+    int pendienteCobroCentavos = 0;
     int mayorDiasDeuda = 0;
-    double totalLiquidacionesMes = 0;
+    int totalLiquidacionesMesCentavos = 0;
 
     for (final liq in liquidaciones) {
-      if (liq.saldoPendienteBs > 0) {
-        pendienteCobro += liq.saldoPendienteBs;
+      if (!liq.esConfirmada) continue;
+      if (liq.saldoPendienteCentavos > 0) {
+        pendienteCobroCentavos += liq.saldoPendienteCentavos;
         if (liq.diasDesdeEntrega > mayorDiasDeuda) {
           mayorDiasDeuda = liq.diasDesdeEntrega;
         }
       }
       if (esMesActual(liq.fechaEntregaUtc)) {
-        totalLiquidacionesMes += liq.totalEsperadoBs;
+        totalLiquidacionesMesCentavos += liq.totalEsperadoCentavos;
       }
     }
+
+    final gastosMes = gastosMesCentavos / 100.0;
+    final pendienteCobro = pendienteCobroCentavos / 100.0;
+    final totalLiquidacionesMes = totalLiquidacionesMesCentavos / 100.0;
 
     final dineroEstimadoProduccion =
         litrosMes > 0 ? litrosMes * tarifaReferenciaBs : totalLiquidacionesMes;

@@ -232,7 +232,7 @@ class PlantaRecepcionScreen extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        '${DateFormat('dd/MM/yyyy').format(liq.fechaEntregaUtc.toLocal())} · ${liq.litros.toStringAsFixed(1)} L × Bs ${liq.precioPactadoBs.toStringAsFixed(2)} · ${liq.estado.etiqueta}',
+                        '${DateFormat('dd/MM/yyyy').format(liq.fechaEntregaUtc.toLocal())} · ${liq.litros.toStringAsFixed(1)} L × Bs ${liq.precioPactadoBs.toStringAsFixed(2)} · ${liq.estadoEfectivo.etiqueta}',
                         style: TextStyle(
                           fontSize: 12,
                           color: context.tono(LactoColors.grisNeutro),
@@ -259,13 +259,15 @@ class PlantaRecepcionScreen extends StatelessWidget {
                           if (liq.estado ==
                               EstadoLiquidacion.pendienteLiquidacion)
                             const SizedBox(width: 8),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: () =>
-                                  _registrarDesembolso(context, liq),
-                              child: const Text('Registrar abono'),
+                          if (liq.esConfirmada &&
+                              liq.saldoPendienteCentavos > 0)
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: () =>
+                                    _registrarDesembolso(context, liq),
+                                child: const Text('Registrar abono'),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ],
