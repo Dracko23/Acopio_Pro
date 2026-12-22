@@ -354,21 +354,31 @@ class LactoIAFlotante extends StatefulWidget {
 
 class _LactoIAFlotanteState extends State<LactoIAFlotante> {
   double _dx = 16;
-  double _dy = 8;
+  double _dy = 12;
   bool _mini = false;
   bool _cargado = false;
+  bool _reparandoPrefs = false;
 
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((p) {
       if (!mounted) return;
+      final dxRaw = p.getDouble('lacto.ia.dx');
+      final dyRaw = p.getDouble('lacto.ia.posicionVertical');
+      final dxValido =
+          dxRaw != null && dxRaw.isFinite && dxRaw >= 0 && dxRaw <= 1600;
+      final dyValido =
+          dyRaw != null && dyRaw.isFinite && dyRaw >= 0 && dyRaw <= 1600;
       setState(() {
-        _dx = p.getDouble('lacto.ia.dx') ?? 16;
-        _dy = p.getDouble('lacto.ia.posicionVertical') ?? 8;
+        _dx = dxValido ? dxRaw : 16;
+        _dy = dyValido ? dyRaw : 12;
         _mini = p.getBool('lacto.ia.mini') ?? false;
         _cargado = true;
       });
+      if (!dxValido || !dyValido) {
+        _guardar();
+      }
     });
   }
 
@@ -384,33 +394,58 @@ class _LactoIAFlotanteState extends State<LactoIAFlotante> {
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return const SizedBox.shrink();
     }
-    return LayoutBuilder(builder: (context, c) {
-      final size = _mini ? 44.0 : 60.0;
+    final safePad = MediaQuery.paddingOf(context);
+    final c = Theme.of(context).colorScheme;
+    final esOscuro = Theme.of(context).brightness == Brightness.dark;
+    return LayoutBuilder(builder: (context, constraints) {
+      final size = _mini ? 44.0 : 56.0;
       final ancho = _mini
           ? 48.0
-          : MediaQuery.textScalerOf(context).scale(14) < 19
-              ? 164.0
-              : 60.0;
-      final right =
-          _dx.clamp(10.0, (c.maxWidth - ancho - 10).clamp(10.0, 2000.0));
-      final bottom =
-          _dy.clamp(8.0, (c.maxHeight - size - 76).clamp(8.0, 2000.0));
+          : (MediaQuery.textScalerOf(context).scale(14) < 19 &&
+                  constraints.maxWidth >= 320)
+              ? 162.0
+              : 58.0;
+      final minRight = 10.0 + safePad.right;
+      final maxRight =
+          (constraints.maxWidth - ancho - 10.0 - safePad.left)
+              .clamp(minRight, 2000.0);
+      final minBottom = 10.0 + safePad.bottom;
+      final maxBottom =
+          (constraints.maxHeight - size - 80.0 - safePad.top)
+              .clamp(minBottom, 2000.0);
+      final right = _dx.clamp(minRight, maxRight);
+      final bottom = _dy.clamp(minBottom, maxBottom);
+
+      // Si una coordenada guardada quedó fuera de límites (p. ej. cambio de tamaño o rotación),
+      // se normaliza y persiste automáticamente para que la burbuja nunca desaparezca.
+      if (_cargado &&
+          !_reparandoPrefs &&
+          ((_dx - right).abs() > 1.0 || (_dy - bottom).abs() > 1.0)) {
+        _reparandoPrefs = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _dx = right;
+          _dy = bottom;
+          _reparandoPrefs = false;
+          _guardar();
+        });
+      }
+
       return Stack(children: [
         Positioned(
             right: right,
             bottom: bottom,
             child: Opacity(
-                opacity: _cargado ? 1 : 0.9,
+                opacity: _cargado ? 1 : 0.92,
                 child: Tooltip(
                     message:
                         'LactoIA · Arrastra para mover o mantén pulsado para ${_mini ? 'ampliar' : 'minimizar'}',
                     child: GestureDetector(
                         onPanUpdate: (d) {
                           setState(() {
-                            _dx = (_dx - d.delta.dx).clamp(10.0,
-                                (c.maxWidth - ancho - 10).clamp(10.0, 2000.0));
-                            _dy = (_dy - d.delta.dy).clamp(8.0,
-                                (c.maxHeight - size - 76).clamp(8.0, 2000.0));
+                            _dx = (_dx - d.delta.dx).clamp(minRight, maxRight);
+                            _dy = (_dy - d.delta.dy)
+                                .clamp(minBottom, maxBottom);
                           });
                         },
                         onPanEnd: (_) => _guardar(),
@@ -421,62 +456,117 @@ class _LactoIAFlotanteState extends State<LactoIAFlotante> {
                         child: Semantics(
                             button: true,
                             label: 'Preguntar a LactoIA',
-                            child: Material(
-                                shape: const StadiumBorder(
-                                    side: BorderSide(
-                                        color: Colors.white, width: 2)),
-                                elevation: 4,
-                                color: const Color(0xff006457),
-                                child: InkWell(
-                                    customBorder: const StadiumBorder(),
-                                    onTap: widget.abrir,
-                                    child: SizedBox(
-                                        width: ancho,
-                                        height: _mini ? 48 : size,
-                                        child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox.square(
-                                                  key: const Key(
-                                                      'lacto_ia_floating_bubble'),
-                                                  dimension: size,
-                                                  child: Stack(
-                                                      alignment:
-                                                          Alignment.center,
-                                                      children: [
-                                                        VacaCampo(
-                                                            size: size - 6),
-                                                        const Positioned(
-                                                            right: 3,
-                                                            top: 4,
-                                                            child: Icon(
-                                                                Icons
-                                                                    .chat_rounded,
-                                                                color: Colors
-                                                                    .white,
-                                                                size: 16))
-                                                      ])),
-                                              if (ancho > 60)
-                                                const Expanded(
-                                                    child: Padding(
-                                                        padding:
-                                                            EdgeInsets.only(
-                                                                right: 10),
-                                                        child: FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
-                                                            child: Text(
-                                                                'Pregúntame',
-                                                                style: TextStyle(
+                            child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: esOscuro
+                                        ? const [
+                                            Color(0xFF16805B),
+                                            Color(0xFF0F2942),
+                                          ]
+                                        : const [
+                                            Color(0xFF0F2942),
+                                            Color(0xFF16805B),
+                                          ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: esOscuro
+                                        ? c.primary.withValues(alpha: 0.7)
+                                        : Colors.white,
+                                    width: 2.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF0F2942)
+                                          .withValues(alpha: 0.34),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Material(
+                                    type: MaterialType.transparency,
+                                    child: InkWell(
+                                        customBorder: const StadiumBorder(),
+                                        onTap: widget.abrir,
+                                        child: SizedBox(
+                                            width: ancho,
+                                            height: _mini ? 48.0 : size,
+                                            child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  SizedBox.square(
+                                                      key: const Key(
+                                                          'lacto_ia_floating_bubble'),
+                                                      dimension: size,
+                                                      child: Stack(
+                                                          alignment:
+                                                              Alignment.center,
+                                                          children: [
+                                                            VacaCampo(
+                                                                size: size - 8),
+                                                            Positioned(
+                                                                right: 4,
+                                                                top: 4,
+                                                                child: Container(
+                                                                  width: 14,
+                                                                  height: 14,
+                                                                  decoration:
+                                                                      const BoxDecoration(
+                                                                    color: Color(
+                                                                        0xFFD95D39),
+                                                                    shape: BoxShape
+                                                                        .circle,
+                                                                  ),
+                                                                  child: const Icon(
+                                                                    Icons
+                                                                        .auto_awesome,
                                                                     color: Colors
                                                                         .white,
-                                                                    fontSize:
-                                                                        16,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w700)))))
-                                            ])))))))))
+                                                                    size: 9,
+                                                                  ),
+                                                                ))
+                                                          ])),
+                                                  if (ancho > 60)
+                                                    const Expanded(
+                                                        child: Padding(
+                                                            padding:
+                                                                EdgeInsets.only(
+                                                                    right: 12),
+                                                            child: FittedBox(
+                                                                fit: BoxFit
+                                                                    .scaleDown,
+                                                                child: Column(
+                                                                  mainAxisAlignment:
+                                                                      MainAxisAlignment
+                                                                          .center,
+                                                                  crossAxisAlignment:
+                                                                      CrossAxisAlignment
+                                                                          .start,
+                                                                  children: [
+                                                                    Text(
+                                                                        'LactoIA',
+                                                                        style: TextStyle(
+                                                                            color: Colors
+                                                                                .white,
+                                                                            fontSize:
+                                                                                14,
+                                                                            fontWeight:
+                                                                                FontWeight.w800)),
+                                                                    Text(
+                                                                        'Pregúntame',
+                                                                        style: TextStyle(
+                                                                            color: Colors
+                                                                                .white70,
+                                                                            fontSize:
+                                                                                11,
+                                                                            fontWeight:
+                                                                                FontWeight.w600)),
+                                                                  ],
+                                                                ))))
+                                                ]))))))))))
       ]);
     });
   }

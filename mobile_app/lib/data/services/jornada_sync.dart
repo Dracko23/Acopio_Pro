@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'captura_campo.dart';
@@ -253,6 +254,18 @@ class JornadaSync extends ChangeNotifier {
     return jsonDecode(utf8.decode(response.bodyBytes)) as Datos;
   }
 
+  static bool _esHostLocalPermitido(String host) {
+    if (['127.0.0.1', 'localhost', '::1', '10.0.2.2'].contains(host)) {
+      return true;
+    }
+    if (!kDebugMode) return false;
+    return host.startsWith('192.168.') ||
+        host.startsWith('10.') ||
+        RegExp(r'^172\.(1[6-9]|2\d|3[0-1])\.').hasMatch(host);
+  }
+
+  String get servidorActual => _url;
+
   Future<bool> conectar(String url, String token, String productor,
       Future<bool> Function(String) confirmar) async {
     if (_busy || activo || _closed) return false;
@@ -264,8 +277,7 @@ class JornadaSync extends ChangeNotifier {
         uri.hasFragment ||
         (uri.path.isNotEmpty && uri.path != '/') ||
         !(uri.scheme == 'https' ||
-            (uri.scheme == 'http' &&
-                ['127.0.0.1', 'localhost', '::1'].contains(uri.host))) ||
+            (uri.scheme == 'http' && _esHostLocalPermitido(uri.host))) ||
         token.trim().length < 32 ||
         productor.isEmpty) {
       _mensaje('Revisa la dirección segura, la clave y la finca.');
@@ -295,8 +307,19 @@ class JornadaSync extends ChangeNotifier {
       }
       _cuenta = c;
     } catch (e) {
-      _mensaje(
-          e == 401 ? 'Clave no válida' : 'No se pudo verificar la cuenta.');
+      if (e == 401) {
+        _mensaje('Clave no válida');
+      } else if (e is TimeoutException) {
+        _mensaje('Tiempo agotado al conectar con $_url. Revisa tu red o la IP del servidor.');
+      } else if (e is HandshakeException || e is TlsException) {
+        _mensaje('Error de certificado HTTPS en $_url. Verifica la fecha del teléfono.');
+      } else if (e is SocketException || e is http.ClientException) {
+        _mensaje('No se pudo conectar con $_url. Verifica Wi-Fi/USB (adb reverse) o la IP LAN.');
+      } else if (e is int) {
+        _mensaje('El servidor respondió HTTP $e.');
+      } else {
+        _mensaje('No se pudo verificar la cuenta.');
+      }
       return false;
     } finally {
       if (!activo) _token = '';

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
+import '../../data/services/captura_campo.dart';
 import '../../data/services/herramientas.dart';
 
 Uint8List recortarCentro(Uint8List bytes) {
@@ -29,7 +31,7 @@ class _CamaraCampoState extends State<CamaraCampo> {
   int? textura;
   late final AppLifecycleListener ciclo;
   double aspecto = .75;
-  bool permiteFlash = false, dos = false;
+  bool permiteFlash = false, dos = false, permisoBloqueado = false;
   String? aviso;
   Uint8List? original, vista;
   @override
@@ -59,6 +61,7 @@ class _CamaraCampoState extends State<CamaraCampo> {
       ocupada = true;
       textura = null;
       aviso = null;
+      permisoBloqueado = false;
       vista = null;
       original = null;
       flash = false;
@@ -69,7 +72,11 @@ class _CamaraCampoState extends State<CamaraCampo> {
       dos = caps['Cámara frontal'] == true && caps['Cámara trasera'] == true;
       if (caps['Cámara trasera'] == false) frente = true;
       if (!await Herramientas.permiso('camara')) {
-        aviso = 'Sin permiso de cámara. Puedes volver y elegir una imagen.';
+        final estado = await Herramientas.permisoEstado('camara');
+        permisoBloqueado = estado == 'bloqueado';
+        aviso = permisoBloqueado
+            ? 'Permiso de cámara bloqueado. Ábrelo en Ajustes para tomar fotos.'
+            : 'Sin permiso de cámara. Concede el permiso o vuelve para elegir una imagen.';
         return;
       }
       if (!mounted) return;
@@ -82,8 +89,42 @@ class _CamaraCampoState extends State<CamaraCampo> {
       textura = d?['id'] as int?;
       permiteFlash = d?['flash'] == true;
       aspecto = (d?['proporcion'] as num?)?.toDouble() ?? .75;
+    } on PlatformException catch (e) {
+      permisoBloqueado = e.code == 'permiso_bloqueado';
+      aviso = e.message ??
+          'No se pudo abrir la cámara integrada. Puedes usar la cámara del teléfono o elegir una foto.';
     } catch (_) {
-      aviso = 'No se pudo abrir la cámara. Vuelve para elegir una foto.';
+      aviso =
+          'No se pudo abrir la cámara integrada. Puedes usar la cámara del teléfono o elegir una foto.';
+    } finally {
+      if (mounted) setState(() => ocupada = false);
+    }
+  }
+
+  Future<void> usarCamaraSistema() async {
+    if (ocupada) return;
+    setState(() => ocupada = true);
+    try {
+      await Herramientas.detener('cerrarCamara');
+      final bytes = await CapturaCampo.obtener<Uint8List>('foto');
+      if (!mounted) return;
+      if (bytes != null && bytes.isNotEmpty) {
+        setState(() {
+          original = vista = bytes;
+          aviso = null;
+          textura = null;
+        });
+      }
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        permisoBloqueado = e.code == 'permiso_bloqueado';
+        aviso = e.message ?? 'No se pudo abrir la cámara del teléfono.';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => aviso = 'No se pudo abrir la cámara del teléfono.');
+      }
     } finally {
       if (mounted) setState(() => ocupada = false);
     }
@@ -170,10 +211,22 @@ class _CamaraCampoState extends State<CamaraCampo> {
                             ? null
                             : () => Navigator.pop(context, vista),
                         child: const Text('Usar foto'))
-                  ] else if (aviso != null)
-                    OutlinedButton(
+                  ] else if (aviso != null) ...[
+                    if (permisoBloqueado)
+                      FilledButton.icon(
+                          onPressed: Herramientas.abrirAjustes,
+                          icon: const Icon(Icons.settings_outlined),
+                          label: const Text('Abrir ajustes')),
+                    OutlinedButton.icon(
                         onPressed: ocupada ? null : abrir,
-                        child: const Text('Reintentar'))
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar')),
+                    if (!permisoBloqueado)
+                      TextButton.icon(
+                          onPressed: ocupada ? null : usarCamaraSistema,
+                          icon: const Icon(Icons.photo_camera_back_outlined),
+                          label: const Text('Cámara del sistema')),
+                  ]
                   else if (textura != null) ...[
                     if (permiteFlash)
                       IconButton(

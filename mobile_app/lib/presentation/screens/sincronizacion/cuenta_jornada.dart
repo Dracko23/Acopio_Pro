@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../data/services/captura_campo.dart';
 import '../../../data/services/jornada_sync.dart';
+import '../../../data/services/sincronizacion_stream_service.dart';
+import '../../../data/services/sync_engine.dart';
+import '../../../domain/repositories/acopio_repository.dart';
+import 'sincronizacion_screen.dart';
 
 class CuentaJornada extends StatefulWidget {
   const CuentaJornada(
@@ -18,6 +25,39 @@ class _CuentaJornadaState extends State<CuentaJornada> {
   final url = TextEditingController(), clave = TextEditingController();
   bool esperando = false;
   bool recordar = false;
+  String _urlApiLocal = SyncEngine.defaultBaseUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarUrlLocal();
+  }
+
+  Future<void> _cargarUrlLocal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(SyncEngine.prefBaseUrlKey);
+      if (mounted && saved != null && saved.trim().isNotEmpty) {
+        setState(() => _urlApiLocal = saved.trim());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _abrirConsola3Nodos() async {
+    final db = context.read<CapturaCampo>().db;
+    final acopioRepo = context.read<AcopioRepository>();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => SincronizacionScreen(
+          crearServicio: () => SincronizacionStreamService(
+            database: db,
+            acopioRepository: acopioRepo,
+          ),
+        ),
+      ),
+    );
+    if (mounted) await _cargarUrlLocal();
+  }
   @override
   void dispose() {
     url.dispose();
@@ -75,7 +115,45 @@ class _CuentaJornadaState extends State<CuentaJornada> {
                   leading: Icon(
                       sync.activo ? Icons.cloud_outlined : Icons.phone_android),
                   title: Text(sync.estado),
-                  subtitle: sync.activo ? Text(sync.identidad) : null)),
+                  subtitle: sync.activo
+                      ? Text('${sync.identidad}\nServidor: ${sync.servidorActual}')
+                      : Text('Servidor API configurado: $_urlApiLocal'))),
+          const SizedBox(height: 10),
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Icon(Icons.dns_outlined,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Text('Sincronización 3 Nodos (API / PostgreSQL)',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700))),
+                        ]),
+                        const SizedBox(height: 6),
+                        Text('URL configurada: $_urlApiLocal',
+                            style: const TextStyle(
+                                fontFamily: 'monospace', fontSize: 12)),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'En teléfono físico por USB, usar localhost:5050 requiere ejecutar en la PC: adb reverse tcp:5050 tcp:5050. Por Wi-Fi usa la IP LAN de tu PC (ej. http://192.168.0.x:5050/api/sync).',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          key: const Key('btn_abrir_consola_sync'),
+                          onPressed: _abrirConsola3Nodos,
+                          icon: const Icon(Icons.sync_alt_rounded),
+                          label: const Text('Configurar servidor y sincronizar (PUSH/PULL)'),
+                        ),
+                      ]))),
           const SizedBox(height: 16),
           if (widget.productor == null)
             const Text('Configura primero tu finca.')

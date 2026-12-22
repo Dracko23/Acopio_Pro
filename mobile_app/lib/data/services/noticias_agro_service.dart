@@ -1,5 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show HttpDate;
+import 'dart:io' show HandshakeException, HttpDate, SocketException, TlsException;
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -76,14 +77,40 @@ class NoticiasAgroService {
     if (_ownsClient) _client.close();
   }
 
+  static const _headersRss = {
+    'User-Agent':
+        'Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 LactoRutaTarija/1.0',
+    'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+    'Accept-Language': 'es-BO,es-419;q=0.9,es;q=0.8',
+  };
+
   Future<NoticiasAgroResultado> cargarNoticias({
     Duration timeout = const Duration(seconds: 12),
   }) async {
+    String? ultimoError;
+    void registrarError(Object error) {
+      if (error is TimeoutException) {
+        ultimoError ??=
+            'Tiempo de espera agotado al consultar noticias agropecuarias. Revisa tu conexión y toca Reintentar carga.';
+      } else if (error is HandshakeException || error is TlsException) {
+        ultimoError ??=
+            'Error de certificado seguro (HTTPS) al conectar con las noticias. Revisa la fecha del teléfono e intenta de nuevo.';
+      } else if (error is SocketException || error is http.ClientException) {
+        ultimoError ??=
+            'Sin acceso a internet para cargar noticias. Comprueba Wi-Fi o datos móviles y toca Reintentar carga.';
+      } else if (error is int) {
+        ultimoError ??=
+            'El servicio de noticias respondió HTTP $error. Toca Reintentar carga más tarde.';
+      }
+    }
+
     final resultados = await Future.wait(
       [
-        for (final busqueda in _busquedas) _leerFeed(busqueda, timeout),
+        for (final busqueda in _busquedas)
+          _leerFeed(busqueda, timeout, onError: registrarError),
         for (final rss in _rss.split(',').take(5))
-          if (_origen(rss) case final u?) _leerFeed('', timeout, origen: u),
+          if (_origen(rss) case final u?)
+            _leerFeed('', timeout, origen: u, onError: registrarError),
         if (_origen(_api) case final api?) _leerApi(api, timeout)
       ],
     );
@@ -112,8 +139,9 @@ class NoticiasAgroService {
     if (ordenadas.isEmpty) {
       final cache = await _leerCache();
       if (cache != null) return cache;
-      throw const NoticiasAgroServiceException(
-        'No se pudieron cargar noticias y todavía no hay publicaciones guardadas.',
+      throw NoticiasAgroServiceException(
+        ultimoError ??
+            'No se pudieron cargar noticias y todavía no hay publicaciones guardadas.',
       );
     }
 
@@ -126,8 +154,12 @@ class NoticiasAgroService {
     return resultado;
   }
 
-  Future<List<NoticiaAgroModel>> _leerFeed(String busqueda, Duration timeout,
-      {Uri? origen}) async {
+  Future<List<NoticiaAgroModel>> _leerFeed(
+    String busqueda,
+    Duration timeout, {
+    Uri? origen,
+    void Function(Object error)? onError,
+  }) async {
     try {
       final uri = origen ??
           Uri.https('news.google.com', '/rss/search', {
@@ -136,8 +168,12 @@ class NoticiasAgroService {
             'gl': 'BO',
             'ceid': 'BO:es-419',
           });
-      final response = await _client.get(uri).timeout(timeout);
-      if (response.statusCode != 200) return const [];
+      final response =
+          await _client.get(uri, headers: _headersRss).timeout(timeout);
+      if (response.statusCode != 200) {
+        onError?.call(response.statusCode);
+        return const [];
+      }
       String xml;
       try {
         xml = utf8.decode(response.bodyBytes);
@@ -173,6 +209,7 @@ class NoticiasAgroService {
           .where((noticia) => noticia.titulo.isNotEmpty && _valida(noticia.url))
           .toList();
     } catch (error) {
+      onError?.call(error);
       debugPrint('No se pudo interpretar noticias RSS: $error');
       return const [];
     }

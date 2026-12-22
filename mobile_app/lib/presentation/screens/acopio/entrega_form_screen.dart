@@ -1,5 +1,6 @@
 import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../widgets/borrador_campo.dart';
 import '../../../data/services/captura_campo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -945,7 +946,7 @@ class _EntregaFormScreenState extends State<EntregaFormScreen>
                                   maxLines: 2,
                                   decoration: InputDecoration(
                                     suffixIcon: IconButton(
-                                        tooltip: 'Dictar sin conexión',
+                                        tooltip: 'Dictar observación por voz',
                                         icon:
                                             const Icon(Icons.mic_none_rounded),
                                         onPressed: () async {
@@ -957,6 +958,22 @@ class _EntregaFormScreenState extends State<EntregaFormScreen>
                                               _obsCtrl.text =
                                                   '${_obsCtrl.text} $texto'
                                                       .trim();
+                                            }
+                                          } on PlatformException catch (e) {
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(SnackBar(
+                                                      content: Text(e.message ??
+                                                          'Dictado no disponible. En Android 10 requiere voz de Google / internet, o puedes escribir.'),
+                                                      action: e.code ==
+                                                              'permiso_bloqueado'
+                                                          ? const SnackBarAction(
+                                                              label:
+                                                                  'Abrir ajustes',
+                                                              onPressed:
+                                                                  CapturaCampo
+                                                                      .abrirAjustes)
+                                                          : null));
                                             }
                                           } catch (_) {
                                             if (context.mounted) {

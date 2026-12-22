@@ -437,7 +437,7 @@ class _SincronizacionScreenState extends State<SincronizacionScreen> {
             children: [
               const Expanded(
                 child: Text(
-                  'Local: localhost:5050 · Android: 10.0.2.2:5050',
+                  'USB: localhost:5050 (requiere adb reverse tcp:5050 tcp:5050) · Wi-Fi: IP LAN de la PC · Emulador: 10.0.2.2:5050',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11,

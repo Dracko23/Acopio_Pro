@@ -6,7 +6,8 @@ import '../comunidad_campo.dart';
 import '../mapa_campo.dart';
 import '../tiempo_campo.dart';
 import '../../../data/repositories/red_campo.dart';
-import '../../widgets/captura_campo.dart';
+import '../../widgets/qr_animal_widgets.dart';
+import '../../../domain/usecases/ganaderia/ficha_campo.dart';
 import '../productor/productor_hato_screen.dart';
 import '../trabajo_campo.dart';
 import '../../../data/repositories/trabajo_campo.dart';
@@ -466,8 +467,18 @@ class _MainShellScreenState extends State<MainShellScreen> {
           _sync.cambiosRed.value++;
         }
       case 'qr':
-        final valor = await capturar<String>(context, 'qr');
-        if (mounted && valor != null) await _resolverQr(valor);
+        final valor = await Navigator.of(context).push<String>(
+          MaterialPageRoute<String>(
+            builder: (_) => const EscanerQrScreen(
+              titulo: 'Escanear QR',
+              subtitulo:
+                  'Enfoca el código QR del animal, entrega o lote, o ingrésalo manualmente.',
+            ),
+          ),
+        );
+        if (mounted && valor != null && valor.trim().isNotEmpty) {
+          await _resolverQr(valor);
+        }
       case 'ordeno':
         if (productorId == null) {
           setState(() => _config = null);
@@ -497,53 +508,94 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   Future<void> _resolverQr(String codigo) async {
-    final partes = codigo.trim().split('/');
+    final productorActivo = _config?.productorId;
+    if (productorActivo == null || productorActivo.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Configura primero tu finca para identificar códigos QR.'),
+        ));
+      }
+      return;
+    }
+
+    final raw = codigo.trim();
+    final parsed = CodigoQrLactoRuta.parsear(raw);
+    final animalesFinca =
+        await widget.gestionRepository.getAnimales(productorId: productorActivo);
+    if (!mounted) return;
+
+    // 1) Coincidencia directa con un animal de la finca activa (lr7/a/, lactoruta://animal/, JSON o arete)
+    final animalEncontrado =
+        identificarArete(animalesFinca, productorActivo, raw);
+    if (animalEncontrado != null) {
+      await mostrarFichaAnimalRapida(
+        context,
+        animal: animalEncontrado,
+        nombreFinca: _config!.nombreFinca,
+        onAnotarOrdeno: () {
+          abrirFormularioOrdeno(context, productorActivo);
+        },
+        onAgregarObservacion: () {
+          _openMore('ganado');
+        },
+        onVerHistorial: () {
+          _openMore('ganado');
+        },
+        onVerQr: () {
+          mostrarModalQrAnimal(
+            context,
+            animal: animalEncontrado,
+            nombreFinca: _config!.nombreFinca,
+            hatoCompleto: animalesFinca,
+          );
+        },
+      );
+      return;
+    }
+
     String detalle =
-        'Código desconocido en este dispositivo. Revisa el arete o el comprobante.';
-    if (_config?.productorId == null) return;
-    if (partes.length == 3 && partes.first == 'lr7') {
-      final id = partes.last;
-      if (partes[1] == 'a') {
-        final a = (await widget.gestionRepository
-                .getAnimales(productorId: _config?.productorId))
-            .where((a) => a.id == id)
-            .firstOrNull;
-        if (a != null) {
-          detalle =
-              'Arete ${a.codigoIdentificacion} · ${a.nombre}\n${a.raza} · ${a.estadoProductivo.etiqueta}';
-        }
-      } else if (partes[1] == 'r') {
-        final e = context
-            .read<AcopioBloc>()
-            .state
-            .entregas
-            .where((e) => e.id == id && e.productorId == _config!.productorId)
-            .firstOrNull;
-        if (e != null) {
-          if (mounted) {
-            await Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => EntregaDetailScreen(entregaId: e.id)));
-          }
-          return;
-        }
-      } else if (partes[1] == 'l') {
-        final r = await _sync.db
-            .customSelect(
-                "SELECT elaboracion_id AS id,productor_id FROM finca_lote")
-            .get();
-        if (r.any((e) =>
-            e.data['id'] == id &&
-            e.data['productor_id'] == _config?.productorId)) {
-          detalle =
-              'Lote registrado. Consulta su ficha en Negocio · Transformar.';
-        }
+        'Código QR no encontrado en ${_config!.nombreFinca}. Revisa el arete o el comprobante.';
+
+    if (parsed != null && parsed.tipo == 'animal') {
+      final todosAnimales = await widget.gestionRepository.getAnimales();
+      if (!mounted) return;
+      final enOtraFinca = todosAnimales
+          .any((a) => a.id == parsed.id && a.productorId != productorActivo);
+      if (enOtraFinca) {
+        detalle =
+            'Este código QR pertenece a otra finca y no puede abrirse desde ${_config!.nombreFinca}.';
+      }
+    } else if (parsed != null && parsed.tipo == 'recepcion') {
+      final e = context
+          .read<AcopioBloc>()
+          .state
+          .entregas
+          .where((e) => e.id == parsed.id && e.productorId == productorActivo)
+          .firstOrNull;
+      if (e != null) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => EntregaDetailScreen(entregaId: e.id)));
+        return;
+      }
+      detalle =
+          'El comprobante de entrega no pertenece a esta finca o no está guardado en este dispositivo.';
+    } else if (parsed != null && parsed.tipo == 'lote') {
+      final r = await _sync.db
+          .customSelect(
+              "SELECT elaboracion_id AS id,productor_id FROM finca_lote")
+          .get();
+      if (r.any((e) =>
+          e.data['id'] == parsed.id &&
+          e.data['productor_id'] == productorActivo)) {
+        detalle = 'Lote registrado. Consulta su ficha en Negocio · Transformar.';
       }
     }
+
     if (mounted) {
       await showDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
-                  title: const Text('Consulta local'),
+                  title: const Text('Consulta de código QR'),
                   content: Text(detalle),
                   actions: [
                     TextButton(
@@ -1022,6 +1074,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         _openMore('agenda');
       case PasoIA.clima:
         _openMore('clima');
+      case PasoIA.mapa:
+        _openMore('mapa');
       case PasoIA.biblioteca:
         break;
     }
@@ -1194,8 +1248,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
       0 => _InicioDashboard(
           config: config,
           clima: _weather,
-          onActualizarClima: () => setState(() =>
-              _weather = widget.climaService.obtenerClima(config.municipio)),
+          onActualizarClima: () {
+            setState(() {
+              _weather = widget.climaService.obtenerClima(config.municipio);
+            });
+          },
           onCampo: _openMore,
           admin: _sync.rol == 'administrador',
           onHistorial: () => _irASeccion(1),
@@ -1300,8 +1357,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
               service: widget.noticiasService, conectado: _connected),
           'comunidad' => const ComunidadRuralScreen(),
           'documentos' => const MisDocumentosScreen(),
-          'ganado' => const ProductorHatoScreen(),
-          'sanidad' => const ProductorHatoScreen(soloSanidad: true),
+          'ganado' => ProductorHatoScreen(nombreFinca: _config!.nombreFinca),
+          'sanidad' => ProductorHatoScreen(
+              soloSanidad: true, nombreFinca: _config!.nombreFinca),
           'aprende' =>
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(

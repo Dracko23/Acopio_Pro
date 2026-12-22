@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -21,7 +22,7 @@ class _TrabajoState extends State<TrabajoCampo> {
   Map<String, bool> capacidades = {};
   Map<String, num> datos = {};
   List<Trabajo> historial = [];
-  String? id, mensaje;
+  String? id, mensaje, accionGps;
   Timer? timer;
   bool sensores = false, leyendo = false, iniciando = false, cerrando = false;
   double metros = 0;
@@ -139,7 +140,11 @@ class _TrabajoState extends State<TrabajoCampo> {
                   ]));
       if (ok != true || !mounted) return;
       if (!await Herramientas.permiso('gps')) {
-        mensaje = 'GPS sin permiso preciso. Usa el mapa manual.';
+        final estado = await Herramientas.permisoEstado('gps');
+        accionGps = estado == 'bloqueado' ? 'ajustes' : null;
+        mensaje = estado == 'bloqueado'
+            ? 'Permiso de ubicación bloqueado. Ábrelo en Ajustes o usa el mapa manual.'
+            : 'GPS sin permiso preciso. Usa el mapa manual.';
         return;
       }
       if (!mounted) return;
@@ -149,11 +154,24 @@ class _TrabajoState extends State<TrabajoCampo> {
         return;
       }
       mensaje = null;
+      accionGps = null;
       tramo++;
       id ??= const Uuid().v4();
       reloj.start();
       escuchar();
+    } on PlatformException catch (e) {
+      if (e.code == 'ubicacion_apagada') {
+        accionGps = 'ubicacion';
+        mensaje = 'Activa la ubicación del teléfono o usa el mapa manual.';
+      } else if (e.code == 'permiso_bloqueado') {
+        accionGps = 'ajustes';
+        mensaje = 'Permiso de ubicación bloqueado. Ábrelo en Ajustes.';
+      } else {
+        accionGps = null;
+        mensaje = e.message ?? 'Activa el GPS o usa el mapa manual.';
+      }
     } catch (_) {
+      accionGps = null;
       mensaje = 'Activa el GPS o usa el mapa manual.';
     } finally {
       if (mounted) setState(() => iniciando = false);
@@ -257,7 +275,21 @@ class _TrabajoState extends State<TrabajoCampo> {
         Card(
             child: Padding(
                 padding: const EdgeInsets.all(14),
-                child: Text(mensaje!, semanticsLabel: mensaje))),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(mensaje!, semanticsLabel: mensaje),
+                      if (accionGps == 'ajustes')
+                        TextButton.icon(
+                            onPressed: Herramientas.abrirAjustes,
+                            icon: const Icon(Icons.settings_outlined),
+                            label: const Text('Abrir ajustes')),
+                      if (accionGps == 'ubicacion')
+                        TextButton.icon(
+                            onPressed: Herramientas.abrirUbicacion,
+                            icon: const Icon(Icons.location_on_outlined),
+                            label: const Text('Abrir ubicación')),
+                    ]))),
       Card(
           child: Padding(
               padding: const EdgeInsets.all(16),

@@ -20,7 +20,9 @@ class NoticiasAgroScreen extends StatefulWidget {
 }
 
 class _NoticiasAgroScreenState extends State<NoticiasAgroScreen> {
-  late Future<NoticiasAgroResultado> _carga;
+  NoticiasAgroResultado? _resultado;
+  String? _errorCarga;
+  bool _cargando = true;
   bool _comunidad = false;
   NoticiasAgroResultado? guardado;
   String filtro = "";
@@ -43,7 +45,7 @@ class _NoticiasAgroScreenState extends State<NoticiasAgroScreen> {
   void didUpdateWidget(NoticiasAgroScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.conectado && widget.conectado) {
-      _carga = widget.service.cargarNoticias();
+      _cargar();
     }
   }
 
@@ -129,14 +131,41 @@ class _NoticiasAgroScreenState extends State<NoticiasAgroScreen> {
     widget.service.favoritas().then((v) {
       if (mounted) setState(() => marcadas = v);
     });
-    _carga = widget.service.cargarNoticias();
     widget.service.guardadas().then((v) {
       if (mounted && v != null) setState(() => guardado = v);
     });
+    _cargar();
   }
 
-  void _actualizar() =>
-      setState(() => _carga = widget.service.cargarNoticias());
+  Future<void> _cargar() async {
+    if (mounted) {
+      setState(() {
+        _cargando = true;
+        _errorCarga = null;
+      });
+    }
+    try {
+      final data = await widget.service.cargarNoticias();
+      if (!mounted) return;
+      setState(() {
+        _resultado = data;
+        _errorCarga = null;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorCarga = e is NoticiasAgroServiceException
+            ? e.message
+            : e.toString();
+        _cargando = false;
+      });
+    }
+  }
+
+  void _actualizar() {
+    _cargar();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -152,106 +181,98 @@ class _NoticiasAgroScreenState extends State<NoticiasAgroScreen> {
         body: const ComunidadRuralScreen(),
       );
     }
+    final favoritos = tema == 'Guardadas';
+    final result = favoritos
+        ? NoticiasAgroResultado(
+            noticias: marcadas, actualizadoUtc: null, desdeCache: true)
+        : _resultado ?? guardado;
     return Scaffold(
-      body: FutureBuilder<NoticiasAgroResultado>(
-        future: _carga,
-        builder: (context, snapshot) {
-          final favoritos = tema == 'Guardadas';
-          final result = favoritos
-              ? NoticiasAgroResultado(
-                  noticias: marcadas, actualizadoUtc: null, desdeCache: true)
-              : snapshot.data ?? guardado;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            children: [
-              Row(children: [
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Noticias Agro',
-                            style: TextStyle(
-                                fontSize: 21, fontWeight: FontWeight.w800)),
-                        Text('Actualidad para el campo boliviano',
-                            style: Theme.of(context).textTheme.bodyMedium),
-                      ]),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Actualizar noticias',
-                  onPressed: snapshot.connectionState == ConnectionState.waiting
-                      ? null
-                      : _actualizar,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => setState(() => _comunidad = true),
-                icon: const Icon(Icons.groups_2_outlined),
-                label: const Text('Publicaciones de la comunidad local'),
-              ),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    for (final t in temas.keys)
-                      Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                              label: Text(t),
-                              selected: tema == t,
-                              onSelected: (_) => setState(() => tema = t)))
-                  ])),
-              const SizedBox(height: 10),
-              if (snapshot.connectionState == ConnectionState.waiting &&
-                  result == null)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (snapshot.hasError && result == null)
-                _sinNoticias(snapshot.error.toString())
-              else if (result != null) ...[
-                Text(
-                  favoritos
-                      ? 'Títulos y fuentes guardados en este dispositivo'
-                      : result.desdeCache
-                          ? 'Sin señal · mostrando lo último guardado'
-                          : 'Actualizado ${DateFormat('dd/MM · HH:mm').format((result.actualizadoUtc ?? DateTime.now()).toLocal())}',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                    decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: 'Buscar por tema o medio'),
-                    onChanged: (v) =>
-                        setState(() => filtro = v.trim().toLowerCase())),
-                const SizedBox(height: 14),
-                LayoutBuilder(builder: (context, c) {
-                  final ancho =
-                      c.maxWidth >= 720 ? (c.maxWidth - 14) / 2 : c.maxWidth;
-                  final patron = RegExp(temas[tema]!);
-                  final lista = result.noticias.where((n) {
-                    final texto = '${n.titulo} ${n.fuente}'.toLowerCase();
-                    return patron.hasMatch(texto) && texto.contains(filtro);
-                  });
-                  if (lista.isEmpty) {
-                    return Text(favoritos && marcadas.isEmpty
-                        ? 'Toca el marcador de una noticia para guardarla aquí.'
-                        : 'No encontramos noticias para esa búsqueda.');
-                  }
-                  return Wrap(spacing: 14, children: [
-                    for (final (orden, item) in lista.indexed)
-                      SizedBox(width: ancho, child: _noticiaCard(item, orden))
-                  ]);
-                }),
-              ],
-            ],
-          );
-        },
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        children: [
+          Row(children: [
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Noticias Agro',
+                        style: TextStyle(
+                            fontSize: 21, fontWeight: FontWeight.w800)),
+                    Text('Actualidad para el campo boliviano',
+                        style: Theme.of(context).textTheme.bodyMedium),
+                  ]),
+            ),
+            IconButton.filledTonal(
+              tooltip: 'Actualizar noticias',
+              onPressed: _cargando ? null : _actualizar,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _comunidad = true),
+            icon: const Icon(Icons.groups_2_outlined),
+            label: const Text('Publicaciones de la comunidad local'),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final t in temas.keys)
+                  Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                          label: Text(t),
+                          selected: tema == t,
+                          onSelected: (_) => setState(() => tema = t)))
+              ])),
+          const SizedBox(height: 10),
+          if (_cargando && result == null)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_errorCarga != null && result == null)
+            _sinNoticias(_errorCarga!)
+          else if (result != null) ...[
+            Text(
+              favoritos
+                  ? 'Títulos y fuentes guardados en este dispositivo'
+                  : result.desdeCache
+                      ? 'Sin señal · mostrando lo último guardado'
+                      : 'Actualizado ${DateFormat('dd/MM · HH:mm').format((result.actualizadoUtc ?? DateTime.now()).toLocal())}',
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+                decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Buscar por tema o medio'),
+                onChanged: (v) =>
+                    setState(() => filtro = v.trim().toLowerCase())),
+            const SizedBox(height: 14),
+            LayoutBuilder(builder: (context, c) {
+              final ancho =
+                  c.maxWidth >= 720 ? (c.maxWidth - 14) / 2 : c.maxWidth;
+              final patron = RegExp(temas[tema]!);
+              final lista = result.noticias.where((n) {
+                final texto = '${n.titulo} ${n.fuente}'.toLowerCase();
+                return patron.hasMatch(texto) && texto.contains(filtro);
+              });
+              if (lista.isEmpty) {
+                return Text(favoritos && marcadas.isEmpty
+                    ? 'Toca el marcador de una noticia para guardarla aquí.'
+                    : 'No encontramos noticias para esa búsqueda.');
+              }
+              return Wrap(spacing: 14, children: [
+                for (final (orden, item) in lista.indexed)
+                  SizedBox(width: ancho, child: _noticiaCard(item, orden))
+              ]);
+            }),
+          ],
+        ],
       ),
     );
   }
@@ -268,13 +289,20 @@ class _NoticiasAgroScreenState extends State<NoticiasAgroScreen> {
           const Text('Aún no hay noticias guardadas',
               style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('Conéctate a internet y toca “Actualizar noticias”.'),
-          const SizedBox(height: 10),
+          const Text('Conéctate a internet y toca “Reintentar carga”.'),
+          const SizedBox(height: 8),
           Text(error,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 11, color: context.tono(LactoColors.piedra))),
+                  fontSize: 12, color: context.tono(LactoColors.piedra))),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('btn_reintentar_noticias'),
+            onPressed: _actualizar,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Reintentar carga'),
+          ),
         ]),
       );
 
