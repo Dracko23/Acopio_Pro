@@ -128,9 +128,25 @@ class _LactoIAScreenState extends State<LactoIAScreen> {
       } else {
         mensaje('No se detectó voz. Puedes escribir.');
       }
+    } on PlatformException catch (e) {
+      final msg = e.message ??
+          'El dictado a texto requiere micrófono y servicio de voz de Google (o internet en Android 10). Puedes escribir tu consulta.';
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(msg),
+            action: e.code == 'permiso_bloqueado'
+                ? const SnackBarAction(
+                    label: 'Abrir ajustes',
+                    onPressed: CapturaCampo.abrirAjustes,
+                  )
+                : null,
+          ));
+      }
     } catch (_) {
       mensaje(
-          'El dictado local requiere micrófono y un idioma instalado. Puedes escribir.');
+          'El dictado a texto requiere micrófono y voz de Google en este dispositivo. Puedes escribir tu consulta.');
     } finally {
       if (mounted) setState(() => escuchando = false);
     }
@@ -313,6 +329,7 @@ class _LactoIAScreenState extends State<LactoIAScreen> {
           PasoIA.agenda =>
             r.detalle.isEmpty ? 'Ver agenda' : 'Revisar recordatorio',
           PasoIA.clima => 'Ver pronóstico',
+          PasoIA.mapa => 'Abrir mapa',
           PasoIA.biblioteca => 'Consultar fuentes',
           PasoIA.avisos => 'Ver avisos',
           PasoIA.comprobante => 'Ver comprobante',
@@ -560,7 +577,8 @@ class _LactoIAScreenState extends State<LactoIAScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Dictar sin conexión',
+                        tooltip:
+                            'Dictar por voz (requiere micrófono y voz del teléfono)',
                         icon: Icon(escuchando
                             ? Icons.graphic_eq
                             : Icons.mic_none_rounded),

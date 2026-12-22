@@ -25,8 +25,10 @@ class _TiempoState extends State<TiempoCampo> {
   @override
   void initState() {
     super.initState();
-    actual = sitios.containsKey(widget.inicio) ? widget.inicio : '';
-    if (actual.isNotEmpty) cargar();
+    actual = sitios.containsKey(widget.inicio)
+        ? widget.inicio
+        : ClimaService.municipios.keys.first;
+    cargar();
     Territorio(context.read<CapturaCampo>().db).lugares().then((lista) {
       if (mounted) {
         setState(() {
@@ -136,11 +138,36 @@ class _TiempoState extends State<TiempoCampo> {
               future: consulta,
               builder: (ctx, s) {
                 if (s.hasError) {
-                  return const Card(
+                  final detalle = s.error is ClimaServiceException
+                      ? (s.error as ClimaServiceException).message
+                      : 'No hay pronóstico guardado para este lugar. Revisa tu conexión y toca Reintentar carga.';
+                  return Card(
                       child: Padding(
-                          padding: EdgeInsets.all(18),
-                          child: Text(
-                              'No hay pronóstico guardado para este lugar. Revisa tu conexión y toca Actualizar.')));
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(children: [
+                                  Icon(Icons.cloud_off_rounded,
+                                      color: Theme.of(ctx).colorScheme.error),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                      child: Text(
+                                          'No se pudo cargar el pronóstico',
+                                          style: Theme.of(ctx)
+                                              .textTheme
+                                              .titleMedium)),
+                                ]),
+                                const SizedBox(height: 8),
+                                Text(detalle),
+                                const SizedBox(height: 12),
+                                FilledButton.icon(
+                                  key: const Key('btn_reintentar_clima'),
+                                  onPressed: () => setState(cargar),
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('Reintentar carga'),
+                                ),
+                              ])));
                 }
                 if (!s.hasData) return const LinearProgressIndicator();
                 final d = s.data!, datos = d.datos;
@@ -178,6 +205,13 @@ class _TiempoState extends State<TiempoCampo> {
                                     'Open-Meteo · ${DateFormat("dd/MM HH:mm").format(d.guardado)} · ${antiguas < 0 ? "Revisa la hora del teléfono" : "Hace ${antiguas ~/ 60} h"}'),
                                 const Text(
                                     'Sin información reciente. Vuelve a actualizar cuando tengas señal.'),
+                                const SizedBox(height: 12),
+                                FilledButton.icon(
+                                  key: const Key('btn_reintentar_clima'),
+                                  onPressed: () => setState(cargar),
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('Reintentar carga'),
+                                ),
                               ])));
                 }
                 return Column(

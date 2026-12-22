@@ -1,13 +1,15 @@
 import 'package:lactoruta_tarija/presentation/widgets/vaca_campo.dart';
-import 'dart:typed_data';
 import '../../widgets/borrador_campo.dart';
+import '../../widgets/qr_animal_widgets.dart';
 import '../../../domain/usecases/ganaderia/ficha_campo.dart';
 import '../../widgets/captura_campo.dart';
 import '../../bloc/cuaderno_cubit.dart';
 import '../../../data/services/comprobante_pdf_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'productor_ordeno_screen.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/ganaderia_models.dart';
@@ -15,9 +17,14 @@ import '../../bloc/ganaderia/gestion_ganadera_bloc.dart';
 
 /// Perfil 1 (Tab 3): Hato individual, razas, producción opcional e historial sanitario.
 class ProductorHatoScreen extends StatefulWidget {
-  const ProductorHatoScreen({super.key, this.soloSanidad = false});
+  const ProductorHatoScreen({
+    super.key,
+    this.soloSanidad = false,
+    this.nombreFinca = 'Mi finca',
+  });
 
   final bool soloSanidad;
+  final String nombreFinca;
   @override
   State<ProductorHatoScreen> createState() => _HatoState();
 }
@@ -49,13 +56,65 @@ class _HatoState extends State<ProductorHatoScreen> {
                     onTap: () => Navigator.pop(c, metodo))
             ])));
     if (entrada == null || !mounted) return;
+    if (entrada == 'qr') {
+      final lectura = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(
+          builder: (_) => const EscanerQrScreen(
+            titulo: 'Escanear QR del animal',
+            subtitulo:
+                'Enfoca la etiqueta QR del animal o escribe el número de arete abajo.',
+          ),
+        ),
+      );
+      if (!mounted || lectura == null || lectura.trim().isEmpty) return;
+      final encontrado = identificarArete(animales, finca, lectura);
+      if (encontrado != null) {
+        HapticFeedback.mediumImpact();
+        setState(() {
+          filtro.text = encontrado.codigoIdentificacion;
+          buscar = filtro.text.toLowerCase();
+        });
+        await mostrarFichaAnimalRapida(
+          context,
+          animal: encontrado,
+          nombreFinca: widget.nombreFinca,
+          onAnotarOrdeno: () {
+            if (finca.isNotEmpty) {
+              abrirFormularioOrdeno(context, finca);
+            }
+          },
+          onAgregarObservacion: () => registrarNota(encontrado),
+          onVerHistorial: () => historial(encontrado),
+          onVerQr: () => mostrarModalQrAnimal(
+            context,
+            animal: encontrado,
+            nombreFinca: widget.nombreFinca,
+            hatoCompleto: animales,
+          ),
+        );
+      } else {
+        final todos = context.read<GestionGanaderaBloc>().state.animales;
+        final parsed = CodigoQrLactoRuta.parsear(lectura);
+        final deOtraFinca = parsed != null &&
+            parsed.tipo == 'animal' &&
+            todos.any((a) => a.id == parsed.id && a.productorId != finca);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(deOtraFinca
+                ? 'Este código QR pertenece a otra finca y no puede abrirse desde ${widget.nombreFinca}.'
+                : 'No encontramos un animal con ese QR o arete en ${widget.nombreFinca}.'),
+          ),
+        );
+      }
+      return;
+    }
+
     final lectura = entrada == 'manual'
         ? filtro.text
         : await capturar<String>(context, entrada);
     if (!mounted || lectura == null) return;
-    final sugerida = entrada == 'qr' && lectura.startsWith('lr7/a/')
-        ? identificarArete(animales, finca, lectura)?.codigoIdentificacion ?? ''
-        : lectura.trim();
+    final sugerida = lectura.trim();
     var valor = sugerida;
     final ok = await showDialog<AnimalHatoModel>(
         context: context,
@@ -495,9 +554,39 @@ class _HatoState extends State<ProductorHatoScreen> {
                   label: const Text('Nuevo animal')),
               const SizedBox(height: 8),
               OutlinedButton.icon(
+                  key: const Key('btn_identificar_animal'),
                   onPressed: () => identificar(productorId, animales),
                   icon: const Icon(Icons.qr_code_scanner),
                   label: const Text('Identificar animal')),
+              if (animales.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                    key: const Key('btn_hoja_qr_hato'),
+                    onPressed: () async {
+                      try {
+                        final pdf = ComprobantePdfService();
+                        final bytes = await pdf.hojaQrHato(
+                          animales,
+                          nombreFinca: widget.nombreFinca,
+                        );
+                        await pdf.guardarOCompartir(
+                          bytes,
+                          nombreArchivo: 'hoja_qr_hato_lactoruta.pdf',
+                        );
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                  'No se pudo exportar la hoja de QR del hato.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.grid_view_rounded),
+                    label: const Text('Exportar hoja de QR del hato (PDF)')),
+              ],
               const SizedBox(height: 10),
               TextField(
                   controller: filtro,
@@ -534,6 +623,7 @@ class _HatoState extends State<ProductorHatoScreen> {
                     context,
                     animal,
                     eventos.where((e) => e.animalId == animal.id).toList(),
+                    animales,
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -548,6 +638,7 @@ class _HatoState extends State<ProductorHatoScreen> {
     BuildContext context,
     AnimalHatoModel animal,
     List<EventoSanitarioModel> eventosAnimal,
+    List<AnimalHatoModel> hatoCompleto,
   ) {
     final esOrdeno = animal.estadoProductivo == EstadoProductivoAnimal.enOrdeno;
 
@@ -640,20 +731,15 @@ class _HatoState extends State<ProductorHatoScreen> {
                 icon: const Icon(Icons.insights),
                 label: const Text('Producción e historial')),
             TextButton.icon(
-                onPressed: () async {
-                  try {
-                    final pdf = ComprobantePdfService();
-                    await pdf.guardarOCompartir(await pdf.arete(animal),
-                        nombreArchivo: 'arete.pdf');
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('No se pudo compartir el código.')));
-                    }
-                  }
-                },
+                key: Key('btn_ver_qr_${animal.id}'),
+                onPressed: () => mostrarModalQrAnimal(
+                      context,
+                      animal: animal,
+                      nombreFinca: widget.nombreFinca,
+                      hatoCompleto: hatoCompleto,
+                    ),
                 icon: const Icon(Icons.qr_code_2),
-                label: const Text('QR del arete'))
+                label: const Text('Ver / Imprimir QR'))
           ]),
           if (eventosAnimal.isNotEmpty) ...[
             const Divider(height: 16),

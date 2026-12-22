@@ -35,13 +35,286 @@ class ComprobantePdfService {
     return pdf.save();
   }
 
-  Future<Uint8List> arete(AnimalHatoModel animal) => _crearDocumento(
-      titulo: 'Identificación del ganado',
-      subtitulo: animal.nombre,
-      codigo: animal.codigoIdentificacion,
-      claveQr: 'a/${animal.id}',
-      filas: [('Arete', animal.codigoIdentificacion), ('Raza', animal.raza)],
-      nota: 'Código de uso interno de la finca.');
+  Future<Uint8List> arete(
+    AnimalHatoModel animal, {
+    String nombreFinca = 'Mi finca',
+  }) async {
+    final fuenteBase = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+    );
+    final fuenteNegrita = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+    );
+    final codigoQr = 'lr7/a/${animal.id}';
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(36),
+        theme: pw.ThemeData.withFont(base: fuenteBase, bold: fuenteNegrita),
+        build: (_) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Container(
+              padding: const pw.EdgeInsets.all(18),
+              decoration: const pw.BoxDecoration(
+                color: PdfColor.fromInt(0xFF17324A),
+                borderRadius: pw.BorderRadius.all(pw.Radius.circular(12)),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'LACTORUTA TARIJA · ETIQUETA DE CORRAL',
+                    style: const pw.TextStyle(
+                      color: PdfColors.white,
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  pw.SizedBox(height: 8),
+                  pw.Text(
+                    'Identificación del ganado · $nombreFinca',
+                    style: const pw.TextStyle(
+                      color: PdfColors.white,
+                      fontSize: 18,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 24),
+            pw.Center(
+              child: pw.Container(
+                width: 310,
+                padding: const pw.EdgeInsets.all(20),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.white,
+                  border: pw.Border.all(
+                    color: const PdfColor.fromInt(0xFF17324A),
+                    width: 2,
+                  ),
+                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(12)),
+                ),
+                child: pw.Column(
+                  children: [
+                    pw.Text(
+                      nombreFinca.toUpperCase(),
+                      style: const pw.TextStyle(
+                        fontSize: 10,
+                        color: PdfColor.fromInt(0xFF5A6B75),
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.SizedBox(height: 6),
+                    pw.Text(
+                      animal.codigoIdentificacion,
+                      style: const pw.TextStyle(
+                        fontSize: 26,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromInt(0xFF17324A),
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      '${animal.nombre} · ${animal.raza}',
+                      style: const pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.SizedBox(height: 16),
+                    // Margen silencioso blanco amplio para escaneo rápido en corral/brete.
+                    pw.Container(
+                      color: PdfColors.white,
+                      padding: const pw.EdgeInsets.all(14),
+                      child: pw.BarcodeWidget(
+                        barcode: pw.Barcode.qrCode(),
+                        data: codigoQr,
+                        width: 175,
+                        height: 175,
+                        drawText: false,
+                      ),
+                    ),
+                    pw.SizedBox(height: 10),
+                    pw.Text(
+                      codigoQr,
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColor.fromInt(0xFF475569),
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      'Estado: ${animal.estadoProductivo.etiqueta} · Uso interno de la finca',
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColor.fromInt(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            pw.Spacer(),
+            pw.Text(
+              'Sugerencia de campo: recorta por el borde azul y plastifica la etiqueta para uso resistente al agua en corral o sala de ordeño.',
+              style: const pw.TextStyle(
+                fontSize: 9,
+                color: PdfColor.fromInt(0xFF5A6B75),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return pdf.save();
+  }
+
+  /// Genera una hoja A4 lista para imprimir con todos los códigos QR del hato
+  /// (hasta 8 etiquetas recortables por página, con margen silencioso blanco).
+  Future<Uint8List> hojaQrHato(
+    List<AnimalHatoModel> animales, {
+    required String nombreFinca,
+  }) async {
+    final fuenteBase = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+    );
+    final fuenteNegrita = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+    );
+    final pdf = pw.Document();
+    const porPagina = 8;
+    for (var inicio = 0; inicio < animales.length; inicio += porPagina) {
+      final grupo = animales.skip(inicio).take(porPagina).toList();
+      final pagina = (inicio ~/ porPagina) + 1;
+      final totalPaginas = (animales.length / porPagina).ceil();
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(24),
+          theme: pw.ThemeData.withFont(base: fuenteBase, bold: fuenteNegrita),
+          build: (_) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: [
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    'LACTORUTA TARIJA · HOJA QR DEL HATO ($nombreFinca)',
+                    style: const pw.TextStyle(
+                      fontSize: 11,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(0xFF17324A),
+                    ),
+                  ),
+                  pw.Text(
+                    'Página $pagina de $totalPaginas',
+                    style: const pw.TextStyle(
+                      fontSize: 9,
+                      color: PdfColor.fromInt(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 10),
+              pw.Expanded(
+                child: pw.Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final a in grupo)
+                      pw.Container(
+                        width: 264,
+                        height: 180,
+                        padding: const pw.EdgeInsets.all(10),
+                        decoration: pw.BoxDecoration(
+                          color: PdfColors.white,
+                          border: pw.Border.all(
+                            color: const PdfColor.fromInt(0xFF94A3B8),
+                            width: 1,
+                          ),
+                          borderRadius:
+                              const pw.BorderRadius.all(pw.Radius.circular(8)),
+                        ),
+                        child: pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.center,
+                          children: [
+                            pw.Container(
+                              color: PdfColors.white,
+                              padding: const pw.EdgeInsets.all(8),
+                              child: pw.BarcodeWidget(
+                                barcode: pw.Barcode.qrCode(),
+                                data: 'lr7/a/${a.id}',
+                                width: 108,
+                                height: 108,
+                                drawText: false,
+                              ),
+                            ),
+                            pw.SizedBox(width: 8),
+                            pw.Expanded(
+                              child: pw.Column(
+                                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                                mainAxisAlignment: pw.MainAxisAlignment.center,
+                                children: [
+                                  pw.Text(
+                                    a.codigoIdentificacion,
+                                    style: const pw.TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: pw.FontWeight.bold,
+                                      color: PdfColor.fromInt(0xFF17324A),
+                                    ),
+                                  ),
+                                  pw.SizedBox(height: 3),
+                                  pw.Text(
+                                    a.nombre,
+                                    style: const pw.TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: pw.FontWeight.bold,
+                                    ),
+                                  ),
+                                  pw.Text(
+                                    a.raza,
+                                    style: const pw.TextStyle(
+                                      fontSize: 9,
+                                      color: PdfColor.fromInt(0xFF475569),
+                                    ),
+                                  ),
+                                  pw.SizedBox(height: 4),
+                                  pw.Text(
+                                    nombreFinca,
+                                    style: const pw.TextStyle(
+                                      fontSize: 8.5,
+                                      color: PdfColor.fromInt(0xFF64748B),
+                                    ),
+                                  ),
+                                  pw.SizedBox(height: 4),
+                                  pw.Text(
+                                    'lr7/a/${a.id}',
+                                    maxLines: 2,
+                                    style: const pw.TextStyle(
+                                      fontSize: 7,
+                                      color: PdfColor.fromInt(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return pdf.save();
+  }
 
   Future<Uint8List> generarBoletaAcopio(
     EntregaConCalidad entrega, {

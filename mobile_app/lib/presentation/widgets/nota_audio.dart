@@ -29,7 +29,7 @@ class _Grabacion extends StatefulWidget {
 }
 
 class _GrabacionState extends State<_Grabacion> {
-  bool grabando = false, ocupada = true, escuchando = false;
+  bool grabando = false, ocupada = true, escuchando = false, permisoBloqueado = false;
   late final AppLifecycleListener ciclo;
   Uint8List? guardado, temporal;
   String? error;
@@ -64,9 +64,14 @@ class _GrabacionState extends State<_Grabacion> {
     setState(() {
       ocupada = true;
       error = null;
+      permisoBloqueado = false;
     });
     try {
       await paso();
+    } on PlatformException catch (e) {
+      permisoBloqueado = e.code == 'permiso_bloqueado';
+      error = e.message ??
+          'No se pudo usar el micrófono. Revisa los permisos y el espacio libre.';
     } catch (_) {
       error =
           'No se pudo usar el audio. Revisa los permisos y el espacio libre. Puedes escribir tu nota.';
@@ -83,7 +88,11 @@ class _GrabacionState extends State<_Grabacion> {
 
   Future<void> grabar() async {
     if (!await Herramientas.permiso('audio')) {
-      error = 'Micrófono sin permiso. Puedes continuar sin grabar.';
+      final estado = await Herramientas.permisoEstado('audio');
+      permisoBloqueado = estado == 'bloqueado';
+      error = permisoBloqueado
+          ? 'Permiso de micrófono bloqueado. Ábrelo en Ajustes para grabar notas de voz.'
+          : 'Micrófono sin permiso. Concede acceso o continúa sin grabar.';
       return;
     }
     if (!mounted) return;
@@ -135,12 +144,22 @@ class _GrabacionState extends State<_Grabacion> {
           padding: const EdgeInsets.all(18),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Nota privada', style: Theme.of(context).textTheme.titleLarge),
+            Text('Nota de voz local (sin internet)',
+                style: Theme.of(context).textTheme.titleLarge),
             const Text(
-                'Hasta 45 segundos. Se guarda únicamente en este teléfono.'),
-            if (error != null)
+                'Grabación de audio 100 % offline (hasta 45 segundos). Se guarda únicamente en este teléfono; no requiere servicio de dictado ni conexión.'),
+            if (error != null) ...[
+              const SizedBox(height: 8),
               Text(error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              if (permisoBloqueado)
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                        onPressed: Herramientas.abrirAjustes,
+                        icon: const Icon(Icons.settings_outlined),
+                        label: const Text('Abrir ajustes'))),
+            ],
             const SizedBox(height: 12),
             FilledButton.icon(
                 onPressed: ocupada || escuchando
