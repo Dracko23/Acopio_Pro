@@ -1219,7 +1219,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         ),
       4 => BlocProvider(
           create: (_) => ComunidadCubit(RedCampo(_sync.db), _sync),
-          child: ComunidadCampo(config.municipio)),
+          child: ComunidadCampo(config.municipio,
+              onNoticias: () => _openMore('noticias'))),
       1 => ActividadScreen(
           key: const ValueKey('actividad_screen'),
           productorId: config.productorId,
@@ -1651,9 +1652,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: desktop
-            ? Row(children: [_sidebar(), Expanded(child: content)])
-            : SafeArea(bottom: false, child: content),
+        body: Stack(
+          children: [
+            desktop
+                ? Row(children: [_sidebar(), Expanded(child: content)])
+                : SafeArea(bottom: false, child: content),
+            if (_ambitoAutorizado(context).isNotEmpty)
+              LactoIAFlotante(_abrirLactoIA),
+          ],
+        ),
         bottomNavigationBar: desktop
             ? null
             : NavigationBar(

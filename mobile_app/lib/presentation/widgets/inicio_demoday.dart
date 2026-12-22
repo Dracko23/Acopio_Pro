@@ -362,6 +362,12 @@ class GuiaCampo extends StatelessWidget {
                           Icons.map_outlined
                         ),
                         (
+                          'Cómo identificar mi ganado con QR',
+                          'Cada animal y lote genera un código opaco lr7/ para abrir su ficha o imprimir etiquetas PDF sin internet.',
+                          'ganado',
+                          Icons.qr_code_2_rounded
+                        ),
+                        (
                           'Sin internet',
                           'Registra como siempre. Verifica en Actividad que el dato quedó en el teléfono.',
                           'actividad',
@@ -396,4 +402,152 @@ class GuiaCampo extends StatelessWidget {
                                 onTap: () => Navigator.pop(context, ruta)))
                     ])))));
   }
+}
+
+/// Burbuja flotante interna y arrastrable de LactoIA con mascota original.
+/// Nunca solicita permiso de superposición del sistema ni tapa el teclado.
+class LactoIAFlotante extends StatefulWidget {
+  const LactoIAFlotante(this.abrir, {super.key});
+  final VoidCallback abrir;
+
+  @override
+  State<LactoIAFlotante> createState() => _LactoIAFlotanteState();
+}
+
+class _LactoIAFlotanteState extends State<LactoIAFlotante> {
+  double _dx = 16;
+  double _dy = 112;
+  bool _mini = false;
+  bool _cargado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() {
+        _dx = p.getDouble('lacto.ia.dx') ?? 16;
+        _dy = p.getDouble('lacto.ia.dy') ?? 112;
+        _mini = p.getBool('lacto.ia.mini') ?? false;
+        _cargado = true;
+      });
+    });
+  }
+
+  Future<void> _guardar() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setDouble('lacto.ia.dx', _dx);
+    await p.setDouble('lacto.ia.dy', _dy);
+    await p.setBool('lacto.ia.mini', _mini);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return const SizedBox.shrink();
+    }
+    return LayoutBuilder(builder: (context, c) {
+      final size = _mini ? 44.0 : 56.0;
+      final right = _dx.clamp(10.0, (c.maxWidth - size - 10).clamp(10.0, 2000.0));
+      final bottom = _dy.clamp(84.0, (c.maxHeight - size - 76).clamp(84.0, 2000.0));
+      final scheme = Theme.of(context).colorScheme;
+      return Stack(children: [
+        Positioned(
+          right: right,
+          bottom: bottom,
+          child: Opacity(
+            opacity: _cargado ? 1 : 0.9,
+            child: Tooltip(
+              message:
+                  'LactoIA · Arrastra para mover o mantén pulsado para ${_mini ? 'ampliar' : 'minimizar'}',
+              child: GestureDetector(
+                onPanUpdate: (d) {
+                  setState(() {
+                    _dx = (_dx - d.delta.dx)
+                        .clamp(10.0, (c.maxWidth - size - 10).clamp(10.0, 2000.0));
+                    _dy = (_dy - d.delta.dy)
+                        .clamp(84.0, (c.maxHeight - size - 76).clamp(84.0, 2000.0));
+                  });
+                },
+                onPanEnd: (_) => _guardar(),
+                onLongPress: () {
+                  setState(() => _mini = !_mini);
+                  _guardar();
+                },
+                child: Material(
+                  key: const Key('lacto_ia_floating_bubble'),
+                  elevation: 5,
+                  shape: const CircleBorder(),
+                  color: scheme.primary,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.abrir,
+                    child: SizedBox(
+                      width: size,
+                      height: size,
+                      child: Padding(
+                        padding: EdgeInsets.all(_mini ? 8 : 9),
+                        child: CustomPaint(
+                          painter: _MascotaVacaPainter(
+                            frente: scheme.onPrimary,
+                            acento: const Color(0xFFF4B740),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
+    });
+  }
+}
+
+class _MascotaVacaPainter extends CustomPainter {
+  const _MascotaVacaPainter({required this.frente, required this.acento});
+  final Color frente;
+  final Color acento;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final p = Paint()..color = frente..style = PaintingStyle.fill;
+    final osc = Paint()..color = const Color(0xFF123B56)..style = PaintingStyle.fill;
+    final gold = Paint()..color = acento..style = PaintingStyle.fill;
+    // Orejas
+    canvas.drawOval(Rect.fromLTWH(w * 0.02, h * 0.22, w * 0.26, h * 0.16), p);
+    canvas.drawOval(Rect.fromLTWH(w * 0.72, h * 0.22, w * 0.26, h * 0.16), p);
+    // Cuernos suaves
+    canvas.drawCircle(Offset(w * 0.24, h * 0.16), w * 0.08, gold);
+    canvas.drawCircle(Offset(w * 0.76, h * 0.16), w * 0.08, gold);
+    // Cabeza
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.18, h * 0.18, w * 0.64, h * 0.56),
+        Radius.circular(w * 0.26),
+      ),
+      p,
+    );
+    // Hocico
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.24, h * 0.56, w * 0.52, h * 0.30),
+        Radius.circular(w * 0.14),
+      ),
+      gold,
+    );
+    // Ojos y fosas
+    canvas.drawCircle(Offset(w * 0.38, h * 0.41), w * 0.055, osc);
+    canvas.drawCircle(Offset(w * 0.62, h * 0.41), w * 0.055, osc);
+    canvas.drawCircle(Offset(w * 0.40, h * 0.71), w * 0.04, osc);
+    canvas.drawCircle(Offset(w * 0.60, h * 0.71), w * 0.04, osc);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MascotaVacaPainter oldDelegate) =>
+      oldDelegate.frente != frente || oldDelegate.acento != acento;
 }
