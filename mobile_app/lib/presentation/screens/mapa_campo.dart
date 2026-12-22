@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'trabajo_campo.dart';
 import 'dart:convert';
 import 'cartografia.dart';
 import 'suelo_campo.dart';
@@ -240,7 +242,8 @@ class _MapaState extends State<MapaCampo> {
                                 }
                               },
                               icon: const Icon(Icons.my_location),
-                              label: const Text('Usar GPS una vez')),
+                              label: const Text(
+                                  'Mi ubicación · usar GPS una vez')),
                           FilledButton(
                               onPressed: guardando
                                   ? null
@@ -291,11 +294,35 @@ class _MapaState extends State<MapaCampo> {
                           recargar();
                         }),
               const SizedBox(height: 12),
+              Wrap(spacing: 10, children: [
+                if (Platform.isAndroid)
+                  OutlinedButton.icon(
+                      onPressed: medir
+                          ? null
+                          : () async {
+                              final punto = posicion(
+                                  await capturar<String>(context, 'gps') ?? '');
+                              if (!mounted) return;
+                              if (punto != null) {
+                                await crear(punto);
+                              } else if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'Ubicación no disponible. Revisa el GPS y los permisos o marca un punto.')));
+                              }
+                            },
+                      icon: const Icon(Icons.my_location),
+                      label: const Text('Mi ubicación'))
+                else
+                  const Text(
+                      'El GPS requiere Android. En este equipo puedes marcar un punto a mano.'),
+              ]),
               ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
-                      height: (MediaQuery.sizeOf(context).height * .56)
-                          .clamp(320.0, 620.0),
+                      height: (MediaQuery.sizeOf(context).height * .40)
+                          .clamp(230.0, 520.0),
                       child: LayoutBuilder(builder: (_, b) {
                         final pinta =
                             _Plano(d.$1, d.$2, b.biggest, trabajos, vertices);
@@ -335,8 +362,19 @@ class _MapaState extends State<MapaCampo> {
                 ])
               ] else
                 const Text(
-                    'Mantén pulsado para marcar un punto. Límites orientativos · GeoBolivia y geoBoundaries 2015.'),
+                    'Para guardar tu finca, elige Nuevo lugar o mantén pulsado el mapa. Límites orientativos · GeoBolivia y geoBoundaries 2015.'),
               Wrap(spacing: 10, children: [
+                if (widget.finca.isNotEmpty)
+                  TextButton.icon(
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => Scaffold(
+                                  appBar: AppBar(
+                                      title: const Text('Trabajo de campo')),
+                                  body: TrabajoCampo(memoria)))),
+                      icon: const Icon(Icons.route_outlined),
+                      label: const Text('Iniciar recorrido')),
                 FilledButton.icon(
                     onPressed: medir ? null : crear,
                     icon: const Icon(Icons.add_location_alt_outlined),
@@ -373,7 +411,7 @@ class _MapaState extends State<MapaCampo> {
                           }),
                       icon: const Icon(Icons.square_foot),
                       label:
-                          Text(medir ? 'Cancelar medición' : 'Medir parcela'))
+                          Text(medir ? 'Cancelar medición' : 'Añadir parcela'))
               ]),
               const SizedBox(height: 8),
               const Wrap(spacing: 8, runSpacing: 6, children: [
@@ -382,7 +420,7 @@ class _MapaState extends State<MapaCampo> {
                     label: Text('Límites municipales incluidos')),
                 Chip(
                     avatar: Icon(Icons.map_outlined, size: 16),
-                    label: Text('MBTiles = mapa detallado')),
+                    label: Text('Mapa detallado opcional')),
                 Chip(
                     avatar: Icon(Icons.my_location, size: 16),
                     label: Text('GPS real opcional')),

@@ -1,6 +1,6 @@
 import 'package:lactoruta_tarija/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/paisaje_valle.dart';
+
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -66,30 +66,48 @@ class _NoticiasAgroScreenState extends State<NoticiasAgroScreen> {
   }
 
   Widget portada(NoticiaAgroModel noticia, int orden) {
-    if (orden.isOdd) {
-      return Stack(fit: StackFit.expand, children: [
-        PaisajeValle(tema: (orden ~/ 2) % 3),
-        Align(
-            alignment: Alignment.center,
-            child: CircleAvatar(
-                backgroundColor: LactoColors.azulTinta.withValues(alpha: 0.86),
-                radius: 28,
-                child: Icon(
-                    [
-                      Icons.eco_outlined,
-                      Icons.agriculture,
-                      Icons.water_drop_outlined
-                    ][(orden ~/ 2) % 3],
-                    size: 30,
-                    color: Colors.white)))
-      ]);
-    }
     final titulo = noticia.titulo.toLowerCase();
     final queso = RegExp(temas['Quesería']!).hasMatch(titulo);
     if (!queso &&
         !RegExp('${temas['Producción lechera']}|${temas['Ganadería']}')
             .hasMatch(titulo)) {
-      return PaisajeValle(tema: titulo.length % 3);
+      final tipo = RegExp('sequ|clima|agua|lluv|helad').hasMatch(titulo)
+          ? 0
+          : RegExp('precio|econom|mercado|export').hasMatch(titulo)
+              ? 1
+              : RegExp('maíz|soya|siembra|cultivo').hasMatch(titulo)
+                  ? 2
+                  : 3 + orden % 2;
+      final (color, icono, temaNota) = [
+        (const Color(0xff145578), Icons.thunderstorm_outlined, 'Clima y agua'),
+        (const Color(0xff883d23), Icons.query_stats, 'Mercados'),
+        (const Color(0xff286344), Icons.grass, 'Cultivos'),
+        (const Color(0xff504577), Icons.groups_rounded, 'Comunidad rural'),
+        (const Color(0xff1b5660), Icons.agriculture_rounded, 'Producción')
+      ][tipo];
+      return DecoratedBox(
+          decoration: BoxDecoration(
+              gradient: LinearGradient(
+                  colors: [color, Color.lerp(color, Colors.black, .35)!])),
+          child: Stack(children: [
+            Positioned(
+                right: -15,
+                bottom: -35,
+                child: Icon(icono, size: 188, color: Colors.white24)),
+            Positioned(
+                left: 18,
+                top: 18,
+                child: Icon(icono, color: Colors.white, size: 48)),
+            Positioned(
+                left: 18,
+                bottom: 18,
+                right: 10,
+                child: Text(temaNota,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18)))
+          ]));
     }
     return Stack(fit: StackFit.expand, children: [
       Image.asset('assets/campo/${queso ? 'queso' : 'hato'}.jpg',

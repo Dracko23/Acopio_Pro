@@ -403,7 +403,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ...propias.where((a) =>
           a.$2 != 'recibir' || _sync.rol == null || _sync.rol != 'productor'),
       if (perfil == PerfilUsuario.productor)
-        ('Añadir animal', 'animal', Icons.pets_outlined),
+        ('Añadir animal', 'animal', Icons.agriculture_outlined),
       if (['administrador', 'centro', 'queseria', 'acopiador']
               .contains(_sync.rol) &&
           perfil == PerfilUsuario.productor)
@@ -1650,15 +1650,29 @@ class _MainShellScreenState extends State<MainShellScreen> {
         ),
       );
 
+      final asistente = _section == 0 &&
+          _ambitoAutorizado(context).isNotEmpty &&
+          MediaQuery.viewInsetsOf(context).bottom == 0;
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Stack(
           children: [
-            desktop
-                ? Row(children: [_sidebar(), Expanded(child: content)])
-                : SafeArea(bottom: false, child: content),
-            if (_ambitoAutorizado(context).isNotEmpty)
-              LactoIAFlotante(_abrirLactoIA),
+            Padding(
+                padding: EdgeInsets.only(bottom: asistente ? 74 : 0),
+                child: desktop
+                    ? Row(children: [_sidebar(), Expanded(child: content)])
+                    : SafeArea(bottom: false, child: content)),
+            if (asistente)
+              Positioned(
+                  left: 16,
+                  bottom: 12,
+                  child: TextButton.icon(
+                      onPressed: _guia,
+                      icon: const Icon(Icons.help_outline),
+                      label: Text(MediaQuery.sizeOf(context).width < 370
+                          ? 'Guía'
+                          : 'Guía de uso'))),
+            if (asistente) LactoIAFlotante(_abrirLactoIA),
           ],
         ),
         bottomNavigationBar: desktop
@@ -2042,8 +2056,6 @@ class _InicioDashboard extends StatelessWidget {
                                       color: context
                                           .tono(LactoColors.azulTinta)))),
                       const SizedBox(width: 8),
-                      BotonLactoIA(() => onCampo('lactoia'),
-                          key: const Key('home_lactoia_card'))
                     ]),
                     Text(
                         '${config.municipio}  ·  ${DateFormat('dd/MM/yyyy').format(DateTime.now())}  ·  ${ganaderia.perfilActivo.etiquetaCorta}',
@@ -2321,10 +2333,12 @@ class _MasGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final produccion = const [
-      ('Ganado', 'ganado', Icons.pets_outlined),
+      ('Mi finca', 'finca', Icons.home_work_outlined),
+      ('Ganado', 'ganado', Icons.agriculture_outlined),
       ('Ordeño', 'ordeno', Icons.water_drop_outlined),
       ('Entregas', 'entregas', Icons.local_shipping_outlined),
-      ('Sanidad', 'sanidad', Icons.medical_services_outlined),
+      ('Mi dinero', 'balance', Icons.account_balance_wallet_outlined),
+      ('Mapa de campo', 'mapa', Icons.map_outlined),
     ];
     final negocio = const [
       ('Pagos', 'pagos', Icons.payments_outlined),
@@ -2336,7 +2350,7 @@ class _MasGrid extends StatelessWidget {
       ('Mi organización', 'sync', Icons.cloud_sync_outlined),
     ];
     final herramientas = const [
-      ('Mapa de campo', 'mapa', Icons.map_outlined),
+      ('Sanidad', 'sanidad', Icons.medical_services_outlined),
       ('Tiempo y pronóstico', 'clima', Icons.wb_cloudy_outlined),
       ('Trabajo de campo', 'trabajo', Icons.explore_outlined),
       ('Territorio y recursos', 'territorio', Icons.terrain_outlined),
@@ -2368,17 +2382,39 @@ class _MasGrid extends StatelessWidget {
               subtitulo: 'Ganado, ordeño, entregas y sanidad'),
           AccionesCampo(produccion, onOpen, compacto: true),
           const SizedBox(height: 16),
-          const TituloCampo('Mi negocio',
-              subtitulo: 'Pagos, gastos, comprobantes e indicadores'),
-          AccionesCampo(negocio, onOpen, compacto: true),
-          const SizedBox(height: 16),
-          const TituloCampo('Herramientas de campo',
-              subtitulo: 'Mapas, clima, parcelas, suelo y agenda'),
-          AccionesCampo(herramientas, onOpen, compacto: true),
-          const SizedBox(height: 16),
-          const TituloCampo('Aprender y compartir',
-              subtitulo: 'Capacitación, Active Recall, noticias y LactoIA'),
-          AccionesCampo(aprender, onOpen, compacto: true),
+          AccionesCampo([
+            herramientas.firstWhere((e) => e.$2 == 'calculadora'),
+            aprender.first,
+            herramientas.firstWhere((e) => e.$2 == 'clima'),
+            aprender.firstWhere((e) => e.$2 == 'noticias'),
+            herramientas.firstWhere((e) => e.$2 == 'agenda'),
+            negocio.firstWhere((e) => e.$2 == 'balance'),
+          ], onOpen, compacto: true),
+          for (final (titulo, icono, items) in [
+            (
+              'Mi negocio',
+              Icons.storefront_outlined,
+              negocio.where((e) => e.$2 != 'balance').toList()
+            ),
+            (
+              'Herramientas de campo',
+              Icons.handyman_outlined,
+              herramientas
+                  .where(
+                      (x) => !{'calculadora', 'clima', 'agenda'}.contains(x.$2))
+                  .toList()
+            ),
+            (
+              'Aprender y compartir',
+              Icons.school_outlined,
+              aprender.skip(1).where((e) => e.$2 != 'noticias').toList()
+            )
+          ])
+            ExpansionTile(
+                key: PageStorageKey(titulo),
+                leading: Icon(icono),
+                title: Text(titulo),
+                children: [AccionesCampo(items, onOpen, compacto: true)]),
         ],
       ),
     );
