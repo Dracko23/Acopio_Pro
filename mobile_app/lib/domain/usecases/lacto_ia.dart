@@ -164,6 +164,7 @@ enum PasoIA {
   animal,
   agenda,
   clima,
+  mapa,
   biblioteca,
   avisos,
   comprobante,
@@ -375,6 +376,26 @@ class LactoIA {
       return const RespuestaIA(
         'Ve a Negocio → Dinero → Cobros (o pulsa «Cobros» en Inicio). Ahí verás tus liquidaciones confirmadas, pagos parciales y saldo exacto en Bs.',
         paso: PasoIA.cobros,
+      );
+    }
+
+    // Ayuda directa de QR de ganado y etiquetas PDF (sin inventar registros)
+    if (tiene(r'\b(qr|codigo qr|etiqueta|escanear|escaneo)\b')) {
+      final total = r.animales.length;
+      final resumen = total == 0
+          ? 'Todavía no registraste animales en esta finca.'
+          : 'Tienes $total animal(es) registrado(s) en esta finca listos para generar su QR.';
+      return RespuestaIA(
+        '$resumen En Ganado puedes abrir la ficha de cada vaca para ver su código QR (lr7/a/…) y exportar su etiqueta o planilla en PDF. Usa el botón Escanear para leer el QR sin internet y abrir su ficha al instante.',
+        paso: PasoIA.animal,
+      );
+    }
+
+    // Ayuda directa de Mapa, GPS y búsqueda de ubicación
+    if (tiene(r'\b(mapa|ubicacion|gps|google maps|coordenada|donde estoy)\b')) {
+      return const RespuestaIA(
+        'En el Mapa de campo puedes ver tu ubicación automática en azul (si tienes el permiso activo), buscar comunidades o direcciones de Tarija con sugerencias, cambiar entre Calles, Satélite y Sin señal (límites de GeoBolivia), guardar tu finca y abrir la ruta en Google Maps.',
+        paso: PasoIA.mapa,
       );
     }
 

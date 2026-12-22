@@ -7,6 +7,29 @@ class Herramientas {
       canal.invokeMethod<T>(nombre, argumento);
   static Future<bool> permiso(String tipo) async =>
       (await pedir<bool>('autorizar', tipo)) == true;
+  static Future<String> permisoEstado(String tipo) async {
+    try {
+      return await pedir<String>('permisoEstado', tipo) ?? 'denegado';
+    } catch (_) {
+      return 'denegado';
+    }
+  }
+
+  static Future<bool> abrirAjustes() async {
+    try {
+      return (await pedir<bool>('abrirAjustes')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> abrirUbicacion() async {
+    try {
+      return (await pedir<bool>('abrirUbicacion')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
   static Future<Map<String, bool>> capacidades() async {
     try {
       return await canal.invokeMapMethod<String, bool>('capacidades') ?? {};

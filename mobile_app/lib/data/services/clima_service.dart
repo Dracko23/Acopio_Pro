@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -61,12 +63,18 @@ class ClimaService {
                 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,shortwave_radiation_sum,uv_index_max,et0_fao_evapotranspiration'
           }))
           .timeout(const Duration(seconds: 12));
-      if (r.statusCode != 200) throw const FormatException();
+      if (r.statusCode != 200) {
+        throw ClimaServiceException(
+          'El servidor de clima (Open-Meteo) respondió HTTP ${r.statusCode}. Intenta de nuevo en unos momentos.',
+        );
+      }
       final datos = jsonDecode(r.body) as Map<String, dynamic>;
       if (datos['current']?['time'] == null ||
           datos['daily']?['time'] is! List ||
           datos['hourly']?['time'] is! List) {
-        throw const FormatException();
+        throw const ClimaServiceException(
+          'Respuesta incompleta de Open-Meteo. Toca Reintentar carga.',
+        );
       }
       final ahora = DateTime.now();
       final keys =
@@ -89,18 +97,18 @@ class ClimaService {
         /* La falta de espacio para el historial no invalida la lectura. */
       }
       return (datos: datos, guardado: ahora, cache: false);
-    } catch (_) {
+    } catch (error) {
       final raw = prefs.getString(key);
-      if (raw == null) {
-        throw const ClimaServiceException(
-            'Conéctate para consultar este lugar por primera vez.');
+      if (raw != null) {
+        final data = jsonDecode(raw);
+        return (
+          datos: data['datos'] as Map<String, dynamic>,
+          guardado: DateTime.fromMillisecondsSinceEpoch(data['hora']),
+          cache: true
+        );
       }
-      final data = jsonDecode(raw);
-      return (
-        datos: data['datos'] as Map<String, dynamic>,
-        guardado: DateTime.fromMillisecondsSinceEpoch(data['hora']),
-        cache: true
-      );
+      if (error is ClimaServiceException) rethrow;
+      throw ClimaServiceException(_mensajeRed(error));
     }
   }
 
@@ -181,11 +189,39 @@ class ClimaService {
     if (_ownsClient) _client.close();
   }
 
+  static String _mensajeRed(Object error) {
+    if (error is TimeoutException) {
+      return 'Open-Meteo tardó demasiado en responder (tiempo agotado). Revisa tu Wi-Fi o datos y toca Reintentar carga.';
+    }
+    if (error is HandshakeException || error is TlsException) {
+      return 'Error de certificado seguro (HTTPS) al conectar con Open-Meteo. Verifica la fecha y hora del teléfono e intenta de nuevo.';
+    }
+    if (error is SocketException || error is http.ClientException) {
+      return 'Sin conexión a internet para consultar Open-Meteo. Verifica Wi-Fi/datos y toca Reintentar carga.';
+    }
+    return 'No se pudo consultar el pronóstico por ahora. Revisa tu conexión y toca Reintentar carga.';
+  }
+
+  static ({String nombre, double lat, double lon})? _resolverMunicipio(
+      String municipio) {
+    final exacto = municipios[municipio];
+    if (exacto != null) {
+      return (nombre: municipio, lat: exacto.lat, lon: exacto.lon);
+    }
+    final norm = municipio.trim().toLowerCase();
+    for (final e in municipios.entries) {
+      if (e.key.toLowerCase() == norm || norm.contains(e.key.toLowerCase())) {
+        return (nombre: e.key, lat: e.value.lat, lon: e.value.lon);
+      }
+    }
+    return null;
+  }
+
   Future<ClimaAgroModel> obtenerClima(
     String municipio, {
-    Duration timeout = const Duration(seconds: 10),
+    Duration timeout = const Duration(seconds: 12),
   }) async {
-    final lugar = municipios[municipio];
+    final lugar = _resolverMunicipio(municipio);
     if (lugar == null) {
       throw ClimaServiceException('No hay coordenadas para $municipio.');
     }
@@ -203,7 +239,7 @@ class ClimaService {
       final response = await _client.get(uri).timeout(timeout);
       if (response.statusCode != 200) {
         throw ClimaServiceException(
-          'Open-Meteo respondió ${response.statusCode}.',
+          'Open-Meteo respondió HTTP ${response.statusCode}.',
         );
       }
 
@@ -237,9 +273,7 @@ class ClimaService {
       final cached = await _leerCache(municipio);
       if (cached != null) return cached.marcadoDesdeCache();
       if (error is ClimaServiceException) rethrow;
-      throw ClimaServiceException(
-        'No se pudo actualizar el clima y todavía no hay una lectura guardada: $error',
-      );
+      throw ClimaServiceException(_mensajeRed(error));
     }
   }
 

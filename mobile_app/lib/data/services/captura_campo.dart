@@ -10,6 +10,31 @@ class CapturaCampo {
       canal.invokeMethod<T>(
           tipo, {'archivo': archivo}).timeout(const Duration(minutes: 2));
 
+  static Future<bool> abrirAjustes() async {
+    try {
+      return (await canal.invokeMethod<bool>('abrirAjustes')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> abrirUbicacion() async {
+    try {
+      return (await canal.invokeMethod<bool>('abrirUbicacion')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<Map<String, bool>> estadoDictado() async {
+    try {
+      return await canal.invokeMapMethod<String, bool>('estadoDictado') ??
+          const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
   Future<void> guardar(String id, Uint8List bytes) async {
     if (bytes.isEmpty || bytes.length > 6000000) throw const FormatException();
     await db.customStatement(

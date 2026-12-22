@@ -54,12 +54,27 @@ Future<T?> capturar<T>(BuildContext context, String metodo) async {
       return (await MediosCampo.fotoLinux()) as T?;
     }
     return await CapturaCampo.obtener<T>(metodo, archivo: archivo);
+  } on PlatformException catch (e) {
+    if (context.mounted) {
+      SnackBarAction? accion;
+      if (e.code == 'permiso_bloqueado') {
+        accion = const SnackBarAction(
+            label: 'Abrir ajustes', onPressed: CapturaCampo.abrirAjustes);
+      } else if (e.code == 'ubicacion_apagada') {
+        accion = const SnackBarAction(
+            label: 'Abrir ubicación', onPressed: CapturaCampo.abrirUbicacion);
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.message ??
+              'Captura no disponible. Puedes continuar de forma manual.'),
+          action: accion));
+    }
+    return null;
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e is PlatformException && e.message != null
-              ? e.message!
-              : 'Captura no disponible. Puedes continuar de forma manual.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:
+              Text('Captura no disponible. Puedes continuar de forma manual.')));
     }
     return null;
   }
