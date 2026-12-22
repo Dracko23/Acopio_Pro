@@ -1,6 +1,22 @@
 # Changelog — LactoRuta Tarija
 
-El versionado de distribución sigue SemVer (`1.0.0+1` en `mobile_app/pubspec.yaml`), mientras las etiquetas internas (`V1..V9`) documentan los ciclos incrementales de ingeniería.
+El versionado de distribución sigue SemVer (`1.0.0+3` en `mobile_app/pubspec.yaml`), mientras las etiquetas internas (`V1..V9`) documentan los ciclos incrementales de ingeniería.
+
+## [v1.0.0-rc.3] — 2026-12-21 *(prerelease · `1.0.0+3` · conserva `v1.0.0-rc.1` y `v1.0.0-rc.2` intactas)*
+
+### Corregido
+- **Contraste oscuro en Quesería (`planta_queseria_screen.dart`):** corregido `_dato(...)` usando `Builder` + `context.tono(...)` (detectado en `Screencast From 2026-12-21 22-47-34.webm` `00:16`).
+- **Claridad económica `Bs 342` (`productor_pagos_screen.dart`):** si una fila heredada sigue en `PENDIENTE_LIQUIDACION`, muestra explícitamente `Por confirmar: Bs 342.00` separado de `Bs 0.00` confirmado.
+
+### Agregado y mejorado
+- **Paleta agrícola RC3 (`app_theme.dart`):** `#123B56`, `#087F5B`, `#0D9488`, `#D95D39`, `#F4B740`, oscuro `#0B1220`/`#162337`.
+- **Burbuja flotante `LactoIAFlotante` (`inicio_demoday.dart`):** mascota vaca estilizada (`CustomPainter`), arrastrable, minimizable, persistente, se oculta con teclado y no solicita `SYSTEM_ALERT_WINDOW`.
+- **`Comunidad` y guía QR:** botón *«Ver noticias del sector»* en estado vacío enlazado a `NoticiasAgroScreen` (RSS reales/caché) y guía *«Cómo identificar mi ganado con QR»* (`lr7/`) en `GuiaCampo`.
+- **Pruebas RC3:** `test/rc3_experiencia_campo_test.dart` (`+2` pruebas).
+
+### Verificado
+- `flutter analyze`: **`0` incidencias** (`8,0 s`); `flutter test --concurrency=1 --coverage`: **`111/111 All tests passed!`** (**`52,20 %` LCOV**); integración Linux **`1/1`**; `.NET 9 Release` **`0/0`**.
+- **`app-debug.apk` (`1.0.0+3`)**: **`222 812 274 bytes` (`222,812 MB`)**, SHA-256 `2014c789559cd65d69a8fd27706bdba0c8351c2f425a85f047d4d415dfb90c9b`, firma Debug v2. *(Reconectar `SM-M105M` para instalar `1.0.0+3`; evidencia física previa corresponde a `1.0.0+1`/`1.0.0+2`.)*
 
 ## [v1.0.0-rc.2] — 2026-12-21 *(prerelease · `1.0.0+2` · conserva `v1.0.0-rc.1` intacta)*
 

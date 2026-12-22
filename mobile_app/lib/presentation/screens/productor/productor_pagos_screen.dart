@@ -145,9 +145,14 @@ class ProductorPagosScreen extends StatelessWidget {
                   final periodo = fechas.isEmpty
                       ? 'Sin liquidaciones confirmadas aún'
                       : 'Período: ${DateFormat('dd/MM/yyyy').format(fechas.first)} al ${DateFormat('dd/MM/yyyy').format(fechas.last)}';
+                  final totalPorConfirmar = pendientesLiq.fold<int>(
+                        0,
+                        (sum, l) => sum + l.totalEsperadoCentavos,
+                      ) /
+                      100.0;
                   final notaPend = pendientesLiq.isEmpty
                       ? ''
-                      : '\n${pendientesLiq.length} entrega(s) pendiente(s) de liquidación (estimación aún no confirmada).';
+                      : '\nPor confirmar: Bs ${totalPorConfirmar.toStringAsFixed(2)} (${pendientesLiq.length} entrega(s) pendiente(s) de liquidación, aún no es deuda confirmada).';
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: LactoDecor.card(

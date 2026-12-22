@@ -314,26 +314,30 @@ class PlantaQueseriaScreen extends StatelessWidget {
     );
   }
 
-  Widget _dato(String label, String val,
-      {Color color = LactoColors.textoPrincipal}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10.5, color: LactoColors.grisNeutro),
-        ),
-        Text(
-          val,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: color,
-            fontFeatures: AppTheme.cifras,
+  Widget _dato(String label, String val, {Color? color}) {
+    return Builder(builder: (context) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: context.tono(LactoColors.piedra),
+            ),
           ),
-        ),
-      ],
-    );
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: color ?? context.tono(LactoColors.textoPrincipal),
+              fontFeatures: AppTheme.cifras,
+            ),
+          ),
+        ],
+      );
+    });
   }
 }
 

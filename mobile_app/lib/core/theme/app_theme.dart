@@ -18,15 +18,17 @@ import 'package:flutter/material.dart';
 class LactoColors {
   LactoColors._();
 
-  // Paleta principal V9 (Modo claro)
+  // Paleta principal RC3 (Modo claro y oscuro, WCAG AA)
   static const hueso = Color(0xFFF5F7FA);
-  static const azulTinta = Color(0xFF102A43);
-  static const azulTintaClaro = Color(0xFF1B3F63);
-  static const azulTintaSuave = Color(0xFFE6EEF6);
-  static const terracota = Color(0xFFB84418);
-  static const terracotaSuave = Color(0xFFFDEEE9);
-  static const maiz = Color(0xFFF97316);
-  static const maizSuave = Color(0xFFFEF6E7);
+  static const azulTinta = Color(0xFF123B56);
+  static const azulTintaClaro = Color(0xFF1E5173);
+  static const azulTintaSuave = Color(0xFFE6EFF5);
+  static const turquesa = Color(0xFF0D9488);
+  static const turquesaSuave = Color(0xFFE6F7F5);
+  static const terracota = Color(0xFFD95D39);
+  static const terracotaSuave = Color(0xFFFDF0EB);
+  static const maiz = Color(0xFFF4B740);
+  static const maizSuave = Color(0xFFFEF8E8);
   static const maizTexto = Color(0xFF8C5A0D);
   static const piedra = Color(0xFF64748B);
   static const rojoAlerta = Color(0xFFB42318);
@@ -48,19 +50,19 @@ class LactoColors {
   static const textoSobreOscuroSuave = Color(0xFFCBD5E1);
   static const textoSobreOscuroAcento = Color(0xFFFCD34D);
 
-  // Éxito / Aprobado (solo badges y gráficos)
-  static const verdeFuncional = Color(0xFF11765F);
-  static const verdeSuave = Color(0xFFE6F4EE);
+  // Éxito / Aprobado (verde agrícola)
+  static const verdeFuncional = Color(0xFF087F5B);
+  static const verdeSuave = Color(0xFFE6F5EF);
 
   // Info / enlaces técnicos
   static const cobalto = Color(0xFF1D4ED8);
   static const cobaltoSuave = Color(0xFFEFF6FF);
 
   // Modo oscuro
-  static const oscuroFondo = Color(0xFF0B1320);
-  static const oscuroSuperficie = Color(0xFF152238);
-  static const oscuroSuperficieAlt = Color(0xFF1A2840);
-  static const oscuroBorde = Color(0xFF24324A);
+  static const oscuroFondo = Color(0xFF0B1220);
+  static const oscuroSuperficie = Color(0xFF162337);
+  static const oscuroSuperficieAlt = Color(0xFF1C2C44);
+  static const oscuroBorde = Color(0xFF263852);
   static const oscuroTextoPrincipal = Color(0xFFF1F5F9);
   static const oscuroTextoSecundario = Color(0xFF94A3B8);
 

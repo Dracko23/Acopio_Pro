@@ -478,8 +478,9 @@ class _ClipState extends State<ClipCampo> with WidgetsBindingObserver {
 }
 
 class ComunidadCampo extends StatefulWidget {
-  const ComunidadCampo(this.municipio, {super.key});
+  const ComunidadCampo(this.municipio, {this.onNoticias, super.key});
   final String municipio;
+  final VoidCallback? onNoticias;
   @override
   State<ComunidadCampo> createState() => _ComunidadCampoState();
 }
@@ -814,6 +815,15 @@ class _ComunidadCampoState extends State<ComunidadCampo> {
                                     const SizedBox(height: 8),
                                     const Text(
                                         'Comparte cómo cuidas el ganado, muestra tu cosecha o avisa si un camino está cortado. Los reportes son de la comunidad.'),
+                                    if (widget.onNoticias != null) ...[
+                                      const SizedBox(height: 12),
+                                      FilledButton.tonalIcon(
+                                        onPressed: widget.onNoticias,
+                                        icon: const Icon(Icons.newspaper_rounded),
+                                        label: const Text(
+                                            'Ver noticias del sector'),
+                                      ),
+                                    ],
                                   ]))
                             ]));
                       }
