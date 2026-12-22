@@ -45,8 +45,9 @@ def verificar(tipo):
     exigir(ruta.is_file(), f'Falta {ruta.name}.')
     tools = herramientas()
     manifest = ejecutar(tools/'aapt','dump','badging',ruta)
-    exigir(all(s in manifest for s in [f"package: name='{ID}'","versionCode='1'",
-            "versionName='1.0.0'", "application-label:'LactoRuta Tarija'",'ic_lactoruta']),
+    exigir(all(s in manifest for s in [f"package: name='{ID}'",
+            "versionName='1.0.0'", "application-label:'LactoRuta Tarija'",'ic_lactoruta'])
+            and re.search(r"versionCode='[1-9]\d*'", manifest) is not None,
             'Comprueba identidad, etiqueta, versión e icono del APK.')
     nativas = next((s for s in manifest.splitlines() if s.startswith('native-code:')), '')
     exigir(all(abi in nativas for abi in ('armeabi-v7a','arm64-v8a','x86_64')), 'Se requiere el APK universal.')
@@ -57,7 +58,9 @@ def verificar(tipo):
         exigir('android debug' not in firmas.lower() and 'application-debuggable' not in manifest,
                 'Se rechazó la firma de prueba o la variante depurable.')
     tam = ruta.stat().st_size
-    datos = dict(bytes=tam, MB=round(tam/1000000,3), sha256=huella(ruta), certificado=certs[0].lower())
+    vc = re.search(r"versionCode='(\d+)'", manifest)
+    ver_label = f"1.0.0+{vc.group(1)}" if vc else '1.0.0'
+    datos = dict(bytes=tam, MB=round(tam/1000000,3), version=ver_label, sha256=huella(ruta), certificado=certs[0].lower())
     print(f'{ruta.name}   {tam} bytes   {datos["MB"]:.3f} MB')
     print('SHA-256 del archivo',datos['sha256'])
     print('SHA-256 del certificado',datos['certificado'])
@@ -93,7 +96,7 @@ def main():
             print(k+'='+('[OCULTO]' if k in claves else '[FALTA]'))
         return
     debug=verificar('debug')
-    print(ID,'· LactoRuta Tarija · 1.0.0+1 · ic_lactoruta')
+    print(ID,'· LactoRuta Tarija ·',debug.get('version','1.0.0'),'· ic_lactoruta')
     if flags.debug:
         return
     esperado=comprobar_certificado(flags.certificado)

@@ -209,7 +209,12 @@ void main() {
     await t.tapAt(const Offset(15, 15));
     await t.pumpAndSettle();
     Future<void> abrir(String s) async {
-      await t.tap(find.text(s).last);
+      final f = find.text(s).last;
+      if (Scrollable.maybeOf(t.element(f)) != null) {
+        await t.ensureVisible(f);
+        await t.pumpAndSettle();
+      }
+      await t.tap(f);
       await t.pumpAndSettle();
     }
 
@@ -261,15 +266,22 @@ void main() {
       await t.pump();
     }
     await t.pumpAndSettle();
-    expect(find.text('Nuevo lugar'), findsOneWidget,
+    final nuevoLugar = find.text('Nuevo lugar');
+    if (nuevoLugar.evaluate().isEmpty) {
+      await t.drag(find.byType(ListView).first, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    expect(nuevoLugar, findsOneWidget,
         reason: find
             .byType(Text)
             .evaluate()
             .map((e) => (e.widget as Text).data)
             .join('/'));
     await captura('mapa');
-    if (find.textContaining('Base incluida').evaluate().isEmpty) {
-      await t.drag(find.text('Nuevo lugar'), const Offset(0, -260));
+    for (var intento = 0;
+        intento < 5 && find.textContaining('Base incluida').evaluate().isEmpty;
+        intento++) {
+      await t.drag(find.byType(ListView).first, const Offset(0, -260));
       await t.pumpAndSettle();
     }
     expect(find.textContaining('Base incluida'), findsOneWidget);
